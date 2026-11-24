@@ -115,7 +115,7 @@
 | CartLine | `CartState`, `orders.ts` и `CartView.tsx` | количество, удаление, disable плюса при 99, полное empty-состояние корзины | Отдельного `CartLine.tsx`, loading после запроса, настоящего checkout |
 | FormField | браузерная HTML-validation и `submitted` в `ContactContent.tsx` | required/email validation, фокус, `role=status` «сообщение не отправлено» | `FormField.tsx`, backend, отправки, сохранения ввода или настоящего success |
 | Menu | `SiteShell.tsx`, `usePathname`, native `details/summary` | `aria-current=page` у текущего маршрута, `open` мобильного меню, Escape, keyboard focus | Отдельного `Menu.tsx` или JS popup state machine |
-| Breadcrumbs | `Breadcrumbs.tsx`, `catalogCrumb`, Next `Link`, текущий маршрут/пресет | `nav[aria-label="Хлебные крошки"]`, нативный список, ссылки на главную/каталог/пресет, текущий `span[aria-current="page"]`; responsive и keyboard проверяются `tests/navigation.browser.mjs` | Отдельного store, диалога, selected-кнопки или асинхронных состояний |
+| Breadcrumbs | `Breadcrumbs.tsx`, `catalogCrumb`, Next `Link`, текущий маршрут/пресет | `nav[aria-label="Хлебные крошки"]`, нативный список, ссылки на главную/каталог/пресет, текущий `span[aria-current="page"]`; responsive и keyboard проверяются при изменениях; основные покупательские сценарии — `tests/commerce.browser.mjs` | Отдельного store, диалога, selected-кнопки или асинхронных состояний |
 
 Нельзя по наличию общего CSS `:active` объявлять кнопку «selected». Также `loading="lazy"` у изображения означает стратегию загрузки ресурса, **не видимый UI-state loading**. `disabled` у HTML-ввода лишь поддерживается нативно; он не считается реализованным сценарием до появления соответствующей причины блокировки.
 

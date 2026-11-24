@@ -1,6 +1,6 @@
-import { diceShapes, presets } from './catalog';
-import type { DiceConfig } from './catalog';
-import type { CartItem } from './orders';
+import { diceShapes, presets } from './catalog.ts';
+import type { DiceConfig } from './catalog.ts';
+import type { CartItem } from './orders.ts';
 
 const presetPrices = [990, 1290, 1490, 1190, 1790, 1990, 1090, 2190, 1390];
 
