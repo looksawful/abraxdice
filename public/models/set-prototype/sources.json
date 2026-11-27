@@ -1,0 +1,72 @@
+[
+  {
+    "model": "d4-1",
+    "source": "D4NOVAFLAT.stl",
+    "triangles": 672,
+    "mark_faces": 486,
+    "bytes": 30404
+  },
+  {
+    "model": "d4-2",
+    "source": "d4.stl",
+    "triangles": 9012,
+    "mark_faces": 7601,
+    "bytes": 668220
+  },
+  {
+    "model": "d4-3",
+    "source": "D4RCstl.stl",
+    "triangles": 1596,
+    "mark_faces": 1185,
+    "bytes": 70808
+  },
+  {
+    "model": "d6-1",
+    "source": "D6NOVAFLAT.stl",
+    "triangles": 1384,
+    "mark_faces": 1021,
+    "bytes": 60156
+  },
+  {
+    "model": "d6-2",
+    "source": "d6.stl",
+    "triangles": 12472,
+    "mark_faces": 10005,
+    "bytes": 884228
+  },
+  {
+    "model": "d8",
+    "source": "D8NOVAFLAT.stl",
+    "triangles": 1884,
+    "mark_faces": 422,
+    "bytes": 85808
+  },
+  {
+    "model": "d10",
+    "source": "D10NOVAFLAT.stl",
+    "triangles": 2544,
+    "mark_faces": 1881,
+    "bytes": 115720
+  },
+  {
+    "model": "d12",
+    "source": "D12NOVAFLAT.stl",
+    "triangles": 2924,
+    "mark_faces": 2144,
+    "bytes": 133644
+  },
+  {
+    "model": "d20",
+    "source": "D20NOVAFLAT.stl",
+    "triangles": 5304,
+    "mark_faces": 3921,
+    "bytes": 253528
+  },
+  {
+    "model": "d00",
+    "source": "D100NOVAFLAT.stl",
+    "triangles": 5352,
+    "mark_faces": 3991,
+    "bytes": 237428
+  }
+]
