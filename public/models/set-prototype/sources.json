@@ -1,31 +1,10 @@
 [
   {
-    "model": "d4-1",
-    "source": "D4NOVAFLAT.stl",
-    "triangles": 672,
-    "mark_faces": 486,
-    "bytes": 30404
-  },
-  {
     "model": "d4-2",
     "source": "d4.stl",
     "triangles": 9012,
     "mark_faces": 7601,
     "bytes": 668220
-  },
-  {
-    "model": "d4-3",
-    "source": "D4RCstl.stl",
-    "triangles": 1596,
-    "mark_faces": 1185,
-    "bytes": 70808
-  },
-  {
-    "model": "d6-1",
-    "source": "D6NOVAFLAT.stl",
-    "triangles": 1384,
-    "mark_faces": 1021,
-    "bytes": 60156
   },
   {
     "model": "d6-2",
@@ -35,38 +14,199 @@
     "bytes": 884228
   },
   {
+    "model": "d4-1",
+    "source": "D4NOVAFLAT.stl",
+    "triangles": 672,
+    "mark_faces": 486,
+    "bytes": 30476
+  },
+  {
+    "model": "d6-1",
+    "source": "D6NOVAFLAT.stl",
+    "triangles": 1384,
+    "mark_faces": 1021,
+    "bytes": 60228
+  },
+  {
     "model": "d8",
     "source": "D8NOVAFLAT.stl",
     "triangles": 1884,
-    "mark_faces": 422,
-    "bytes": 85808
+    "mark_faces": 1399,
+    "bytes": 85884
   },
   {
     "model": "d10",
     "source": "D10NOVAFLAT.stl",
     "triangles": 2544,
     "mark_faces": 1881,
-    "bytes": 115720
+    "bytes": 115796
   },
   {
     "model": "d12",
     "source": "D12NOVAFLAT.stl",
     "triangles": 2924,
     "mark_faces": 2144,
-    "bytes": 133644
+    "bytes": 133720
   },
   {
     "model": "d20",
     "source": "D20NOVAFLAT.stl",
     "triangles": 5304,
     "mark_faces": 3921,
-    "bytes": 253528
+    "bytes": 253608
   },
   {
     "model": "d00",
     "source": "D100NOVAFLAT.stl",
     "triangles": 5352,
     "mark_faces": 3991,
-    "bytes": 237428
+    "bytes": 237508
+  },
+  {
+    "model": "d4-avqest",
+    "source": "D4AVQEST.stl",
+    "triangles": 600,
+    "mark_faces": 432,
+    "bytes": 27456
+  },
+  {
+    "model": "d6-avqest",
+    "source": "D6AVQEST.stl",
+    "triangles": 992,
+    "mark_faces": 727,
+    "bytes": 43832
+  },
+  {
+    "model": "d8-avqest",
+    "source": "D8AVQEST.stl",
+    "triangles": 1320,
+    "mark_faces": 976,
+    "bytes": 59404
+  },
+  {
+    "model": "d10-avqest",
+    "source": "D10AVQEST.stl",
+    "triangles": 1868,
+    "mark_faces": 1454,
+    "bytes": 83608
+  },
+  {
+    "model": "d12-avqest",
+    "source": "D12AVQEST.stl",
+    "triangles": 2440,
+    "mark_faces": 1781,
+    "bytes": 112356
+  },
+  {
+    "model": "d20-avqest",
+    "source": "D20AVQEST.stl",
+    "triangles": 4816,
+    "mark_faces": 3555,
+    "bytes": 232916
+  },
+  {
+    "model": "d00-avqest",
+    "source": "D00AVQEST.stl",
+    "triangles": 4956,
+    "mark_faces": 3694,
+    "bytes": 221080
+  },
+  {
+    "model": "d4-3",
+    "source": "D4RCstl.stl",
+    "triangles": 1596,
+    "mark_faces": 1185,
+    "bytes": 70876
+  },
+  {
+    "model": "d6-renata-cat",
+    "source": "D6RC.stl",
+    "triangles": 2508,
+    "mark_faces": 1862,
+    "bytes": 107400
+  },
+  {
+    "model": "d8-renata-cat",
+    "source": "D8RC.stl",
+    "triangles": 3476,
+    "mark_faces": 2591,
+    "bytes": 155624
+  },
+  {
+    "model": "d10-renata-cat",
+    "source": "D10RC.stl",
+    "triangles": 4576,
+    "mark_faces": 3401,
+    "bytes": 199372
+  },
+  {
+    "model": "d12-renata-cat",
+    "source": "D12RC.stl",
+    "triangles": 6320,
+    "mark_faces": 4687,
+    "bytes": 291612
+  },
+  {
+    "model": "d20-renata-cat",
+    "source": "D20RC.stl",
+    "triangles": 12556,
+    "mark_faces": 9354,
+    "bytes": 615064
+  },
+  {
+    "model": "d00-renata-cat",
+    "source": "D100RC.stl",
+    "triangles": 8136,
+    "mark_faces": 6075,
+    "bytes": 370508
+  },
+  {
+    "model": "d4-gothica",
+    "source": "D4GOTHICl.stl",
+    "triangles": 792,
+    "mark_faces": 574,
+    "bytes": 35572
+  },
+  {
+    "model": "d6-gothica",
+    "source": "D6GOTHIC.stl",
+    "triangles": 1332,
+    "mark_faces": 980,
+    "bytes": 58108
+  },
+  {
+    "model": "d8-gothica",
+    "source": "D8GOTHIC.stl",
+    "triangles": 1884,
+    "mark_faces": 1397,
+    "bytes": 84152
+  },
+  {
+    "model": "d10-gothica",
+    "source": "D10GOTHIC.stl",
+    "triangles": 2624,
+    "mark_faces": 1939,
+    "bytes": 117324
+  },
+  {
+    "model": "d12-gothica",
+    "source": "D12GOTHIC.stl",
+    "triangles": 3092,
+    "mark_faces": 2268,
+    "bytes": 143440
+  },
+  {
+    "model": "d20-gothica",
+    "source": "D20GOTHIC.stl",
+    "triangles": 5696,
+    "mark_faces": 4211,
+    "bytes": 275540
+  },
+  {
+    "model": "d00-gothica",
+    "source": "D100GOTHIC.stl",
+    "triangles": 4848,
+    "mark_faces": 3611,
+    "bytes": 215876
   }
 ]

@@ -1,0 +1,29 @@
+import { Box3, Group, Mesh, Vector3, type Object3D } from 'three';
+
+/** A centered unit sphere gives every die the same safe frame at every rotation. */
+export function frameSetModel(model: Object3D): Group {
+  model.updateMatrixWorld(true);
+  const center = new Box3().setFromObject(model).getCenter(new Vector3());
+  const point = new Vector3();
+  let radius = 0;
+  model.traverse(node => {
+    if (!(node instanceof Mesh)) return;
+    const positions = node.geometry.getAttribute('position');
+    for (let index = 0; index < positions.count; index++) {
+      point.fromBufferAttribute(positions, index).applyMatrix4(node.matrixWorld);
+      radius = Math.max(radius, point.distanceTo(center));
+    }
+  });
+  if (!Number.isFinite(radius) || radius <= 0) throw new Error('Empty die geometry');
+  model.position.sub(center);
+  const pivot = new Group();
+  pivot.add(model);
+  pivot.scale.setScalar(1 / radius);
+  return pivot;
+}
+
+export function fitSetCamera(aspect: number, fov = 32) {
+  const halfFov = Math.atan(Math.tan(fov * Math.PI / 360) * Math.min(Math.max(aspect, 0.1), 1));
+  const distanceAt = (occupancy: number) => Math.sqrt(1 + 1 / (occupancy * Math.tan(halfFov)) ** 2);
+  return { distance: distanceAt(0.76), minDistance: distanceAt(0.88), maxDistance: distanceAt(0.56) };
+}

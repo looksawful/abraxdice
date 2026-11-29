@@ -8,7 +8,8 @@ import { useSearchParams } from 'next/navigation';
 
 function ConfigureContent() {
   const params = useSearchParams();
-  return params.get('prototype') === 'set' ? <SetConfiguratorPrototype /> : <Configurator />;
+  const legacyDiceLink = params.get('prototype') !== 'set' && ['preset', 'shape', 'shell', 'font'].some(key => params.has(key));
+  return legacyDiceLink ? <Configurator /> : <SetConfiguratorPrototype />;
 }
 export default function ConfigurePage() {
   return <Suspense fallback={<div className="wrapper section page-section stack">
