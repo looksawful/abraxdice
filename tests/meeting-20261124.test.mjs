@@ -13,7 +13,8 @@ test('cart checkout requires explicit separate consent',()=>{
  const s=read('src/components/CartView.tsx');
  assert.match(s,/type="checkbox"/);
  assert.match(s,/useState\(false\)/);
- assert.match(s,/disabled=\{!consent\}/);
+ assert.match(s,/type="checkbox"[^>]*required/);
+ assert.match(s,/Приём заказов на сайте пока не открыт/);
  assert.match(s,/href="\/consent"/);
  assert.ok(existsSync('src/app/consent/page.tsx'));
 });

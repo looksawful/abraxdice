@@ -7,16 +7,15 @@ const viewer = readFileSync('src/components/DiceViewer.tsx', 'utf8');
 const responsive = readFileSync('src/styles/responsive.css', 'utf8');
 
 test('mobile configurator summary reuses the current config and price', () => {
-  assert.match(editor, /const price = formatPrice\(priceForConfig\(config\)\)/);
-  assert.match(editor, /const summary = .*config\.shape.*config\.shell/);
-  assert.match(editor, /className="configure-mobile-buy"/);
-  assert.match(editor, /className="configure-mobile-buy-price">\{price\}/);
-  assert.match(responsive, /\.configure-mobile-buy\s*\{\s*display:\s*none/);
-  assert.match(responsive, /\.configure-mobile-buy\s*\{[^}]*position:\s*sticky/);
-  assert.match(responsive, /scroll-padding-block-end/);
-  assert.match(responsive, /safe-area-inset-bottom/);
-  assert.match(responsive, /\.configure-controls > \.button\.button-fill,\s*\.configure-controls > \.configure-price\s*\{\s*display:\s*none/);
-  assert.equal((editor.match(/<DiceViewer\b/g) || []).length, 1);
+ const editor=readFileSync('src/components/SetConfiguratorPrototype.tsx','utf8');
+ const css=readFileSync('src/components/SetConfiguratorPrototype.module.css','utf8');
+ assert.match(editor, /formatSetPrice\(priceForSet\(draft\)\)/);
+ assert.match(editor, /className=\{styles.purchaseBar\}/);
+ assert.match(editor, /className=\{styles.mobileDice\}/);
+ assert.match(css, /position: sticky; bottom: 0/);
+ assert.match(css, /safe-area-inset-bottom/);
+ assert.match(css, /grid-auto-flow: column/); assert.match(css, /overflow-x: auto/);
+ assert.equal((editor.match(/<PrototypeDie\b/g)||[]).length,1);
 });
 
 test('3D preview exposes loading, ready, error and a bounded loading fallback', () => {

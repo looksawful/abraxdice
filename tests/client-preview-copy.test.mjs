@@ -6,7 +6,7 @@ const read = f => readFileSync(path.resolve(process.cwd(),f),'utf8');
 
 test('approved Russian header and persistent empty cart with desktop caption',()=>{
   const s=read('src/components/SiteShell.tsx');
-  for(const label of ['Кубики','Собери сам','О нас','Контакты'])assert.ok(s.includes("label: '"+label+"'"));
+  for(const label of ['Наборы','Собери сам','О нас','Контакты'])assert.ok(s.includes("label: '"+label+"'"));
   assert.match(s,/className="logo-mark"/);
   assert.match(s,/<ShoppingBag className="icon" aria-hidden="true"\s*\/>/);
   assert.ok(s.includes('<Link href={"/cart"} className="cart-shortcut"'));
@@ -25,7 +25,7 @@ test('Bento describes the actual configurator options before About',()=>{
   assert.match(s, /<BentoSection \/>[\s\S]*id="about"/);
   assert.doesNotMatch(b, /эпоксидной смолы|Качественный баланс|Шесть вариантов|Три варианта/);
   assert.match(b,/className="bento-grid"/);
-  assert.match(s,/>В наличии<\/h2>/);
+  assert.match(s,/>Наборы кубиков<\/h2>/);
   assert.doesNotMatch(s,/>Весь каталог<\/Link>/);
   assert.match(s,/<ContactContent\s*\/>/);
 });
@@ -40,23 +40,18 @@ test('stock cards show a photo, a prominent price and a secondary add-to-cart ac
   assert.match(card,/className="button button-secondary"/);
   assert.match(card,/<span\b[^>]*>Добавить в корзину<\/span>/);
   assert.match(card,/photoPath\(index\)/);
-  assert.match(catalog,/>Кубики в наличии<\/h1>/);
+  assert.match(catalog,/>Наборы кубиков<\/h1>/);
 });
-test('builder, cart and production pages honor accepted copy decisions',()=>{
-  const builder=read('src/components/Configurator.tsx');
+test('builder, cart and production pages honor accepted copy decisions', () => {
+  const builder=read('src/components/SetConfiguratorPrototype.tsx');
   const cart=read('src/components/CartView.tsx');
-  const data=read('src/lib/catalog.ts');
-  assert.match(builder,/>Собери сам<\/h1>/);
-  assert.match(builder,/<h2 id="dice-shape">Количество граней<\/h2>/);
-  assert.ok(builder.includes('href={\'/production\'}'));
-  assert.match(cart,/Пока ничего нет/);
-  assert.match(cart,/>Смотреть кубики<\/Link>/);
-  assert.match(cart,/<Trash2[^>]*\/>.*<span>Удалить<\/span>/);
-  assert.match(data,/name: 'Чёрный'/);
-  assert.match(data,/nova-flat': 'Nova Flat'/);
+  assert.match(builder, /Набор из 7 кубиков/);
+  assert.match(builder, /Цвет набора/); assert.match(builder, /Форма кубиков/);
+  assert.match(cart, /Пока ничего нет/); assert.match(cart, /Смотреть наборы/);
+  assert.match(cart, /aria-label=\{.*Удалить набор/);
   assert.ok(existsSync('src/app/production/page.tsx'));
   assert.ok(!existsSync('src/app/dark/production/page.tsx'));
-  assert.match(read('src/components/ProductionInfo.tsx'),/Как оформить заказ/);
+  assert.match(read('src/components/ProductionInfo.tsx'), /Как оформить заказ/);
 });
 test('prototype contact details are fictitious, without mail, phone or Telegram destinations', () => {
   const ui = read('src/components/ContactContent.tsx');
@@ -78,15 +73,11 @@ test('prototype contact details are fictitious, without mail, phone or Telegram 
   assert.match(page, /<ContactContent\s*\/>/);
 });
 
-test('in-stock delivery copy accompanies stock selection and product details', () => {
-  const home = read('src/components/Storefront.tsx');
-  const catalog = read('src/app/catalog/page.tsx');
-  const detail = read('src/components/ProductDetail.tsx');
-  const production = read('src/components/ProductionInfo.tsx');
-  for (const content of [home, catalog, detail]) {
-    assert.match(content, /Готовые варианты доставляем по Москве и регионам в течение 3 дней\. Самовывоз бесплатный/);
+test('shopping pages describe receipt from three days without unsupported guarantees', () => {
+  for (const file of ['src/components/Storefront.tsx','src/app/catalog/page.tsx','src/components/ProductDetail.tsx']) {
+    const content=read(file); assert.match(content, /Получение — от трёх дней/);
+    assert.doesNotMatch(content, /в течение 3 дней|Самовывоз бесплатный/);
   }
-  assert.doesNotMatch(production, /в течение недели/);
 });
 
 test('contact icons remain semantic but demo details are not links', () => {

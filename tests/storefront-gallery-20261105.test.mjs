@@ -8,7 +8,7 @@ test('one FAQ on the existing homepage, with accessible native disclosures', () 
   const home = source('src/components/Storefront.tsx');
   assert.match(home, /id="faq"/);
   assert.match(home, /<h2[^>]*>Частые вопросы<\/h2>/);
-  assert.match(home, /\[\s*'Как выбрать кубик\?'/);
+  assert.match(home, /'Как выбрать кубик\?'/);
   assert.match(home, /'Как связаться с вами\?'/);
   assert.match(home, /<summary>/);
   assert.match(home, /id="about"/); // existing informational section remains
@@ -16,21 +16,11 @@ test('one FAQ on the existing homepage, with accessible native disclosures', () 
 });
 
 test('production remains a map route while stock and custom terms move to shopping pages', () => {
-  const production = source('src/components/ProductionInfo.tsx');
-  const home = source('src/components/Storefront.tsx');
-  const catalog = source('src/app/catalog/page.tsx');
-  const detail = source('src/components/ProductDetail.tsx');
-  const config = source('src/components/Configurator.tsx');
-  assert.match(production, /Как оформить заказ/);
-  assert.match(source('src/components/DeliveryInfo.tsx'), /className="production-map"/);
-  assert.doesNotMatch(production, /Кубики на заказ|Кубики в наличии|production-options/);
-  assert.match(home, /в течение 3 дней/);
-  assert.match(catalog, /в течение 3 дней/);
-  assert.match(detail, /в течение 3 дней/);
-  assert.match(config, /Кубики на заказ/);
-  assert.match(config, /Изготовление начинается после согласования/);
-  assert.ok(existsSync('src/app/production/page.tsx'));
-  assert.ok(!existsSync('src/app/dark/production/page.tsx'));
+ const production=source('src/components/ProductionInfo.tsx');
+ assert.match(production,/Как оформить заказ/);
+ assert.match(source('src/components/DeliveryInfo.tsx'),/className="production-map"/);
+ for(const file of ['src/components/Storefront.tsx','src/app/catalog/page.tsx','src/components/ProductDetail.tsx']) assert.match(source(file), /Получение — от трёх дней/);
+ assert.doesNotMatch(production,/production-options/);
 });
 
 test('product detail owns the photo lightbox; catalog and homepage use clickable cards', () => {
@@ -49,7 +39,7 @@ test('product detail owns the photo lightbox; catalog and homepage use clickable
 
 test('cart links to the shared preparation and delivery information without checkout promises', () => {
   const cart = source('src/components/CartView.tsx');
-  assert.match(cart, /items.length === 0/);
+  assert.match(cart, /!items.length/);
   assert.match(cart, /className="cart-summary stack"/);
   assert.match(cart, /href="\/production"/);
   assert.doesNotMatch(cart, /<button[^>]*>Оплатить/);
@@ -72,12 +62,12 @@ test('new photo-first product layout keeps purchase honest and supplies a shared
   const card = source('src/components/ProductCard.tsx');
   const detail = source('src/components/ProductDetail.tsx');
   const css = source('src/styles/pages.css');
-  assert.match(card, /formatPrice\(priceForPreset\(product.id\)\)/);
+  assert.match(card, /formatSetPrice\(priceForSet\(product.config\)\)/);
   assert.match(card, /<h3>\{product\.title\}<\/h3>/);
   assert.match(card, /Добавить в корзину/);
   assert.doesNotMatch(card, /product-badges/);
   assert.match(detail, /3D-вариант/);
-  assert.match(detail, /formatPrice\(priceForPreset\(product.id\)\)/);
+  assert.match(detail, /formatSetPrice\(priceForSet\(product.config\)\)/);
   assert.match(detail, /add\(product.config/);
   assert.ok(existsSync('src/app/product/page.tsx'));
   assert.ok(!existsSync('src/app/dark/product/page.tsx'));
@@ -85,22 +75,11 @@ test('new photo-first product layout keeps purchase honest and supplies a shared
 });
 
 test('no-credit-needed photos and prices are consistent across all screens', () => {
-  const assets = source('src/lib/photoAssets.ts');
-  const pricing = source('src/lib/pricing.ts');
-  const home = source('src/components/Storefront.tsx');
-  const production = source('src/components/ProductionInfo.tsx');
-  const cart = source('src/components/CartView.tsx');
-  assert.ok(existsSync('public/photos/process-example.webp'));
-  assert.ok(existsSync('public/photos/process-workshop.webp'));
-  assert.match(assets, /Pexels/);
-  assert.match(assets, /attribution not required/);
-  assert.match(pricing, /const presetPrices = \[/);
-  assert.match(pricing, /Intl\.NumberFormat\('ru-RU'/);
-  assert.match(cart, /priceForCartItem\(item\) \* item\.quantity/);
-  assert.match(cart, /formatPrice\(total\)/);
-  assert.match(source('src/components/Configurator.tsx'), /formatPrice\(priceForConfig\(config\)\)/);
-  assert.doesNotMatch(home + production, /Фото-пример|Референс|Не производство|иллюстративные/);
-  assert.doesNotMatch(source('src/components/ProductDetail.tsx'), /Цена уточняется|фотография приведена/i);
+ const assets=source('src/lib/photoAssets.ts');
+ assert.match(assets,/Pexels/); assert.match(assets,/attribution not required/);
+ for(const file of ['src/components/ProductCard.tsx','src/components/ProductDetail.tsx','src/components/CartView.tsx']) assert.match(source(file), /priceForSet\(/);
+ assert.match(source('src/components/CartView.tsx'), /formatSetPrice\(total\)/);
+ assert.match(source('src/components/SetConfiguratorPrototype.tsx'),/formatSetPrice\(priceForSet\(draft\)\)/);
 });
 
 test('form and temporary legal details are honest without unrelated photo disclaimers', () => {

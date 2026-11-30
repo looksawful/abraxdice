@@ -1,17 +1,19 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { SetFiller } from '@/lib/setPrototype';
 import styles from './SetConfiguratorPrototype.module.css';
 
-export default function PrototypeDie({ model, color, ink, fallback, label }: { model: string; color: string; ink: 'gold' | 'silver'; fallback: string; label: string }) {
+export default function PrototypeDie({ model, color, ink, fallback, label, clear = false, filler = 'none', passive = false }: { model: string; color: string; ink: 'gold' | 'silver'; fallback: string; label: string; clear?: boolean; filler?: SetFiller; passive?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const colorRef = useRef(color);
   const inkRef = useRef(ink);
-  const recolor = useRef<((next: string, paint: 'gold' | 'silver') => void) | undefined>(undefined);
+  const clearRef = useRef(clear); clearRef.current = clear;
+  const recolor = useRef<((next: string, paint: 'gold' | 'silver', clear: boolean) => void) | undefined>(undefined);
   const [state, setState] = useState<'loading' | 'ready' | 'fallback'>('loading');
   colorRef.current = color;
   inkRef.current = ink;
-  useEffect(() => { recolor.current?.(color, ink); }, [color, ink]);
+  useEffect(() => { recolor.current?.(color, ink, clear); }, [color, ink, clear]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -38,14 +40,28 @@ export default function PrototypeDie({ model, color, ink, fallback, label }: { m
         renderer.domElement.setAttribute('aria-hidden', 'true');
         host.append(renderer.domElement);
         const controls = new OrbitControls(camera, renderer.domElement);
-        controls.enablePan = false; controls.enableDamping = false;
-        renderer.domElement.style.touchAction = 'none';
+        controls.enabled = !passive; controls.enablePan = false; controls.enableDamping = false;
+        renderer.domElement.style.touchAction = passive ? 'auto' : 'none';
         const group = new THREE.Group(); group.rotation.set(-0.28, 0.5, 0.05); scene.add(group);
         scene.add(new THREE.HemisphereLight(0xffffff, 0x77727c, 2));
         const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 5, 7); scene.add(key);
         const rim = new THREE.DirectionalLight(0xd8e5ff, 2.4); rim.position.set(-5, 2, -2); scene.add(rim);
-        const body = new THREE.MeshPhysicalMaterial({ color: colorRef.current, metalness: 0, roughness: 0.72 });
+        const body = new THREE.MeshPhysicalMaterial({ color: colorRef.current, metalness: 0, roughness: clear ? 0.12 : 0.42, transparent: clear || filler !== 'none', opacity: clear ? 0.3 : filler !== 'none' ? 0.72 : 1, depthWrite: !clear && filler === 'none' });
         const paint = new THREE.MeshStandardMaterial({ color: inkRef.current === 'gold' ? '#dfb572' : '#c4c8ce', metalness: 0.35, roughness: 0.42 });
+        // Symbolic inclusions, awaiting calibrated photographs/material samples.
+        const inclusionColors: Record<SetFiller, string> = { none: '#ffffff', glow: '#d6f5a2', moss: '#436d35', glass: '#d9e5ed', foil: '#e2b65b', glitter: '#e5c4e8', 'black-streaks': '#17171a', 'white-streaks': '#faf7f0', stones: '#9a6c86' };
+        const inclusionMaterial = filler === 'none' ? null : new THREE.MeshStandardMaterial({ color: inclusionColors[filler], metalness: ['foil', 'glitter', 'glass'].includes(filler) ? .7 : .05, roughness: .4, emissive: filler === 'glow' ? '#799c35' : '#000000', emissiveIntensity: .5 });
+        if (inclusionMaterial) {
+          for (let i = 0; i < 28; i++) {
+            const inclusion = new THREE.Mesh(new THREE.IcosahedronGeometry(filler === 'glitter' ? .018 : .055, 0), inclusionMaterial);
+            const angle = i * 2.39996, radius = .55 * Math.sqrt((i + .5) / 28);
+            inclusion.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius, Math.sin(i * 1.7) * .3);
+            inclusion.rotation.set(i, i * .7, i * .3);
+            if (['foil', 'glass'].includes(filler)) inclusion.scale.z = .12;
+            if (filler.includes('streaks')) inclusion.scale.set(.35, 3.8, .35);
+            group.add(inclusion);
+          }
+        }
         let frame = 0, last = 0, manual = false;
         const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
         const render = () => renderer.render(scene, camera);
@@ -60,11 +76,12 @@ export default function PrototypeDie({ model, color, ink, fallback, label }: { m
           camera.updateProjectionMatrix(); controls.update(); render();
         };
         const observer = new ResizeObserver(resize); observer.observe(host); resize();
-        const stop = () => { manual = true; cancelAnimationFrame(frame); frame = 0; };
+        const stop = () => { if (passive) return; manual = true; cancelAnimationFrame(frame); frame = 0; };
         renderer.domElement.addEventListener('pointerdown', stop, { capture: true });
         renderer.domElement.addEventListener('wheel', stop, { capture: true, passive: true });
         controls.addEventListener('change', render);
         const keys = (event: KeyboardEvent) => {
+          if (passive) return;
           if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
           event.preventDefault(); stop();
           if (event.key === 'ArrowLeft') group.rotation.y -= 0.15;
@@ -74,7 +91,8 @@ export default function PrototypeDie({ model, color, ink, fallback, label }: { m
           render();
         };
         host.addEventListener('keydown', keys);
-        recolor.current = (next, nextInk) => { body.color.set(next); paint.color.set(nextInk === 'gold' ? '#dfb572' : '#c4c8ce'); render(); };
+        recolor.current = (next, nextInk, isClear) => { body.color.set(next); body.transparent = isClear || filler !== 'none'; body.opacity = isClear ? 0.3 : filler !== 'none' ? 0.72 : 1; body.roughness = isClear ? 0.12 : 0.42; body.depthWrite = !body.transparent; body.needsUpdate = true; paint.color.set(nextInk === 'gold' ? '#dfb572' : '#c4c8ce'); render(); };
+        recolor.current(colorRef.current, inkRef.current, clearRef.current);
         const draw = (time: number) => {
           frame = 0;
           if (disposed || manual || motion.matches || document.hidden) return;
@@ -95,7 +113,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label }: { m
           renderer.domElement.removeEventListener('pointerdown', stop, { capture: true });
           renderer.domElement.removeEventListener('wheel', stop, { capture: true }); host.removeEventListener('keydown', keys);
           group.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
-          body.dispose(); paint.dispose(); renderer.dispose(); renderer.domElement.remove(); recolor.current = undefined;
+          body.dispose(); paint.dispose(); inclusionMaterial?.dispose(); renderer.dispose(); renderer.domElement.remove(); recolor.current = undefined;
         };
         const url = `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/models/set-prototype/${model}.glb`;
         const asset = await new GLTFLoader().loadAsync(url);
@@ -113,9 +131,9 @@ export default function PrototypeDie({ model, color, ink, fallback, label }: { m
       }
     })();
     return () => { disposed = true; cleanup?.(); };
-  }, [model]);
+  }, [model, filler, passive]);
 
-  return <div ref={hostRef} className={styles.viewer} tabIndex={0} data-model={model} data-state={state} aria-busy={state === 'loading'} aria-label={`${label}: вращайте мышью или стрелками, масштабируйте колёсиком`}>
+  return <div ref={hostRef} className={styles.viewer} tabIndex={passive ? undefined : 0} data-passive={passive} data-model={model} data-state={state} aria-busy={state === 'loading'} aria-label={passive ? label : `${label}: вращайте мышью или стрелками, масштабируйте колёсиком`}>
     {state !== 'ready' && <img src={fallback} alt="" className={styles.viewerFallback} />}
   </div>;
 }

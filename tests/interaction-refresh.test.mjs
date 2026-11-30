@@ -5,17 +5,12 @@ import { randomDiceConfig, shellColors } from '../src/lib/catalog.ts';
 
 const read = path => readFileSync(path, 'utf8');
 
-test('configurator can randomize all dice properties and never repeats the current shell color', () => {
-  const configurator = read('src/components/Configurator.tsx');
-  assert.match(configurator, /Создать случайный кубик/);
-  assert.match(configurator, /randomDiceConfig\(Math\.random, config\.shell\)/);
-  for (const current of shellColors) {
-    for (const n of [0, 0.1, 0.3, 0.5, 0.7, 0.99]) {
-      const config = randomDiceConfig(() => n, current.value);
-      assert.notEqual(config.shell, current.value);
-      assert.ok(shellColors.some(x => x.value === config.shell));
-    }
-  }
+test('set constructor keeps D20 fixed and derives shape variants from the catalog', () => {
+ const configurator=read('src/components/SetConfiguratorPrototype.tsx');
+ assert.doesNotMatch(configurator, /randomDiceConfig|swapSetDie|setActive/);
+ assert.match(configurator, /getSetModel\('d20', draft\)/);
+ assert.match(configurator, /setDieForms\[die\]/);
+ assert.match(configurator, /setForm\(current, die,/);
 });
 
 test('all actual 3D previews support click-to-stop and orbit rotation/limited wheel zoom', () => {
@@ -26,7 +21,7 @@ test('all actual 3D previews support click-to-stop and orbit rotation/limited wh
   assert.match(viewer, /controls\.maxDistance/);
   assert.match(viewer, /timeline\?\.kill\(\)/);
   assert.match(viewer, /3D-превью/);
-  assert.match(read('src/components/ProductDetail.tsx'), /<DiceViewer config=\{product\.config\}/);
+  assert.match(read('src/components/ProductDetail.tsx'), /<PrototypeDie model=/);
 });
 
 test('nine catalog cards use three equal fluid desktop tracks and two on narrow screens', () => {
@@ -39,7 +34,7 @@ test('add-to-cart cards have a plus, a live quantity, and reduced-motion-safe in
   const card = read('src/components/ProductCard.tsx');
   const css = read('src/styles/pages.css') + read('src/styles/components.css');
   assert.match(card, /<Plus className="icon"/);
-  assert.match(card, /item\.origin\.presetId === product\.id/);
+  assert.match(card, /sameSet\(item.config, product.config\)/);
   assert.match(card, /key=\{quantity\}/);
   assert.match(css, /@keyframes add-count-pop/);
   assert.match(css, /prefers-reduced-motion: reduce/);

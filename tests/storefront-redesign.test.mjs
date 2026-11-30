@@ -51,32 +51,17 @@ test('product detail photo opens a lightbox while shape, color and font stay vis
   assert.match(detail, /<Lightbox/);
   assert.match(detail, /onClick=\{\(\) => setLightboxOpen\(true\)\}/);
   assert.match(detail, /aria-label=\{.*Увеличить/);
-  for (const label of ['Форма', 'Цвет', 'Шрифт']) {
+  for (const label of ['Наполнитель', 'Цвет', 'Шрифт']) {
     assert.match(detail, new RegExp('<dt>' + label + '</dt>'));
   }
 });
 
-test('stock and custom-production copy lives where customers choose their cube', () => {
-  const home = read('src/components/Storefront.tsx');
-  const catalog = read('src/app/catalog/page.tsx');
-  const detail = read('src/components/ProductDetail.tsx');
-  const configurator = read('src/components/Configurator.tsx');
-  const production = read('src/components/ProductionInfo.tsx');
-  const pages = read('src/styles/pages.css');
-  const stock = 'Готовые варианты доставляем по Москве и регионам в течение 3 дней. Самовывоз бесплатный.';
-  const made = 'Изготовление начинается после согласования формы, цвета и шрифта.';
-  const pickup = 'Доставка кубиков под заказ по Москве и регионам — до 5 дней. Самовывоз бесплатный.';
-
-  const homeStock = home.split('className="wrapper catalog-heading prose"')[1]?.split('<ProductGallery')[0] || '';
-  assert.ok(homeStock.includes('В наличии'));
-  assert.ok(homeStock.includes(stock), 'stock description beside the homepage stock heading');
-  assert.ok(catalog.includes(stock), 'stock description in catalog introduction');
-  assert.ok(detail.includes(stock), 'stock description on product detail');
-  assert.match(configurator, /<h2>Кубики на заказ<\/h2>/);
-  assert.ok(configurator.includes(made) && configurator.includes(pickup), 'production terms beside configurator controls');
-  assert.doesNotMatch(production, /Кубики в наличии|Кубики на заказ|production-options|Готовые варианты можно забрать|Изготовление начинается после согласования|Способ получения и дату/);
-  assert.doesNotMatch(pages, /\.production-options/);
-  assert.match(read('src/components/DeliveryInfo.tsx'), /className="production-map"/);
+test('set shopping copy avoids unconfirmed stock and offers whole-set customization', () => {
+ for (const file of ['src/components/Storefront.tsx','src/app/catalog/page.tsx','src/components/ProductDetail.tsx']) {
+ const content=read(file); assert.match(content,/Получение — от трёх дней/); assert.doesNotMatch(content,/В наличии|Самовывоз бесплатный|до 5 дней/);
+ }
+ assert.match(read('src/components/ProductDetail.tsx'),/Изменить набор/);
+ assert.match(read('src/components/SetConfiguratorPrototype.tsx'), /Индивидуальный заказ/);
 });
 
 test('About remains the existing home section and navigation uses its anchor', () => {

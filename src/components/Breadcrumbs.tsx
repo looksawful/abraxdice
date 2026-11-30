@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react';
 
 type BreadcrumbLink = { href: string; label: string };
 
-export const catalogCrumb = { href: '/catalog', label: 'Кубики в наличии' };
+export const catalogCrumb = { href: '/catalog', label: 'Наборы кубиков' };
 
 export default function Breadcrumbs({ current, ancestors = [] }: {
   current: string;

@@ -17,7 +17,7 @@ test('no fabricated cookie-consent/legal UI blocks the storefront', () => {
 test('the cart persists only after user selection, without tracking scripts', () => {
   const state = read('src/components/CartState.tsx');
   const shell = read('src/components/SiteShell.tsx');
-  assert.match(state, /readBrandStorage\(CART_KEY\)/);
+  assert.match(state, /readSetCart\(localStorage.getItem\(SET_CART_KEY\)\)/);
   assert.match(state, /localStorage\.setItem/);
   assert.ok(shell.includes('<Link href={"/cart"} className="cart-shortcut"'));
   assert.ok(shell.includes('{count > 0 && <span className="cart-count"'));
@@ -28,13 +28,13 @@ test('the cart persists only after user selection, without tracking scripts', ()
 test('all existing layout algorithms are reused where appropriate', () => {
   const patterns = read('src/styles/patterns.css');
   const home = read('src/components/BentoSection.tsx');
-  const builder = read('src/components/Configurator.tsx');
+  const builder = read('src/components/SetConfiguratorPrototype.tsx');
   const shell = read('src/components/SiteShell.tsx');
   const css = read('src/styles/pages.css');
   assert.match(patterns, /\.icon\s*\{/);
   assert.match(shell, /className="icon"/);
-  assert.match(builder, /className="configure-layout sidebar"/);
-  assert.match(builder, /className="option-list shape-options"/);
+  assert.match(builder, /className=\{styles.workspace\}/);
+  assert.match(builder, /className=\{styles.colors\}/);
   assert.match(home, /className="bento-viewport scroller"/);
   assert.match(home, /className="bento-card box"/);
   assert.match(css, /\.product\s*\{[^}]*border:\s*var\(--border-default\)/);

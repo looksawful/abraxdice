@@ -10,7 +10,7 @@ import CookieBanner from './CookieBanner';
 
 const menuLinks = [
   { href: '/', label: 'Главная', desktopOnly: true },
-  { href: '/catalog', label: 'Кубики' },
+  { href: '/catalog', label: 'Наборы' },
   { href: '/configure', label: 'Собери сам' },
   { href: '/#about', label: 'О нас', desktopOnly: true },
   { href: '/contacts', label: 'Контакты' },
@@ -18,6 +18,18 @@ const menuLinks = [
 
 function SiteChrome({ children }: { children: ReactNode }) {
   const { count } = useCart();
+  useEffect(() => {
+    const apply = (value: unknown) => {
+      const accents: Record<string, string> = { black: '#c4c8ce', green: '#79c9a0', red: '#ef8390', blue: '#8bb8f5', purple: '#c4a1e1', amber: '#e4b96c', clear: '#c4c8ce' };
+      const color = typeof value === 'string' && value in accents ? value : 'red';
+      document.documentElement.style.setProperty('--brand-seed', accents[color]);
+      document.documentElement.dataset.setColor = color;
+    };
+    const restore = () => { try { apply(localStorage.getItem('abraxdice:set-accent:v1')); } catch { apply('red'); } };
+    const changed = (event: Event) => apply((event as CustomEvent).detail);
+    restore(); window.addEventListener('abraxdice:set-color', changed); window.addEventListener('storage', restore);
+    return () => { window.removeEventListener('abraxdice:set-color', changed); window.removeEventListener('storage', restore); };
+  }, []);
   const mainRef = useRef<HTMLElement>(null);
   const [revealed, setRevealed] = useState(false);
   useEffect(() => {
@@ -91,11 +103,11 @@ function SiteChrome({ children }: { children: ReactNode }) {
     root.dataset.theme = next;
     try { localStorage.setItem('abraxdice:theme', next); } catch { /* Storage can be unavailable. */ }
   }
-  return <div className="site">
-    <header className={revealed ? "topbar topbar-visible" : "topbar"}>
+  return <div className={path === '/configure' ? "site site-configure" : "site"}>
+    <header className={revealed || path === '/configure' ? "topbar topbar-visible" : "topbar"}>
       <div className="wrapper topbar-inner cluster">
         <Link href={"/"} className="logo" aria-label="На главную">
-          <img className="logo-mark" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/brand/abraxdice-logo.svg`} width={45} height={48} alt="" />
+          <span style={{ '--logo-mask': `url(${process.env.NEXT_PUBLIC_BASE_PATH || ''}/brand/abraxdice-logo.svg)` } as React.CSSProperties} className="logo-mark" aria-hidden="true" />
           <span className="logo-word">abraxdice</span>
         </Link>
         <nav className="nav cluster desktop-nav" aria-label="Основное меню">{navigation}</nav>

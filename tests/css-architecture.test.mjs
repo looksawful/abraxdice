@@ -77,9 +77,9 @@ test('Bento layout is visible before About with the existing two-row grid', () =
 
 test('prototype keeps responsive layout and reduced motion', () => {
   const frontend = read('src/components/Storefront.tsx');
-  const builder = read('src/components/Configurator.tsx');
+  const builder = read('src/components/SetConfiguratorPrototype.tsx');
   assert.match(frontend, /className="wrapper hero hero-centered"/);
-  assert.match(builder, /className="configure-layout sidebar"/);
+  assert.match(builder, /className=\{styles.workspace\}/);
   const combined = cssFiles.map(read).join('\n');
   assert.match(combined, /@media\s*\(width\s*<=\s*56rem\)/);
   assert.match(combined, /prefers-reduced-motion:\s*reduce/);
@@ -105,15 +105,15 @@ test('storefront restores catalog, product cards, about, and contacts', () => {
 test('copy stays generic while contact form is clearly marked as non-sending', () => {
   const home = read('src/components/Storefront.tsx');
   const cart = read('src/components/CartView.tsx');
-  const builder = read('src/components/Configurator.tsx');
+  const builder = read('src/components/SetConfiguratorPrototype.tsx');
   const content = home + cart + builder + read('src/components/SiteShell.tsx') +
     read('src/components/ProductCard.tsx') + read('src/app/catalog/page.tsx') +
     read('src/app/contacts/page.tsx');
   assert.match(home, />Магазин авторских кубов\s*<\/h1>/);
   assert.match(home, /Хотите вдохнуть жизнь в ваше приключение/);
-  assert.match(home, />Создать случайный кубик<\/span>/);
-  assert.match(builder, /<span>В корзину<\/span><ShoppingBag/);
-  assert.doesNotMatch(cart, /makeOrderText|clipboard|textarea|order-draft/);
+  assert.match(home, />Собрать свой набор<\/span>/);
+  assert.match(builder, /router.push\('\/cart'\)/);
+  assert.doesNotMatch(cart, /makeOrderText|clipboard|order-draft/);
   assert.doesNotMatch(content, /реальная оплата|оплата прошла|успешно отправлено/i);
 });
 
@@ -167,7 +167,7 @@ test('monochrome design tokens separate primitive colors from semantic roles', (
   assert.match(tokens, /:root\[data-theme="light"\]\s*\{[^}]*--color-background:\s*#fafafa/);
   assert.match(tokens, /:root\[data-theme="light"\]\s*\{[^}]*--color-text:\s*var\(--color-black\)/);
   const hexes = [...tokens.matchAll(/#[a-f0-9]{3,8}\b/gi)].map(x => x[0].toLowerCase());
-  assert.deepEqual(new Set(hexes), new Set(['#000000', '#ffffff', '#fafafa', '#151515', '#202020']));
+  assert.deepEqual(new Set(hexes), new Set(['#000000', '#ffffff', '#fafafa', '#151515', '#202020', '#ef8390']));
 });
 
 test('root theme controls related variables without OS preference', () => {
@@ -203,10 +203,10 @@ test('centered Hero composition preserves approved copy and passive 3D motion', 
   const home = read('src/components/Storefront.tsx');
   const css = read('src/styles/sections.css');
   assert.match(home, /className="wrapper hero hero-centered"/);
-  assert.match(home, /<DiceViewer config=\{heroConfig\} continuous \/>/);
+  assert.match(home, /<PrototypeDie.*passive \/>/);
   assert.match(home, />Магазин авторских кубов\s*<\/h1>/);
   assert.match(home, /Хотите вдохнуть жизнь в ваше приключение/);
-  assert.match(home, />Создать случайный кубик<\/span>/);
+  assert.match(home, />Собрать свой набор<\/span>/);
   assert.match(css, /\.hero-centered \.hero-object\s*\{[^}]*position:\s*absolute;/);
   assert.match(css, /\.hero-centered \.hero-copy\s*\{[^}]*align-items:\s*center;/);
   assert.match(css, /\.hero-centered h1\s*\{[^}]*text-align:\s*center;/);

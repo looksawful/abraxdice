@@ -48,14 +48,12 @@ test('saved dice restores only complete valid query strings', () => {
   assert.equal(readSavedDice('preset=demo-5'), null);
 });
 
-test('Hero creates a random dice, while menu remains a regular configurator link', () => {
-  const hero = readFileSync('src/components/Storefront.tsx', 'utf8');
-  const shell = readFileSync('src/components/SiteShell.tsx', 'utf8');
-  const editor = readFileSync('src/components/Configurator.tsx', 'utf8');
-  assert.match(hero, />Создать случайный кубик<\/span>/);
-  assert.match(hero, /randomDiceConfig\(/);
-  assert.match(hero, /<Box className="icon" aria-hidden="true"\s*\/>/);
-  assert.match(shell, /href: '\/configure', label: 'Собери сам'/);
-  assert.match(editor, /readSavedDice\(/);
-  assert.match(editor, /localStorage\.setItem\(/);
+test('Hero opens the saved full-set constructor through the existing route', () => {
+ const hero=readFileSync('src/components/Storefront.tsx','utf8');
+ const shell=readFileSync('src/components/SiteShell.tsx','utf8');
+ const editor=readFileSync('src/components/SetConfiguratorPrototype.tsx','utf8');
+ assert.match(hero, /Собрать свой набор/); assert.match(hero, /<Link href="\/configure"/);
+ assert.doesNotMatch(hero, /randomDiceConfig/);
+ assert.match(shell, /href: '\/configure', label: 'Собери сам'/);
+ assert.match(editor, /readSetDraft\(/); assert.match(editor, /localStorage.setItem\(/);
 });

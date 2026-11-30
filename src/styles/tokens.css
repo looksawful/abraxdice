@@ -5,6 +5,10 @@
     /* Dark is the default; the root attribute stores the selected theme. */
     color-scheme: dark;
     /* Contrast primitives stay black and white; surfaces use neutral gray. */
+    --brand-seed: #ef8390;
+    --brand-accent: var(--brand-seed);
+    --brand-on-accent: var(--color-black);
+    --brand-hover: color-mix(in srgb, var(--brand-accent), var(--color-white) 12%);
     --color-black: #000000;
     --color-white: #ffffff;
 
@@ -61,6 +65,9 @@
   }
   :root[data-theme="light"] {
     color-scheme: light;
+    --brand-accent: color-mix(in srgb, var(--brand-seed), var(--color-black) 40%);
+    --brand-on-accent: var(--color-white);
+    --brand-hover: color-mix(in srgb, var(--brand-accent), var(--color-black) 8%);
     --color-background: #fafafa;
     --color-text: var(--color-black);
     --color-surface: #ffffff;

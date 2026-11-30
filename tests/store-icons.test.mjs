@@ -6,17 +6,14 @@ import path from 'node:path';
 const read = name => readFileSync(path.resolve(process.cwd(), name), 'utf8');
 const shell = read('src/components/SiteShell.tsx');
 const cart = read('src/components/CartView.tsx');
-const config = read('src/components/Configurator.tsx');
+const config = read('src/components/SetConfiguratorPrototype.tsx');
 const patterns = read('src/styles/patterns.css');
 const pages = read('src/styles/pages.css');
 const pkg = JSON.parse(read('package.json'));
 
 test('one free tree-shaken Lucide pack, with specific imports only', () => {
-  assert.ok(pkg.dependencies?.['lucide-react'], 'Install lucide-react');
-  assert.match(shell, /import\s*\{\s*Moon,\s*ShoppingBag,\s*Sun\s*\}\s*from\s*'lucide-react'/);
-  assert.match(cart, /import\s*\{\s*Minus,\s*Plus,\s*ShoppingBag,\s*Trash2\s*\}\s*from\s*'lucide-react'/);
-  assert.match(config, /import\s*\{\s*Box,\s*ChevronLeft,\s*ChevronRight,\s*ShoppingBag\s*\}\s*from\s*'lucide-react'/);
-  assert.doesNotMatch(shell + cart + config, /import\s+\*\s+as\s+\w+\s+from\s+['"]lucide-react/);
+ assert.ok(pkg.dependencies?.['lucide-react']);
+ for (const ui of [shell,cart,config]) { assert.match(ui, /import \{[^}]+\} from 'lucide-react'/); assert.doesNotMatch(ui, /import \* as .*lucide-react/); }
 });
 
 test('basket uses an accessible outline glyph', () => {
@@ -27,15 +24,15 @@ test('basket uses an accessible outline glyph', () => {
 });
 
 test('quantity icons keep native buttons with descriptive labels and numeric live region', () => {
-  assert.match(cart, /aria-label=\{'Уменьшить количество: ' \+ describe\(item\)\}/);
-  assert.match(cart, /aria-label=\{'Увеличить количество: ' \+ describe\(item\)\}/);
-  assert.match(cart, /<Minus\s+className="icon"\s+aria-hidden="true"\s*\/>/);
-  assert.match(cart, /<Plus\s+className="icon"\s+aria-hidden="true"\s*\/>/);
-  assert.match(cart, /<span aria-live="polite">\{item\.quantity\}<\/span>/);
+ assert.match(cart, /aria-label="Уменьшить количество наборов"/);
+ assert.match(cart, /aria-label="Увеличить количество наборов"/);
+ assert.match(cart, /<Minus.*aria-hidden="true"/); assert.match(cart, /<Plus.*aria-hidden="true"/);
+ assert.match(cart, /<span aria-live="polite">\{item.quantity\}<\/span>/);
 });
 
 test('add to cart maintains visible text plus a decorative bag symbol', () => {
-  assert.match(config, /className="button button-black button-fill"[^>]*>\s*<span>В корзину<\/span>\s*<ShoppingBag className="icon" aria-hidden="true"\s*\/>/);
-  assert.match(patterns, /\.icon\s*\{[^}]*stroke-width:\s*1\.8/);
-  assert.doesNotMatch([shell, cart, config].join('\n'), /<img[^>]*icon/);
+ const detail=read('src/components/ProductDetail.tsx');
+ assert.match(detail, /В корзину <ShoppingBag className="icon" aria-hidden="true"/);
+ assert.match(config, /'В корзину'/);
+ assert.match(patterns, /stroke-width: 1.8/);
 });

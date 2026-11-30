@@ -26,19 +26,19 @@ const frames: Record<PetalPosition, [number, number, number, number, number, num
 };
 const percent = (value: number) => `${value * 100}%`;
 
-type Props = ComponentPropsWithoutRef<'button'> & { position: PetalPosition };
+type Props = ComponentPropsWithoutRef<'button'> & { position: PetalPosition; staticDisplay?: boolean; 'data-shape'?: string };
 
-export default function SetPetal({ position, children, className = '', style, type = 'button', ...props }: Props) {
+export default function SetPetal({ position, children, className = '', style, staticDisplay = false, type = 'button', 'data-shape': shape, ...props }: Props) {
   const id = useId();
   const pathId = `${id}-path`;
   const clipId = `${id}-clip`;
   const [x, y, width, height, contentX, contentY] = frames[position];
 
-  return <button {...props} type={type} data-petal={position}
-    className={`${styles.petalButton} ${className}`} style={{ ...style,
+  const frameProps = { 'data-petal': position, 'data-shape': shape, className: `${styles.petalButton} ${className}`, style: { ...style,
       left: percent((x - 300) / 1820), top: percent((y - 275) / 1820),
       width: percent(width / 1820), height: percent(height / 1820), clipPath: `url("#${clipId}")`,
-    }}>
+    } as React.CSSProperties };
+  const content = <>
     <svg className={styles.petalSurface} viewBox={`${x} ${y} ${width} ${height}`} aria-hidden="true" focusable="false">
       <defs>
         <path id={pathId} d={paths[position]} vectorEffect="non-scaling-stroke" />
@@ -54,5 +54,6 @@ export default function SetPetal({ position, children, className = '', style, ty
       left: percent((300 + contentX * 18.2 - x) / width), top: percent((275 + contentY * 18.2 - y) / height),
       width: percent(1820 * .28 / width), height: percent(1820 * .25 / height),
     }}>{children}</span>
-  </button>;
+  </>;
+  return staticDisplay ? <div {...frameProps}>{content}</div> : <button {...props} type={type} {...frameProps}>{content}</button>;
 }

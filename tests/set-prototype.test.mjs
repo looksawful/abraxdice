@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { fitSetCamera, frameSetModel } from '../src/lib/setPreview.ts';
-import { initialSetSlots, swapSetDie, createSetDraft, readSetDraft, setSetColor, getSetModel } from '../src/lib/setPrototype.ts';
+import { initialSetSlots, createSetDraft, readSetDraft, setSetColor, getSetModel } from '../src/lib/setPrototype.ts';
 
 test('the draft has one color for the entire set, independent of the inspected die', () => {
   const set = setSetColor(createSetDraft(), 'purple');
@@ -21,7 +21,7 @@ test('the previous individual-color draft migrates to its D20 color for the whol
 
 test('shape inspection and font choices retain the selected D4 geometry', () => {
   for (const font of ['nova-flat', 'avqest', 'renata-cat', 'gothica']) {
-    assert.equal(getSetModel('d4', { ...createSetDraft(), d4Variant: 1, font }), 'd4-3');
+    assert.equal(getSetModel('d4', { ...createSetDraft(), forms: { ...createSetDraft().forms, d4: 'crystal' }, font }), 'd4-3');
     assert.equal(getSetModel('d6', { ...createSetDraft(), font }), font === 'nova-flat' ? 'd6-1' : `d6-${font}`);
   }
 });
@@ -32,22 +32,15 @@ test('a malformed saved set does not restore unsupported choices', () => {
 });
 
 test('the chosen D4 shape and font remain independent in the saved set', () => {
-  const saved = { ...createSetDraft(), d4Variant: 1, font: 'avqest' };
+  const saved = { ...createSetDraft(), forms: { ...createSetDraft().forms, d4: 'crystal' }, font: 'avqest' };
   const restored = readSetDraft(JSON.stringify(saved));
-  assert.equal(restored.d4Variant, 1);
+  assert.equal(restored.forms.d4, 'crystal');
   assert.equal(restored.font, 'avqest');
 });
 
-test('the selected die swaps with its fixed slot without losing any of the set', () => {
-  let current = { active: 'd20', slots: initialSetSlots };
-  for (const index of [0, 2, 0, 5, 3, 1, 4]) {
-    const previous = current;
-    current = swapSetDie(previous.active, previous.slots, index);
-    assert.equal(current.active, previous.slots[index]);
-    assert.equal(current.slots[index], previous.active);
-    assert.equal(new Set([current.active, ...current.slots]).size, 7);
-    for (let i = 0; i < 6; i++) if (i !== index) assert.equal(current.slots[i], previous.slots[i]);
-  }
+test('the six peripheral slots are fixed and exclude the central D20', () => {
+  assert.deepEqual(initialSetSlots, ['d4', 'd6', 'd8', 'd10', 'd12', 'd%']);
+  assert.equal(new Set(['d20', ...initialSetSlots]).size, 7);
 });
 
 test('all prototype models load and have shell and engraved materials', async () => {
