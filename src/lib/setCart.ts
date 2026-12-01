@@ -1,13 +1,13 @@
 import { cloneSet, priceForSet, readSetDraft, sameSet } from './setPrototype.ts';
-import type { SetDraft, SetPricing } from './setPrototype.ts';
-export type SetCartItem = { id: string; config: SetDraft; quantity: number };
+import type { SetConfiguration, SetPricing } from './setPrototype.ts';
+export type SetCartItem = { id: string; config: SetConfiguration; quantity: number };
 export const SET_CART_KEY = 'abraxdice:set-cart:v1';
-export function addSetItem(items: SetCartItem[], config: SetDraft, id: string): SetCartItem[] {
+export function addSetItem(items: SetCartItem[], config: SetConfiguration, id: string): SetCartItem[] {
   const existing = items.find(item => sameSet(item.config, config));
   if (existing) return items.map(item => item.id === existing.id ? { ...item, quantity: Math.min(99, item.quantity + 1) } : item);
   return [...items, { id, config: cloneSet(config), quantity: 1 }];
 }
-export function editSetItem(items: SetCartItem[], id: string, config: SetDraft): SetCartItem[] {
+export function editSetItem(items: SetCartItem[], id: string, config: SetConfiguration): SetCartItem[] {
   return items.map(item => item.id === id ? { ...item, config: cloneSet(config) } : item);
 }
 export function readSetCart(raw: string | null): SetCartItem[] {

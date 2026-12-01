@@ -4,34 +4,34 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Box, ChevronLeft, ChevronRight } from 'lucide-react';
 import PrototypeDie from './PrototypeDie';
-import InStock from './InStock';
+import ReadyMadeSets from './ReadyMadeSets';
 import HowToBuy from './HowToBuy';
 import ContactContent from './ContactContent';
 import Benefits from './Benefits';
 import DeliveryInfo from './DeliveryInfo';
 import ScrollProgress from './ScrollProgress';
-import { createSetDraft, readSetAccent, readSetDraft, SET_ACCENT_KEY, SET_DRAFT_KEY, setPalette, getSetModel, setThumbnail } from '@/lib/setPrototype';
+import { createSetDraft, readSetAccent, SET_ACCENT_KEY, bodyColors, getSetModel, setThumbnail } from '@/lib/setPrototype';
 
 export default function Storefront() {
   const [heroConfig, setHeroConfig] = useState(createSetDraft);
   useEffect(() => {
     try {
-      const saved = readSetDraft(localStorage.getItem(SET_DRAFT_KEY)) ?? createSetDraft();
+      const saved = createSetDraft();
       const accent = readSetAccent(localStorage.getItem(SET_ACCENT_KEY), saved);
-      setHeroConfig(accent ? { ...saved, ...accent } : saved);
+      setHeroConfig(accent ? { ...saved, style: { ...saved.style, ...accent } } : saved);
     } catch {}
   }, []);
   const moveHero = (direction: number) => setHeroConfig(current => {
-    const index = setPalette.findIndex(color => color.id === current.color);
-    return { ...current, color: setPalette[(index + direction + setPalette.length) % setPalette.length].id };
+    const index = bodyColors.findIndex(color => color.id === current.style.bodyColor);
+    return { ...current, style: { ...current.style, bodyColor: bodyColors[(index + direction + bodyColors.length) % bodyColors.length].id } };
   });
   return <>
     <section className="wrapper hero hero-centered" aria-labelledby="hero-title">
       <div className="hero-object" role="region" aria-roledescription="слайдер" aria-label="Варианты кубиков">
-        {heroConfig && <PrototypeDie model={getSetModel('d20', heroConfig)} color={setPalette.find(color => color.id === heroConfig.color)!.preview} clear={heroConfig.color === 'clear'} ink={heroConfig.ink} filler={heroConfig.filler} fallback={(process.env.NEXT_PUBLIC_BASE_PATH || '') + setThumbnail('d20', heroConfig)} label="D20" passive />}
+        {heroConfig && <PrototypeDie model={getSetModel('d20', heroConfig)} color={bodyColors.find(color => color.id === heroConfig.style.bodyColor)!.preview} clear={heroConfig.style.bodyColor === 'clear'} ink={heroConfig.style.numeralColor} filler={heroConfig.style.filler} fallback={(process.env.NEXT_PUBLIC_BASE_PATH || '') + setThumbnail('d20', heroConfig)} label="D20" passive />}
         <div className="hero-slider-controls">
           <button type="button" aria-label="Предыдущий кубик" disabled={!heroConfig} onClick={() => moveHero(-1)}><ChevronLeft className="icon" aria-hidden="true" /></button>
-          <span aria-live="polite">{heroConfig ? setPalette.find(color => color.id === heroConfig.color)?.name : 'Загрузка'}</span>
+          <span aria-live="polite">{heroConfig ? bodyColors.find(color => color.id === heroConfig.style.bodyColor)?.name : 'Загрузка'}</span>
           <button type="button" aria-label="Следующий кубик" disabled={!heroConfig} onClick={() => moveHero(1)}><ChevronRight className="icon" aria-hidden="true" /></button>
         </div>
       </div>
@@ -42,7 +42,7 @@ export default function Storefront() {
       </div>
     </section>
     <Benefits />
-    <InStock />
+    <ReadyMadeSets />
     <HowToBuy onHome />
     <DeliveryInfo />
     <section className="wrapper section stack" id="faq">

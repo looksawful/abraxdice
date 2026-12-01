@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import SiteShell from '@/components/SiteShell';
-import { DEFAULT_SET_COLOR, DEFAULT_SET_INK, SET_ACCENT_KEY, SET_DRAFT_KEY, setInks, setPalette } from '@/lib/setPrototype';
+import { DEFAULT_SET_COLOR, DEFAULT_SET_INK, SET_ACCENT_KEY, numeralColors, bodyColors } from '@/lib/setPrototype';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -15,15 +15,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <script dangerouslySetInnerHTML={{ __html: `
         try {
           const [color, ink] = localStorage.getItem(${JSON.stringify(SET_ACCENT_KEY)})?.split(':') ?? [];
-          if (${JSON.stringify(setPalette.map(({ id }) => id))}.includes(color)) {
+          if (${JSON.stringify(bodyColors.map(({ id }) => id))}.includes(color)) {
             const theme = document.documentElement.dataset;
-            const inks = ${JSON.stringify(setInks.map(({ id }) => id))};
+            const inks = ${JSON.stringify(numeralColors.map(({ id }) => id))};
             theme.setColor = color;
             if (inks.includes(ink)) theme.setInk = ink;
-            else {
-              const draft = JSON.parse(localStorage.getItem(${JSON.stringify(SET_DRAFT_KEY)}));
-              if (draft?.color === color && inks.includes(draft.ink)) theme.setInk = draft.ink;
-            }
+            else theme.setInk = ${JSON.stringify(DEFAULT_SET_INK)};
           }
         } catch {}
       ` }} />

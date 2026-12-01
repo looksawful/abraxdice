@@ -1,4 +1,4 @@
-import { diceShapes, resolveFont, shellColors } from './catalog.ts';
+import { diceTypes, resolveFont, shellColors } from './catalog.ts';
 import type { DiceConfig } from './catalog.ts';
 
 export type CartOrigin =
@@ -39,7 +39,7 @@ export function changeQuantity(items: CartItem[], id: string, delta: number) {
 function readConfig(value: unknown): DiceConfig | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Record<string, unknown>;
-  const shape = diceShapes.find(shape => shape === raw.shape);
+  const shape = diceTypes.find(shape => shape === raw.shape);
   const shell = shellColors.find(color => color.value === raw.shell)?.value;
   const font = resolveFont(raw.font);
   return shape && shell && font ? { shape, shell, font } : null;

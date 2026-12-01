@@ -342,8 +342,8 @@
   .product-scroller.is-dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
   .product-scroller a, .product-scroller img { -webkit-user-drag: none; }
   .product-scroller .product-open { cursor: inherit; }
-  .in-stock { min-inline-size: 0; }
-  .in-stock-footer { display: flex; justify-content: flex-end; }
+  .ready-made-sets { min-inline-size: 0; }
+  .ready-made-sets-footer { display: flex; justify-content: flex-end; }
   .catalog-link { display: inline-flex; align-items: center; gap: 0.65rem; min-block-size: 2.75rem; font-weight: 650; text-decoration: underline; text-underline-offset: 0.25em; }
   .catalog-link:hover { text-decoration-thickness: 2px; }
   .product-scroller .product { scroll-snap-align: center; }

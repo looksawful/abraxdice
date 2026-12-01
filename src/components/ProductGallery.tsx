@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { setProducts as presets } from '@/lib/setPrototype';
+import { readyMadeSets } from '@/lib/setPrototype';
 import ProductCard from './ProductCard';
 
 export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' }) {
@@ -227,12 +227,12 @@ export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' }) {
 
   return (
     <div ref={scrollerRef} className={mode === 'reel' ? 'product-scroller reel' : 'product-grid grid'}
-      {...(mode === 'reel' ? { role: 'region', 'aria-label': 'В наличии', tabIndex: 0,
+      {...(mode === 'reel' ? { role: 'region', 'aria-label': 'Готовые наборы', tabIndex: 0,
         'data-looping': looping ? 'true' : 'false',
         'data-can-scroll-start': 'false', 'data-can-scroll-end': 'true' } : {})}>
       {(mode === 'reel' && looping ? [0, 1, 2] : [1]).map(copy =>
         <div className="product-strip" data-copy={copy} key={copy} aria-hidden={copy !== 1 || undefined}>
-          {presets.map((product, index) =>
+          {readyMadeSets.map((product, index) =>
             <ProductCard key={product.id} product={product} index={index} duplicate={copy !== 1} />)}
         </div>)}
     </div>

@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 import { Group, Quaternion, Vector3, type Texture } from 'three';
 import { loadCastDie, loadNumerals } from './castDice';
-import { diceShapes, type DiceConfig } from './catalog';
+import { diceTypes, type DiceConfig } from './catalog';
 
 type Cast = Awaited<ReturnType<typeof loadCastDie>>;
 type Timeline = ReturnType<typeof gsap.timeline>;
@@ -86,9 +86,9 @@ export function createConfigureMotion(options: Options) {
       options.resume();
       return;
     }
-    const distance = (diceShapes.indexOf(config.shape) - diceShapes.indexOf(shown.shape)
-      + diceShapes.length) % diceShapes.length;
-    const direction = distance > diceShapes.length / 2 ? -1 : 1;
+    const distance = (diceTypes.indexOf(config.shape) - diceTypes.indexOf(shown.shape)
+      + diceTypes.length) % diceTypes.length;
+    const direction = distance > diceTypes.length / 2 ? -1 : 1;
     const from = dice.quaternion.clone();
     const rotation = new Quaternion();
     const state = { progress: 0 };

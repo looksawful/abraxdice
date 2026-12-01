@@ -6,7 +6,7 @@ import 'yet-another-react-lightbox/styles.css';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Orbit, ShoppingBag } from 'lucide-react';
-import { SET_DRAFT_KEY, setProducts as presets, setPalette, setFonts, setFillers, setDieForms, priceForSet, formatSetPrice, getSetModel, setThumbnail } from '@/lib/setPrototype';
+import { readyMadeSets, canConfigureSet, getReadyMadeSetAvailability, bodyColors, numeralFonts, fillers, getDiceShapes, priceForSet, formatSetPrice, getSetModel, setThumbnail } from '@/lib/setPrototype';
 import { photoPath } from '@/lib/photoAssets';
 import Breadcrumbs, { catalogCrumb } from './Breadcrumbs';
 import PrototypeDie from './PrototypeDie';
@@ -18,10 +18,12 @@ export default function ProductDetail() {
   const [view, setView] = useState<number | 'model'>(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const { add } = useCart();
-  const index = Math.max(0, presets.findIndex(p => p.id === params.get('item')));
-  const product = presets[index];
-  const photos = [photoPath(index), photoPath((index + 1) % presets.length), photoPath((index + 2) % presets.length)];
+  const index = Math.max(0, readyMadeSets.findIndex(p => p.id === params.get('item')));
+  const product = readyMadeSets[index];
+  const availability = getReadyMadeSetAvailability(product);
+  const photos = [photoPath(index), photoPath((index + 1) % readyMadeSets.length), photoPath((index + 2) % readyMadeSets.length)];
   const buy = () => {
+    if (availability === 'unavailable') return;
     add(product.config); router.push('/cart');
   };
   return <section className="wrapper section page-section product-detail-page">
@@ -29,7 +31,7 @@ export default function ProductDetail() {
     <div className="product-detail">
       <div className="product-detail-gallery">
         <div className="product-detail-main">
-          {view === 'model' ? <PrototypeDie model={getSetModel('d20', product.config)} color={setPalette.find(color => color.id === product.config.color)!.preview} clear={product.config.color === 'clear'} ink={product.config.ink} filler={product.config.filler} fallback={(process.env.NEXT_PUBLIC_BASE_PATH || '') + setThumbnail('d20', product.config)} label="D20 из набора" /> :
+          {view === 'model' ? <PrototypeDie model={getSetModel('d20', product.config)} color={bodyColors.find(color => color.id === product.config.style.bodyColor)!.preview} clear={product.config.style.bodyColor === 'clear'} ink={product.config.style.numeralColor} filler={product.config.style.filler} fallback={(process.env.NEXT_PUBLIC_BASE_PATH || '') + setThumbnail('d20', product.config)} label="D20 из набора" /> :
             <button className="product-detail-photo-trigger" type="button"
               onClick={() => setLightboxOpen(true)}
               aria-label={'Увеличить изображение: ' + product.title}>
@@ -53,21 +55,19 @@ export default function ProductDetail() {
         <p>D4, D6, D8, D10, D12, D20 и D%. Единый стиль для всего набора.</p>
         <p>Получение — от трёх дней.</p>
         <dl className="product-specs">
-          <div><dt>Форма D4</dt><dd>{setDieForms.d4.find(form => form.id === product.config.forms.d4)?.name}</dd></div>
-          <div><dt>Наполнитель</dt><dd>{setFillers.find(x => x.id === product.config.filler)?.name}</dd></div>
-          <div><dt>Цвет</dt><dd>{setPalette.find(x => x.id === product.config.color)?.name}</dd></div>
-          <div><dt>Шрифт</dt><dd>{setFonts.find(x => x.id === product.config.font)?.name}</dd></div>
+          <div><dt>Форма D4</dt><dd>{getDiceShapes('d4').find(form => form.id === product.config.forms.d4)?.name}</dd></div>
+          <div><dt>Наполнитель</dt><dd>{fillers.find(x => x.id === product.config.style.filler)?.name}</dd></div>
+          <div><dt>Цвет</dt><dd>{bodyColors.find(x => x.id === product.config.style.bodyColor)?.name}</dd></div>
+          <div><dt>Шрифт</dt><dd>{numeralFonts.find(x => x.id === product.config.style.numeralFont)?.name}</dd></div>
         </dl>
         <p className="detail-price">{formatSetPrice(priceForSet(product.config))}</p>
-        <button type="button" className="button button-black button-fill" onClick={buy}>
+        <p>{availability === 'available' ? 'В наличии' : availability === 'unavailable' ? 'Нет в наличии' : 'Наличие уточняется'}</p>
+        <button type="button" className="button button-black button-fill" onClick={buy} disabled={availability === 'unavailable'}>
           В корзину <ShoppingBag className="icon" aria-hidden="true" />
         </button>
-        <Link className="button button-fill" href={'/constructor?preset=' + product.id} onClick={event => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-          try { localStorage.setItem(SET_DRAFT_KEY, JSON.stringify(product.config)); event.preventDefault(); router.push('/constructor'); } catch { /* The URL still supplies the preset when storage is unavailable. */ }
-        }}>
-          Изменить набор
-        </Link>
+        {canConfigureSet(product.config) && <Link className="button button-fill" href={'/constructor?preset=' + encodeURIComponent(product.id)}>
+          Создать похожий набор
+        </Link>}
         <Link className="detail-delivery" href={'/delivery'}>Доставка</Link>
       </div>
     </div>

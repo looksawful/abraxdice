@@ -1,5 +1,5 @@
-export const diceShapes = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd%'] as const;
-export type DiceShape = (typeof diceShapes)[number];
+export const diceTypes = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd%'] as const;
+export type DiceType = (typeof diceTypes)[number];
 export const fontNames = {
   'nova-flat': 'Nova Flat',
   avqest: 'AvQest',
@@ -26,7 +26,7 @@ export function resolveFont(value: unknown): FontStyle | undefined {
 
 /** Values describe the on-screen prototype, not confirmed manufacturing options. */
 export type DiceConfig = {
-  shape: DiceShape;
+  shape: DiceType;
   shell: '#000000' | '#196641' | '#A62D35' | '#215BA8';
   font: FontStyle;
 };
@@ -51,7 +51,7 @@ export function configFromParams(params: Pick<URLSearchParams, 'get'>): DiceConf
   const shell = params.get('shell');
   const font = params.get('font');
   return {
-    shape: diceShapes.find(x => x === shape) ?? base.shape,
+    shape: diceTypes.find(x => x === shape) ?? base.shape,
     shell: shellColors.find(x => x.value === shell)?.value ?? base.shell,
     font: resolveFont(font) ?? base.font,
   };
@@ -76,7 +76,7 @@ export function readSavedDice(raw: string | null): DiceConfig | null {
 }
 
 function pickDiceConfig(
-  shapes: readonly DiceShape[],
+  shapes: readonly DiceType[],
   random: () => number,
   previousShell?: DiceConfig['shell'],
 ): DiceConfig {
@@ -89,7 +89,7 @@ function pickDiceConfig(
 }
 
 export function randomDiceConfig(random = Math.random, previousShell?: DiceConfig['shell']): DiceConfig {
-  return pickDiceConfig(diceShapes, random, previousShell);
+  return pickDiceConfig(diceTypes, random, previousShell);
 }
 
 export function randomHeroDiceConfig(random = Math.random): DiceConfig {
@@ -97,7 +97,7 @@ export function randomHeroDiceConfig(random = Math.random): DiceConfig {
 }
 
 // Placeholder presets only. No confirmed stock, price, lead time or production claims.
-const shapes: DiceShape[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd%', 'd20', 'd6'];
+const shapes: DiceType[] = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd%', 'd20', 'd6'];
 export const presets: Preset[] = shapes.map((shape, index) => ({
   id: `demo-${index + 1}`,
   title: `Вариант ${String(index + 1).padStart(2, '0')}`,

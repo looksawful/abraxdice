@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { SetFiller, SetInk } from '@/lib/setPrototype';
+import type { Filler, NumeralColor } from '@/lib/setPrototype';
 import styles from './DiceSetConstructor.module.css';
 
 const numeralPaint = {
@@ -9,12 +9,12 @@ const numeralPaint = {
   silver: { standard: '#c4c8ce', clear: '#687686' },
 };
 
-export default function PrototypeDie({ model, color, ink, fallback, label, clear = false, filler = 'none', passive = false }: { model: string; color: string; ink: SetInk; fallback: string; label: string; clear?: boolean; filler?: SetFiller; passive?: boolean }) {
+export default function PrototypeDie({ model, color, ink, fallback, label, clear = false, filler = 'none', passive = false }: { model: string; color: string; ink: NumeralColor; fallback: string; label: string; clear?: boolean; filler?: Filler; passive?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const colorRef = useRef(color);
   const inkRef = useRef(ink);
   const clearRef = useRef(clear); clearRef.current = clear;
-  const recolor = useRef<((next: string, paint: SetInk, clear: boolean) => void) | undefined>(undefined);
+  const recolor = useRef<((next: string, paint: NumeralColor, clear: boolean) => void) | undefined>(undefined);
   const [state, setState] = useState<'loading' | 'ready' | 'fallback'>('loading');
   colorRef.current = color;
   inkRef.current = ink;
@@ -54,7 +54,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         const body = new THREE.MeshPhysicalMaterial({ metalness: 0 });
         const paint = new THREE.MeshStandardMaterial({ metalness: 0.35, roughness: 0.42 });
         // Symbolic inclusions, awaiting calibrated photographs/material samples.
-        const inclusionColors: Record<SetFiller, string> = { none: '#ffffff', glow: '#d6f5a2', moss: '#436d35', glass: '#d9e5ed', foil: '#e2b65b', glitter: '#e5c4e8', 'black-streaks': '#17171a', 'white-streaks': '#faf7f0', stones: '#9a6c86' };
+        const inclusionColors: Record<Filler, string> = { none: '#ffffff', glow: '#d6f5a2', moss: '#436d35', glass: '#d9e5ed', foil: '#e2b65b', glitter: '#e5c4e8', 'black-streaks': '#17171a', 'white-streaks': '#faf7f0', stones: '#9a6c86' };
         const inclusionMaterial = filler === 'none' ? null : new THREE.MeshStandardMaterial({ color: inclusionColors[filler], metalness: ['foil', 'glitter', 'glass'].includes(filler) ? .7 : .05, roughness: .4, emissive: filler === 'glow' ? '#799c35' : '#000000', emissiveIntensity: .5 });
         if (inclusionMaterial) {
           for (let i = 0; i < 28; i++) {

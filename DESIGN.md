@@ -91,7 +91,7 @@
 
 | URL | Владелец экрана / поведение | Общие паттерны, на которые он опирается |
 | --- | --- | --- |
-| `/` | `src/app/page.tsx`, `Storefront.tsx`, `Benefits.tsx`, `InStock.tsx`, `HowToBuy.tsx`, `ProductGallery.tsx`, `ProductCard.tsx`, `DiceViewer.tsx` | Hero (не изменять), section/heading, wrapper, stack, reel, карточка |
+| `/` | `src/app/page.tsx`, `Storefront.tsx`, `Benefits.tsx`, `ReadyMadeSets.tsx`, `HowToBuy.tsx`, `ProductGallery.tsx`, `ProductCard.tsx`, `DiceViewer.tsx` | Hero (не изменять), section/heading, wrapper, stack, reel, карточка |
 | `/catalog/` | `src/app/catalog/page.tsx`, `ProductGallery.tsx`, `ProductCard.tsx` | grid, карточка, ссылка и отдельное действие |
 | `/product/` | `src/app/product/page.tsx`, `ProductDetail.tsx` | галерея фото/3D, thumbnails, Lightbox, цена и действие |
 | `/constructor/` | `src/app/constructor/page.tsx`, `DiceSetConstructor.tsx`, `DiceViewer.tsx` | sidebar, stack, field, cluster, `aria-pressed`; мобильная sticky-сводка выбора/цены/CTA уже реализована RF-06 |

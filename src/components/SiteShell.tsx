@@ -24,8 +24,8 @@ function SiteChrome({ children }: { children: ReactNode }) {
     const syncAccent = (event: StorageEvent) => {
       if (event.storageArea !== localStorage || (event.key !== SET_ACCENT_KEY && event.key !== null)) return;
       const accent = readSetAccent(event.newValue);
-      document.documentElement.dataset.setColor = accent?.color ?? DEFAULT_SET_COLOR;
-      document.documentElement.dataset.setInk = accent?.ink ?? DEFAULT_SET_INK;
+      document.documentElement.dataset.setColor = accent?.bodyColor ?? DEFAULT_SET_COLOR;
+      document.documentElement.dataset.setInk = accent?.numeralColor ?? DEFAULT_SET_INK;
     };
     window.addEventListener('storage', syncAccent);
     return () => window.removeEventListener('storage', syncAccent);
@@ -57,7 +57,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
       media = mm;
       mm.add('(prefers-reduced-motion: no-preference)', context => {
         const candidates = Array.from(main.querySelectorAll<HTMLElement>(
-          '.section-title, .page-heading, .in-stock-heading, .in-stock-footer, .editorial-copy, .editorial-photo, .how-to-buy-intro, .how-to-buy-step, .benefits-card, .faq-list > details, .contact-method, .contact-form, .delivery-copy > .prose, .delivery-map',
+          '.section-title, .page-heading, .ready-made-sets-heading, .ready-made-sets-footer, .editorial-copy, .editorial-photo, .how-to-buy-intro, .how-to-buy-step, .benefits-card, .faq-list > details, .contact-method, .contact-form, .delivery-copy > .prose, .delivery-map',
         )).filter(element => !element.closest('.hero, .product-scroller, .product'));
         // Reveal a copy group once, without also animating its nested heading.
         const targets = candidates.filter(element => !candidates.some(parent => parent !== element && parent.contains(element)));

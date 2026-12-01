@@ -131,6 +131,7 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await viewport(width);
       await send('Storage.clearDataForOrigin',{origin:new URL(base).origin,storageTypes:'local_storage'});
       await open('');
+      await evaluate('sessionStorage.clear()');
       await exists(notice);
     }
     async function reset(width) {await fresh(width);await press('Принять');await absent(notice);}
@@ -179,7 +180,7 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       assert.ok(await fits());
       await open('');
       await exists('main .benefits');
-      await exists('main .in-stock');
+      await exists('main .ready-made-sets');
       await exists('main .how-to-buy');
       await exists('a[href$="/delivery/"]');
       assert.equal(await evaluate('Array.from(document.querySelectorAll("a[href]")).some(a=>new URL(a.href).pathname.endsWith("/production/"))'),false);
@@ -245,6 +246,18 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await until('document.body.innerText.includes("Пока ничего нет")');
       await send('Page.reload'); await count(0);
       await until('document.body.innerText.includes("Пока ничего нет")');
+    });
+    await t.test('preset draft is session-scoped, survives reload and leaves the ready-made product unchanged',async()=>{
+      await reset(390); await open('product/?item=demo-2'); await heading('Набор 02');
+      assert.match(await evaluate('document.body.innerText'),/Наличие уточняется/);
+      await press('Создать похожий набор'); await step(1); await accent('green','gold');
+      await press('Синий'); await accent('blue','gold');
+      await send('Page.reload'); await step(1); await accent('blue','gold');
+      await open('product/?item=demo-2'); await heading('Набор 02');
+      assert.match(await evaluate('document.querySelector(".product-specs").innerText'),/Зелёный/);
+      await open('constructor/'); await step(1); await accent('red','gold');
+      assert.equal(await evaluate('Object.keys(localStorage).some(key=>key.startsWith("abraxdice:set-draft"))'),false);
+      assert.ok(await evaluate('Object.keys(sessionStorage).some(key=>key.startsWith("abraxdice:set-draft"))'));
     });
     await t.test('desktop set remains complete; responsive sizes fit',async()=>{
       await reset(); await open('constructor/?step=2'); await step(2);

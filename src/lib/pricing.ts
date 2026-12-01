@@ -1,4 +1,4 @@
-import { diceShapes, presets } from './catalog';
+import { diceTypes, presets } from './catalog';
 import type { DiceConfig } from './catalog';
 import type { CartItem } from './orders';
 
@@ -13,7 +13,7 @@ export function priceForPreset(id: string) {
 }
 
 export function priceForConfig(config: DiceConfig) {
-  return 990 + diceShapes.indexOf(config.shape) * 180;
+  return 990 + diceTypes.indexOf(config.shape) * 180;
 }
 
 export function priceForCartItem(item: CartItem) {

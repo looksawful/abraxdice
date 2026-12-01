@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, PerspectiveCamera, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { diceShapes, fontStyles } from '../src/lib/catalog.ts';
-import { createSetDraft, readSetDraft, setDieForms, priceForSet, sameSet, previewSetPricing, findReadySet, initialSetSlots, readSetAccent, setSetColor, getSetModel, setThumbnail, setDice, setPalette, setInks, setFonts, setForm } from '../src/lib/setPrototype.ts';
+import { diceTypes, fontStyles } from '../src/lib/catalog.ts';
+import { createSetDraft, readSetDraft, getDiceShapes, priceForSet, sameSet, previewSetPricing, findReadySet, initialSetSlots, readSetAccent, setBodyColor, getSetModel, setThumbnail, bodyColors, numeralColors, numeralFonts, setForm } from '../src/lib/setPrototype.ts';
 import { addSetItem, editSetItem, readSetCart, setCartTotal } from '../src/lib/setCart.ts';
 import { fitSetCamera, frameSetModel } from '../src/lib/setPreview.ts';
 import { cssTimeSeconds } from '../src/lib/cssTime.ts';
@@ -12,27 +12,27 @@ import { readBrandStorage } from '../src/lib/browserStorage.ts';
 
 test('a new set is red, complete, and old D4 drafts migrate without importing single-die carts', () => {
   const draft = createSetDraft();
-  assert.equal(draft.color, 'red');
+  assert.equal(draft.style.bodyColor, 'red');
   assert.equal(draft.forms.d4, 'stela');
   assert.equal(Object.keys(draft.forms).length, 7);
   const { forms, ...old } = draft;
   assert.equal(readSetDraft(JSON.stringify({ ...old, d4Variant: 1 })).forms.d4, 'crystal');
   assert.equal(readSetDraft(JSON.stringify({ ...draft, forms: { ...forms, d6: 'stela' } })), null);
   assert.deepEqual(readSetCart(JSON.stringify([{ id: 'old', config: { shape: 'd20', shell: '#000000', font: 'nova-flat' }, quantity: 1 }])), []);
-  assert.ok(Object.values(setDieForms).every(forms => forms.length > 0));
+  assert.ok(diceTypes.every(diceType => getDiceShapes(diceType).length > 0));
 });
 
 test('only filler affects the current price, and current pricing is used without saved quote values', () => {
   const draft = createSetDraft();
-  assert.equal(priceForSet({ ...draft, color: 'blue', font: 'gothica', ink: 'silver', forms: { ...draft.forms, d4: 'crystal' } }), priceForSet(draft));
-  assert.equal(priceForSet({ ...draft, filler: 'foil' }, { ...previewSetPricing, fillerPerDie: { ...previewSetPricing.fillerPerDie, foil: 10000 } }), 140000);
-  assert.equal(priceForSet({ ...draft, filler: 'foil' }, { ...previewSetPricing, fillerPerDie: { ...previewSetPricing.fillerPerDie, foil: 2500 } }), 87500);
+  assert.equal(priceForSet({ ...draft, style: { ...draft.style, bodyColor: 'blue', numeralFont: 'gothica', numeralColor: 'silver' }, forms: { ...draft.forms, d4: 'crystal' } }), priceForSet(draft));
+  assert.equal(priceForSet({ ...draft, style: { ...draft.style, filler: 'foil' } }, { ...previewSetPricing, fillerPerDie: { ...previewSetPricing.fillerPerDie, foil: 10000 } }), 140000);
+  assert.equal(priceForSet({ ...draft, style: { ...draft.style, filler: 'foil' } }, { ...previewSetPricing, fillerPerDie: { ...previewSetPricing.fillerPerDie, foil: 2500 } }), 87500);
   const cart = addSetItem([], draft, 'one');
   assert.equal(setCartTotal(cart, { ...previewSetPricing, base: 90000 }), 90000);
 });
 
 test('ordinary additions merge; editing preserves independent rows even when configurations coincide', () => {
-  const red = createSetDraft(), blue = { ...red, color: 'blue' };
+  const red = createSetDraft(), blue = setBodyColor(red, 'blue');
   let cart = addSetItem([], red, 'red');
   cart = addSetItem(cart, red, 'ignored');
   assert.equal(cart.length, 1); assert.equal(cart[0].quantity, 2);
@@ -42,7 +42,7 @@ test('ordinary additions merge; editing preserves independent rows even when con
   assert.equal(edited[0].quantity, 2);
   assert.equal(edited[1].id, 'blue');
   assert.ok(sameSet(edited[0].config, edited[1].config));
-  assert.equal(cart[1].config.color, 'blue');
+  assert.equal(cart[1].config.style.bodyColor, 'blue');
   red.forms.d4 = 'crystal';
   assert.equal(cart[0].config.forms.d4, 'stela');
 });
@@ -56,38 +56,39 @@ test('cart parsing rejects duplicate identities and malformed quantities, and ro
 
 test('only an exact complete configuration with positive stock is a ready set', () => {
  const config=createSetDraft();
- const products=[{ id:'ready',title:'Набор',config,available:1 }];
+ const products=[{ id:'ready',title:'Набор',config,stockQuantity:1 }];
  assert.equal(findReadySet(config, products)?.id, 'ready');
- assert.equal(findReadySet({ ...config, ink:'silver' }, products), undefined);
- assert.equal(findReadySet(config, [{ ...products[0], available: null }]), undefined);
- assert.equal(findReadySet(config, [{ ...products[0], available: 0 }]), undefined);
+ assert.equal(findReadySet({ ...config, style: { ...config.style, numeralColor:'silver' } }, products), undefined);
+ assert.equal(findReadySet(config, [{ ...products[0], stockQuantity: null }]), undefined);
+ assert.equal(findReadySet(config, [{ ...products[0], stockQuantity: 0 }]), undefined);
 });
 
 test('the draft has one color for the entire set, independent of the inspected die', () => {
-  const set = setSetColor(createSetDraft(), 'purple');
+  const set = setBodyColor(createSetDraft(), 'purple');
   const restored = readSetDraft(JSON.stringify(set));
-  assert.equal(restored.color, 'purple');
+  assert.equal(restored.style.bodyColor, 'purple');
   assert.equal('colors' in restored, false);
-  assert.equal(setSetColor(restored, 'amber').color, 'amber');
+  assert.equal(setBodyColor(restored, 'amber').style.bodyColor, 'amber');
 });
 
 test('the previous individual-color draft migrates to its D20 color for the whole set', () => {
-  const previous = { ...createSetDraft(), color: undefined, colors: { d20: 'blue', d8: 'amber' } };
-  assert.equal(readSetDraft(JSON.stringify(previous)).color, 'blue');
+  const previous = { font: 'nova-flat', ink: 'gold', filler: 'none', d4Variant: 0, colors: { d20: 'blue', d8: 'amber' } };
+  assert.equal(readSetDraft(JSON.stringify(previous)).style.bodyColor, 'blue');
 });
 
 test('a saved theme restores the numeral ink and accepts legacy color-only selections', () => {
-  const draft = { ...createSetDraft(), color: 'blue', ink: 'silver' };
-  assert.deepEqual(readSetAccent('blue:gold', draft), { color: 'blue', ink: 'gold' });
-  assert.deepEqual(readSetAccent('blue', draft), { color: 'blue', ink: 'silver' });
-  assert.deepEqual(readSetAccent('green', draft), { color: 'green', ink: 'gold' });
+  const initial = createSetDraft();
+  const draft = { ...initial, style: { ...initial.style, bodyColor: 'blue', numeralColor: 'silver' } };
+  assert.deepEqual(readSetAccent('blue:gold', draft), { bodyColor: 'blue', numeralColor: 'gold' });
+  assert.deepEqual(readSetAccent('blue', draft), { bodyColor: 'blue', numeralColor: 'silver' });
+  assert.deepEqual(readSetAccent('green', draft), { bodyColor: 'green', numeralColor: 'gold' });
   assert.equal(readSetAccent('unknown:silver'), null);
 });
 
 test('shape inspection and font choices retain the selected D4 geometry', () => {
   for (const font of ['nova-flat', 'avqest', 'renata-cat', 'gothica']) {
-    assert.equal(getSetModel('d4', { ...createSetDraft(), forms: { ...createSetDraft().forms, d4: 'crystal' }, font }), 'd4-3');
-    assert.equal(getSetModel('d6', { ...createSetDraft(), font }), font === 'nova-flat' ? 'd6-1' : `d6-${font}`);
+    assert.equal(getSetModel('d4', { ...createSetDraft(), forms: { ...createSetDraft().forms, d4: 'crystal' }, style: { ...createSetDraft().style, numeralFont: font } }), 'd4-3');
+    assert.equal(getSetModel('d6', { ...createSetDraft(), style: { ...createSetDraft().style, numeralFont: font } }), font === 'nova-flat' ? 'd6-1' : `d6-${font}`);
   }
 });
 
@@ -97,10 +98,10 @@ test('a malformed saved set does not restore unsupported choices', () => {
 });
 
 test('the chosen D4 shape and font remain independent in the saved set', () => {
-  const saved = { ...createSetDraft(), forms: { ...createSetDraft().forms, d4: 'crystal' }, font: 'avqest' };
+  const saved = { ...createSetDraft(), forms: { ...createSetDraft().forms, d4: 'crystal' }, style: { ...createSetDraft().style, numeralFont: 'avqest' } };
   const restored = readSetDraft(JSON.stringify(saved));
   assert.equal(restored.forms.d4, 'crystal');
-  assert.equal(restored.font, 'avqest');
+  assert.equal(restored.style.numeralFont, 'avqest');
 });
 
 test('the six peripheral slots are fixed and exclude the central D20', () => {
@@ -188,7 +189,7 @@ const counts = { d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20, 'd%': 10 };
 
 test('the seven cast GLBs have unique markings placed over the actual facets', async () => {
   const loader = new GLTFLoader();
-  for (const shape of diceShapes) {
+  for (const shape of diceTypes) {
     const bytes = readFileSync(`public/models/cast/${shape === 'd%' ? 'd00' : shape}.glb`);
     assert.equal(bytes.toString('ascii', 0, 4), 'glTF', shape);
     const { scene } = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
@@ -262,11 +263,11 @@ test('legacy browser data is migrated without overwriting a newer choice', t => 
 });
 
 test('every selectable combination resolves to existing model and preview assets', () => {
-  for (const die of setDice) for (const form of setDieForms[die]) for (const font of setFonts) {
-    const draft = setForm({ ...createSetDraft(), font: font.id }, die, form.id);
+  for (const die of diceTypes) for (const form of getDiceShapes(die)) for (const font of numeralFonts) {
+    const draft = setForm({ ...createSetDraft(), style: { ...createSetDraft().style, numeralFont: font.id } }, die, form.id);
     assert.equal(readFileSync(`public/models/set-prototype/${getSetModel(die, draft)}.glb`).subarray(0, 4).toString(), 'glTF');
-    for (const color of setPalette) for (const ink of setInks) {
-      const image = setThumbnail(die, { ...draft, color: color.id, ink: ink.id });
+    for (const color of bodyColors) for (const ink of numeralColors) {
+      const image = setThumbnail(die, { ...draft, style: { ...draft.style, bodyColor: color.id, numeralColor: ink.id } });
       assert.equal(readFileSync('public' + image).toString('ascii', 8, 12), 'WEBP', image);
     }
   }

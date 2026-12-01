@@ -1,8 +1,8 @@
 'use client';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SET_CART_KEY, addSetItem, editSetItem, readSetCart, type SetCartItem } from '@/lib/setCart';
-import type { SetDraft } from '@/lib/setPrototype';
-type CartValue = { items: SetCartItem[]; count: number; ready: boolean; add: (config: SetDraft) => void; edit: (id: string, config: SetDraft) => boolean; change: (id: string, delta: number) => void; remove: (id: string) => void; clear: () => void };
+import type { SetConfiguration } from '@/lib/setPrototype';
+type CartValue = { items: SetCartItem[]; count: number; ready: boolean; add: (config: SetConfiguration) => void; edit: (id: string, config: SetConfiguration) => boolean; change: (id: string, delta: number) => void; remove: (id: string) => void; clear: () => void };
 const CartContext = createContext<CartValue | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<SetCartItem[]>([]);
