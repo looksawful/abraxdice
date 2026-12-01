@@ -660,10 +660,10 @@
  :root:not([data-theme="light"]) .logo-mark { filter: none; }
  .logo-word, .catalog-link { color: var(--color-accent); }
  .logo-mark { background: var(--color-accent); mask: var(--logo-mask) center / contain no-repeat; inline-size: 2.8125rem; block-size: 3rem; aspect-ratio: 45 / 48; }
- .site-configure .desktop-nav, .site-configure .footer { display: none; }
- .site-configure .topbar { position: relative; }
- .site-configure .topbar-inner { min-height: 4.5rem; }
- .site-configure main { padding-top: 0; }
+ .site-constructor .desktop-nav, .site-constructor .footer { display: none; }
+ .site-constructor .topbar { position: relative; }
+ .site-constructor .topbar-inner { min-height: 4.5rem; }
+ .site-constructor main { padding-top: 0; }
  .product-detail-main { position: relative; }
  .cart-entry-title { display: flex; align-items: center; gap: .5rem; }
  .cart-entry-title h2 { margin: 0; }

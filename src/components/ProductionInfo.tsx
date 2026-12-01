@@ -17,7 +17,7 @@ export default function ProductionInfo({ onHome = false }: { onHome?: boolean })
         <span className="step-number" aria-hidden="true">1</span>
         <Box className="icon" aria-hidden="true" />
         <div className="prose"><h3>Выберите кубик</h3>
-          <p>Найдите вариант в <Link href="/catalog">каталоге</Link> или <Link href="/configure">создайте свой</Link> в конструкторе.</p></div>
+          <p>Найдите вариант в <Link href="/catalog">каталоге</Link> или <Link href="/constructor">создайте свой</Link> в конструкторе.</p></div>
       </li>
       <li className="order-step stack">
         <span className="step-number" aria-hidden="true">2</span>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { SetFiller, SetInk } from '@/lib/setPrototype';
-import styles from './SetConfiguratorPrototype.module.css';
+import styles from './DiceSetConstructor.module.css';
 
 const numeralPaint = {
   gold: { standard: '#dfb572', clear: '#b57b35' },

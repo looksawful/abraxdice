@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, type ComponentPropsWithoutRef } from 'react';
-import styles from './SetConfiguratorPrototype.module.css';
+import styles from './DiceSetConstructor.module.css';
 
 // Preserve the original wheel.svg contours and coordinate system.
 export const petalPositions = ['northWest', 'northEast', 'east', 'southEast', 'southWest', 'west'] as const;

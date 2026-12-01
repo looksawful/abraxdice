@@ -6,7 +6,7 @@
 
 - `src/app/globals.css` задаёт каскад: `@layer theme, base, layouts, components, utilities` и импортирует `tokens.css`, `base.css`, `patterns.css`, `components.css`, `sections.css`, `responsive.css`, `pages.css`.
 - `src/styles/tokens.css` содержит глобальные токены и семантические значения `.site`; `src/styles/base.css` — reset, шрифт, `:focus-visible`; `src/styles/patterns.css` — алгоритмы компоновки. Страницы определяют только локальные варианты.
-- **Нет отдельных React-компонентов `Button`, `ChoicePill`, `Price`, `Gallery`, `CartLine`, `FormField`, `Menu`.** Это повторяемые CSS-паттерны или части существующих `ProductCard`, `Configurator`, `ProductDetail`, `ProductGallery`, `CartView`, `ContactContent`, навигации. Не создавать абстракции без второго реального потребителя.
+- **Нет отдельных React-компонентов `Button`, `ChoicePill`, `Price`, `Gallery`, `CartLine`, `FormField`, `Menu`.** Это повторяемые CSS-паттерны или части существующих `ProductCard`, `DiceSetConstructor`, `ProductDetail`, `ProductGallery`, `CartView`, `ContactContent`, навигации. Не создавать абстракции без второго реального потребителя.
 
 ## 2. Визуальные токены — фактические значения
 
@@ -56,7 +56,7 @@
 | Паттерн / реальный владелец | default | hover | focus-visible | selected / pressed | disabled | loading / error / empty |
 | --- | --- | --- | --- | --- | --- | --- |
 | Button: `.button`, `.button-black`, `.button-secondary` в страницах | есть | есть (подъём/инверсия) | глобальный outline | active CSS | нет общего API, native button допускает disabled | нет общего async-состояния, не нужно |
-| ChoicePill: `.pill-list button` в `Configurator.tsx` | есть | есть | глобальный outline | `aria-pressed` + `.is-active` | нет | нет |
+| ChoicePill: `.pill-list button` в `DiceSetConstructor.tsx` | есть | есть | глобальный outline | `aria-pressed` + `.is-active` | нет | нет |
 | ProductCard: `ProductCard.tsx` | есть | `.product:hover`, action | глобальный outline на ссылке/кнопке | счётчик в корзине, локальное `role=status` / `aria-live` с результатом add | нет | при лимите 99 объявляется максимум; `loading="lazy"` у изображения не является UI loading |
 | Price: `.product-price`, `.configure-price`, `.cart-price`, `.cart-total` | есть | не требуется | неинтерактивный | не требуется | не требуется | нет, синхронный расчёт |
 | Gallery: `ProductDetail.tsx` (фото/3D/Lightbox; `ProductGallery.tsx` — лента карточек, отдельно) | есть | карточки и миниатюры | глобальный outline | `aria-pressed` у миниатюр, `view` фото/3D | нет | браузерный lazy-load; lightbox на странице товара |
@@ -94,7 +94,7 @@
 | `/` | `src/app/page.tsx`, `Storefront.tsx`, `ProductGallery.tsx`, `ProductCard.tsx`, `DiceViewer.tsx` | Hero (не изменять), section/heading, wrapper, stack, reel, карточка |
 | `/catalog/` | `src/app/catalog/page.tsx`, `ProductGallery.tsx`, `ProductCard.tsx` | grid, карточка, ссылка и отдельное действие |
 | `/product/` | `src/app/product/page.tsx`, `ProductDetail.tsx` | галерея фото/3D, thumbnails, Lightbox, цена и действие |
-| `/configure/` | `src/app/configure/page.tsx`, `Configurator.tsx`, `DiceViewer.tsx` | sidebar, stack, field, cluster, `aria-pressed`; мобильная sticky-сводка выбора/цены/CTA уже реализована RF-06 |
+| `/constructor/` | `src/app/constructor/page.tsx`, `DiceSetConstructor.tsx`, `DiceViewer.tsx` | sidebar, stack, field, cluster, `aria-pressed`; мобильная sticky-сводка выбора/цены/CTA уже реализована RF-06 |
 | `/cart/` | `src/app/cart/page.tsx`, `CartView.tsx`, `CartState.tsx` | пустое состояние, строка, количество, итог |
 | `/contacts/` | `src/app/contacts/page.tsx`, `ContactContent.tsx` | switcher, prose, label/input/textarea, native validation |
 | `/production/` | `src/app/production/page.tsx`, `ProductionInfo.tsx`, `DeliveryInfo.tsx` | split, текст, карта; не принимать за checkout |
@@ -109,7 +109,7 @@
 | Паттерн | Источник значения | Что реально может измениться | Чего нет |
 | --- | --- | --- | --- |
 | Button | HTML button/Link + `components.css`; обработчик в владельце | CSS hover/active/focus, семантические кнопки/ссылки; вариант чёрный/вторичный | Универсального `Button.tsx`, глобального `isLoading` или отдельного disabled-variant |
-| ChoicePill | `configFromParams`, `DiceConfig` и `Configurator.tsx` | `aria-pressed=true` и `is-active` одновременно при выбранных shape/shell/font | Отдельного choice-store, async/loading/error, состояния выбора нескольких вариантов одной группы |
+| ChoicePill | `configFromParams`, `DiceConfig` и `DiceSetConstructor.tsx` | `aria-pressed=true` и `is-active` одновременно при выбранных shape/shell/font | Отдельного choice-store, async/loading/error, состояния выбора нескольких вариантов одной группы |
 | ProductCard | `presets`, `useCart().items`, `ProductCard.tsx` | переход в детали, локальная форма+цвет из `config`, add/count, `announcement` через `role=status` (max 99 / failed add); у дубликатов ленты `tabIndex=-1` и `aria-hidden` на копии | Реального SKU/API, network loading и native disabled |
 | Price | `src/lib/pricing.ts` + `formatPrice` | Синхронные placeholder-цены пресета/конфигурации/итога | Асинхронной стоимости, discount-state, discount token, live-region на статической цене |
 | Gallery товара | локальный `view` и `lightboxOpen` в `ProductDetail.tsx` | Выбрана миниатюра (`aria-pressed`), фото или 3D, открыть/закрыть Lightbox | Компонента `Gallery.tsx`, единого network loading или ошибки миниатюры |
@@ -165,7 +165,7 @@ npm run test:navigation
 | Следующий пакет | Владеет | Что пакет 1 **не** меняет |
 | --- | --- | --- |
 | RF-03…RF-05 | `ProductCard.tsx`, `ProductGallery.tsx`, `pages.css`, каталог, счётчик и обратная связь | Уже реализованное увеличение шрифта CTA до 14px, локальные параметры пресета и объявление добавления; дополнительные исправления принадлежат владельцу каталога |
-| RF-06…RF-07 | `Configurator.tsx`, `DiceViewer.tsx`, fallback и sticky CTA | Уже реализованные мобильная сводка и загрузка/ошибка 3D; их дальнейшая проверка и исправления принадлежат владельцу пакета 3 |
+| RF-06…RF-07 | `DiceSetConstructor.tsx`, `DiceViewer.tsx`, fallback и sticky CTA | Уже реализованные мобильная сводка и загрузка/ошибка 3D; их дальнейшая проверка и исправления принадлежат владельцу пакета 3 |
 | RF-08…RF-10 | `CartState.tsx`, `CartView.tsx`, `ContactContent.tsx` и бизнес-путь прототипа | Checkout, лимит количества, отправка формы |
 | RF-11…RF-14 | Полный путь, доступность, motion, перформанс, заключительная приемка | Не объявлять WCAG/physical-device pass без проверки |
 

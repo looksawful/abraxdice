@@ -140,7 +140,7 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
     const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")');
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
     await t.test('public routes and real model assets load',async()=>{
-      for(const route of ['', 'catalog/', 'configure/', 'cart/', 'contacts/', 'production/', 'product/?item=demo-2', 'terms/', 'cookies/', 'consent/']) {
+      for(const route of ['', 'catalog/', 'constructor/', 'configure/', 'cart/', 'contacts/', 'production/', 'product/?item=demo-2', 'terms/', 'cookies/', 'consent/']) {
         const response=await fetch(new URL(route,base));
         assert.equal(response.status,200,route);
         assert.ok((await response.text()).includes('<html'),route);
@@ -152,13 +152,21 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       }
     });
     const heading = title => until('document.querySelector("h1")?.textContent.trim()==='+JSON.stringify(title));
-    const step = n => until('document.querySelector("[data-set-configurator]")?.dataset.step==='+JSON.stringify(String(n)));
-    const price = async () => Number((await evaluate('document.querySelector("[data-set-configurator] strong[aria-live]").textContent')).replace(/\D/g,''));
+    const step = n => until('location.pathname.endsWith("/constructor/") && document.querySelector("[data-dice-set-constructor]")?.dataset.step==='+JSON.stringify(String(n)));
+    const price = async () => Number((await evaluate('document.querySelector("[data-dice-set-constructor] strong[aria-live]").textContent')).replace(/\D/g,''));
     const accent = (color, ink) => until('document.documentElement.dataset.setColor==='+JSON.stringify(color)+' && document.documentElement.dataset.setInk==='+JSON.stringify(ink));
     const preview = async () => {
-      await until('document.querySelector("[data-set-configurator] [data-model][data-state=ready] canvas") || document.querySelector("[data-set-configurator] [data-model][data-state=fallback] img")?.complete');
+      await until('document.querySelector("[data-dice-set-constructor] [data-model][data-state=ready] canvas") || document.querySelector("[data-dice-set-constructor] [data-model][data-state=fallback] img")?.complete');
       assert.ok(await fits());
     };
+    await t.test('legacy constructor links preserve step, preset, edit and fragment',async()=>{
+      await reset(390);
+      for(const query of ['?step=2&preset=demo-2#preview','?step=4&edit=missing-id']) {
+        await send('Page.navigate',{url:new URL('configure/'+query,base).href});
+        await until('location.pathname.endsWith("/constructor/") && location.search+location.hash==='+JSON.stringify(query));
+        await step(Number(new URLSearchParams(query.split('#')[0]).get('step')));
+      }
+    });
     await t.test('catalog, product, quantity, reload, and honest checkout',async()=>{
       await reset(); await open('catalog/');
       await until('Array.from(document.querySelectorAll("a")).some(e=>e.getAttribute("aria-label")==="Открыть товар: Набор 02" && e.href.includes("item=demo-2"))');
@@ -187,7 +195,7 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await until('document.body.innerText.includes("Пока ничего нет")');
     });
     await t.test('mobile set configuration, persisted style, price, editing and removal',async()=>{
-      await reset(390); await open('configure/'); await step(1);
+      await reset(390); await open('constructor/'); await step(1);
       await exists('[aria-label="Состав набора"]');
       assert.equal(await evaluate('document.querySelectorAll('+JSON.stringify('[aria-label="Состав набора"] [data-shape]')+').length'),7);
       await press('Синий'); await accent('blue','gold');
@@ -222,7 +230,7 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await until('document.body.innerText.includes("Пока ничего нет")');
     });
     await t.test('desktop set remains complete; responsive sizes fit',async()=>{
-      await reset(); await open('configure/?step=2'); await step(2);
+      await reset(); await open('constructor/?step=2'); await step(2);
       const wheel='[aria-label="Набор из семи кубиков, D20 в центре"]';
       await exists(wheel);
       await preview();

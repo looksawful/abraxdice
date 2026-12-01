@@ -84,7 +84,7 @@
 **Зачем:** при прокрутке выбора шрифта 3D-предпросмотр и цена уходят вверх/вниз.
 **Изменить:** сохранить 3 группы `shape → shell → font` и URL-состояние. На <=56rem протестировать **одну** sticky-панель с кратким текущим выбором, ценой и действием; использовать существующую цену и кнопку, а не создавать их дубль и новый WebGL canvas. При видимом исходном buy-блоке панель не повторяется. На больших экранах использовать текущую верстку.
 **Приёмка:** форма/цвет/шрифт меняют цену/параметры синхронно, URL/share/reload работают; CTA не накрывает варианты/клавиатуру iOS и не конфликтует с bottom safe area; 320/390/430/768/1440 без layout shift/overflow; при открытии экранного меню и масштабировании 200% доступен последний вариант.
-**Файлы:** `Configurator.tsx`, `pages.css`/`responsive.css`, `tests/navigation.browser.mjs`.
+**Файлы:** `DiceSetConstructor.tsx`, `pages.css`/`responsive.css`, `tests/navigation.browser.mjs`.
 **Проверка:** touch scroll, orientation, browser zoom, iOS Safari, keyboard, config URL restore.
 **Зависимости:** RF-01–02, RF-05. **Трекер:** #5.
 

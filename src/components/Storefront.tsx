@@ -38,7 +38,7 @@ export default function Storefront() {
       <div className="hero-copy stack">
         <h1 id="hero-title">Магазин авторских кубов </h1>
         <p>Хотите вдохнуть жизнь в ваше приключение? </p>
-        <Link href="/configure" className="button button-black"><span>Собрать свой набор</span><Box className="icon" aria-hidden="true" /></Link><Link href="/catalog">Готовые наборы</Link>
+        <Link href="/constructor" className="button button-black"><span>Собрать свой набор</span><Box className="icon" aria-hidden="true" /></Link><Link href="/catalog">Готовые наборы</Link>
       </div>
     </section>
     <BentoSection />

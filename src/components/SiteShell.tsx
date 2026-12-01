@@ -13,7 +13,7 @@ import SiteAurora from './SiteAurora';
 const menuLinks = [
   { href: '/', label: 'Главная', desktopOnly: true },
   { href: '/catalog', label: 'Наборы' },
-  { href: '/configure', label: 'Собери сам' },
+  { href: '/constructor', label: 'Собери сам' },
   { href: '/#about', label: 'О нас', desktopOnly: true },
   { href: '/contacts', label: 'Контакты' },
 ];
@@ -103,9 +103,9 @@ function SiteChrome({ children }: { children: ReactNode }) {
     root.dataset.theme = next;
     try { localStorage.setItem('abraxdice:theme', next); } catch { /* Storage can be unavailable. */ }
   }
-  return <div className={path === '/configure' ? "site site-configure" : "site"}>
+  return <div className={path === '/constructor' ? "site site-constructor" : "site"}>
     <SiteAurora />
-    <header className={revealed || path === '/configure' ? "topbar topbar-visible" : "topbar"}>
+    <header className={revealed || path === '/constructor' ? "topbar topbar-visible" : "topbar"}>
       <div className="wrapper topbar-inner cluster">
         <Link href={"/"} className="logo" aria-label="На главную">
           <span style={{ '--logo-mask': `url(${process.env.NEXT_PUBLIC_BASE_PATH || ''}/brand/abraxdice-logo.svg)` } as React.CSSProperties} className="logo-mark" aria-hidden="true" />
@@ -132,7 +132,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
         <nav className="stack" aria-label="Навигация в подвале">
           <h2>Навигация</h2>
           <Link href={"/catalog"}>Каталог</Link>
-          <Link href={"/configure"}>Конструктор</Link>
+          <Link href={"/constructor"}>Конструктор</Link>
           <Link href={"/#about"}>О нас</Link>
           <Link href={"/production"}>Изготовление и доставка</Link>
           <Link href="/terms">Пользовательское соглашение</Link>

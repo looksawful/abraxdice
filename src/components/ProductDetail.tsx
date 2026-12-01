@@ -62,9 +62,9 @@ export default function ProductDetail() {
         <button type="button" className="button button-black button-fill" onClick={buy}>
           В корзину <ShoppingBag className="icon" aria-hidden="true" />
         </button>
-        <Link className="button button-fill" href={'/configure?preset=' + product.id} onClick={event => {
+        <Link className="button button-fill" href={'/constructor?preset=' + product.id} onClick={event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-          try { localStorage.setItem(SET_DRAFT_KEY, JSON.stringify(product.config)); event.preventDefault(); router.push('/configure'); } catch { /* The URL still supplies the preset when storage is unavailable. */ }
+          try { localStorage.setItem(SET_DRAFT_KEY, JSON.stringify(product.config)); event.preventDefault(); router.push('/constructor'); } catch { /* The URL still supplies the preset when storage is unavailable. */ }
         }}>
           Изменить набор
         </Link>
