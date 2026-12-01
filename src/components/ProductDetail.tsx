@@ -68,7 +68,7 @@ export default function ProductDetail() {
         }}>
           Изменить набор
         </Link>
-        <Link className="detail-delivery" href={'/production'}>Изготовление и доставка</Link>
+        <Link className="detail-delivery" href={'/delivery'}>Доставка</Link>
       </div>
     </div>
     <Lightbox open={lightboxOpen} close={() => setLightboxOpen(false)}

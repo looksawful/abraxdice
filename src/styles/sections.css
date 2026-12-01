@@ -99,8 +99,8 @@
   .hero-copy p { max-inline-size: 31rem; font-size: var(--fs-body); line-height: var(--lh-body); }
   .section { padding-block: var(--space-5); }
   /* Full-screen editorial panels; keep the horizontally scrolled catalog content-sized. */
-  main > .section:not(.catalog-section) { min-block-size: 100svh; }
-  main > .section.stack:not(.catalog-section) { justify-content: center; }
+  main > .section:not(.in-stock) { min-block-size: 100svh; }
+  main > .section.stack:not(.in-stock) { justify-content: center; }
   main > :is(#faq, #contacts).section { min-block-size: 0; }
 
   /* Centered monochrome Hero study: 3D dice acts as a passive backdrop. */

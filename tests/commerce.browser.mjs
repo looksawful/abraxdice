@@ -140,7 +140,7 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
     const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")');
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
     await t.test('public routes and real model assets load',async()=>{
-      for(const route of ['', 'catalog/', 'constructor/', 'configure/', 'cart/', 'contacts/', 'production/', 'product/?item=demo-2', 'terms/', 'cookies/', 'consent/']) {
+      for(const route of ['', 'catalog/', 'constructor/', 'configure/', 'cart/', 'contacts/', 'delivery/', 'production/', 'product/?item=demo-2', 'terms/', 'cookies/', 'consent/']) {
         const response=await fetch(new URL(route,base));
         assert.equal(response.status,200,route);
         assert.ok((await response.text()).includes('<html'),route);
@@ -166,6 +166,23 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
         await until('location.pathname.endsWith("/constructor/") && location.search+location.hash==='+JSON.stringify(query));
         await step(Number(new URLSearchParams(query.split('#')[0]).get('step')));
       }
+    });
+    await t.test('delivery route and legacy link',async()=>{
+      await reset(390);
+      await open('delivery/');
+      await heading('Доставка');
+      await exists('main .how-to-buy');
+      await exists('main .delivery-info');
+      await send('Page.navigate',{url:new URL('production/?source=legacy#delivery',base).href});
+      await until('location.pathname.endsWith("/delivery/") && location.search+location.hash==="?source=legacy#delivery"');
+      await heading('Доставка');
+      assert.ok(await fits());
+      await open('');
+      await exists('main .benefits');
+      await exists('main .in-stock');
+      await exists('main .how-to-buy');
+      await exists('a[href$="/delivery/"]');
+      assert.equal(await evaluate('Array.from(document.querySelectorAll("a[href]")).some(a=>new URL(a.href).pathname.endsWith("/production/"))'),false);
     });
     await t.test('catalog, product, quantity, reload, and honest checkout',async()=>{
       await reset(); await open('catalog/');

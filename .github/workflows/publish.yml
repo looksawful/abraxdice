@@ -32,6 +32,7 @@ jobs:
       # GitHub Pages caches HTML for 600s, but old hashed assets vanish after deployment.
       # Keep recent assets so previously cached HTML can still hydrate.
       - name: Restore previously deployed Next.js assets
+        if: ${{ github.event.repository.private == false }}
         uses: actions/cache/restore@v4
         with:
           path: .pages-chunks
@@ -39,19 +40,24 @@ jobs:
           restore-keys: |
             abraxdice-static-
       - name: Retain assets referenced by cached HTML
+        if: ${{ github.event.repository.private == false }}
         run: |
           mkdir -p .pages-chunks
           cp -a out/_next/static/. .pages-chunks/
           find .pages-chunks -type f -mmin +120 -delete
           cp -a .pages-chunks/. out/_next/static/
       - name: Cache this release's asset set
+        if: ${{ github.event.repository.private == false }}
         uses: actions/cache/save@v4
         with:
           path: .pages-chunks
           key: abraxdice-static-${{ github.sha }}
       - uses: actions/configure-pages@v5
+        if: ${{ github.event.repository.private == false }}
       - uses: actions/upload-pages-artifact@v4
+        if: ${{ github.event.repository.private == false }}
         with:
           path: ./out
       - id: deployment
+        if: ${{ github.event.repository.private == false }}
         uses: actions/deploy-pages@v4

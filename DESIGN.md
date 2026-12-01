@@ -91,13 +91,13 @@
 
 | URL | Владелец экрана / поведение | Общие паттерны, на которые он опирается |
 | --- | --- | --- |
-| `/` | `src/app/page.tsx`, `Storefront.tsx`, `ProductGallery.tsx`, `ProductCard.tsx`, `DiceViewer.tsx` | Hero (не изменять), section/heading, wrapper, stack, reel, карточка |
+| `/` | `src/app/page.tsx`, `Storefront.tsx`, `Benefits.tsx`, `InStock.tsx`, `HowToBuy.tsx`, `ProductGallery.tsx`, `ProductCard.tsx`, `DiceViewer.tsx` | Hero (не изменять), section/heading, wrapper, stack, reel, карточка |
 | `/catalog/` | `src/app/catalog/page.tsx`, `ProductGallery.tsx`, `ProductCard.tsx` | grid, карточка, ссылка и отдельное действие |
 | `/product/` | `src/app/product/page.tsx`, `ProductDetail.tsx` | галерея фото/3D, thumbnails, Lightbox, цена и действие |
 | `/constructor/` | `src/app/constructor/page.tsx`, `DiceSetConstructor.tsx`, `DiceViewer.tsx` | sidebar, stack, field, cluster, `aria-pressed`; мобильная sticky-сводка выбора/цены/CTA уже реализована RF-06 |
 | `/cart/` | `src/app/cart/page.tsx`, `CartView.tsx`, `CartState.tsx` | пустое состояние, строка, количество, итог |
 | `/contacts/` | `src/app/contacts/page.tsx`, `ContactContent.tsx` | switcher, prose, label/input/textarea, native validation |
-| `/production/` | `src/app/production/page.tsx`, `ProductionInfo.tsx`, `DeliveryInfo.tsx` | split, текст, карта; не принимать за checkout |
+| `/delivery/` | `src/app/delivery/page.tsx`, `HowToBuy.tsx`, `DeliveryInfo.tsx` | split, текст, карта; не принимать за checkout |
 | `/terms/` | `src/app/terms/page.tsx` | текстовые группы, ссылки |
 
 **Общая оболочка** всех экранов: `src/components/SiteShell.tsx` (внутренняя `SiteChrome`), включая header, настольную и мобильную навигацию, бейдж корзины, footer, тему и motion-reveal. `src/app/layout.tsx` подключает её. В проекте нет `SiteHeader.tsx` или отдельного `Menu.tsx`; их не нужно искать или создавать ради RF-01.

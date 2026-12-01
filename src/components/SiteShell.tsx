@@ -57,7 +57,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
       media = mm;
       mm.add('(prefers-reduced-motion: no-preference)', context => {
         const candidates = Array.from(main.querySelectorAll<HTMLElement>(
-          '.section-title, .page-heading, .catalog-heading, .catalog-footer, .editorial-copy, .editorial-photo, .production-intro, .order-step, .bento-card, .faq-list > details, .contact-method, .contact-form, .production-copy > .prose, .production-map',
+          '.section-title, .page-heading, .in-stock-heading, .in-stock-footer, .editorial-copy, .editorial-photo, .how-to-buy-intro, .how-to-buy-step, .benefits-card, .faq-list > details, .contact-method, .contact-form, .delivery-copy > .prose, .delivery-map',
         )).filter(element => !element.closest('.hero, .product-scroller, .product'));
         // Reveal a copy group once, without also animating its nested heading.
         const targets = candidates.filter(element => !candidates.some(parent => parent !== element && parent.contains(element)));
@@ -134,7 +134,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
           <Link href={"/catalog"}>Каталог</Link>
           <Link href={"/constructor"}>Конструктор</Link>
           <Link href={"/#about"}>О нас</Link>
-          <Link href={"/production"}>Изготовление и доставка</Link>
+          <Link href={"/delivery"}>Доставка</Link>
           <Link href="/terms">Пользовательское соглашение</Link>
           <Link href="/cookies">Политика использования cookies</Link>
           <Link href="/consent">Согласие на обработку данных</Link>

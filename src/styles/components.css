@@ -24,9 +24,9 @@
   .cookie-banner-actions a { text-decoration: underline; text-underline-offset: 0.2em; }
   .cookie-banner-actions .button { gap: 0; justify-content: center; min-block-size: 2.75rem; }
   :is(button, a, summary):active { opacity: 0.75; }
-  :is(.order-step, .footer, .production-map-caption) a:hover { text-decoration-thickness: 0.15em; }
+  :is(.how-to-buy-step, .footer, .delivery-map-caption) a:hover { text-decoration-thickness: 0.15em; }
   .faq-list summary:hover { background: var(--color-surface); }
-  .production-map-activate:active span { transform: scale(0.98); }
+  .delivery-map-activate:active span { transform: scale(0.98); }
   .quantity button:hover { background: var(--color-text); color: var(--color-background); }
   .topbar-inner {
     --cluster-justify: space-between;

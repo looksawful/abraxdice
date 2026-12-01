@@ -238,17 +238,17 @@
   .section-button { align-self: start; }
   /* Kevin Powell's named-area Bento approach, adapted to five monochrome cells.
      The narrow-screen scrollport preserves two rows and readable card widths. */
-  .bento-section { padding-block: clamp(1.5rem, 3vw, 3rem); }
-  .site main > .bento-section { min-block-size: 0; }
-  .bento-section .section-title {
+  .benefits { padding-block: clamp(1.5rem, 3vw, 3rem); }
+  .site main > .benefits { min-block-size: 0; }
+  .benefits .section-title {
     font-size: clamp(1.5rem, 1.125rem + 1vw, 2.625rem);
     margin-block-end: var(--space-2);
   }
-  .bento-viewport {
+  .benefits-viewport {
     overscroll-behavior-x: contain;
     padding-block: 0.75rem 0.25rem;
   }
-  .bento-grid {
+  .benefits-grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     grid-template-areas:
@@ -258,26 +258,26 @@
     gap: clamp(0.5rem, 1.2vw, 1rem);
     min-inline-size: max(100%, 44rem);
   }
-  .bento-grid > * {
+  .benefits-grid > * {
     --box-padding: clamp(0.85rem, 1.7vw, 1.5rem);
     display: grid;
-    gap: var(--bento-card-gap, 0.5rem);
+    gap: var(--benefits-card-gap, 0.5rem);
     align-content: space-between;
     min-inline-size: 0;
     background: transparent;
   }
-  .bento-card h3 {
+  .benefits-card h3 {
     font-size: var(--fs-title);
     font-weight: 700;
     line-height: var(--lh-title);
     text-wrap: balance;
   }
-  .bento-card p { font-size: var(--fs-small); line-height: var(--lh-small); }
-  .bento-grid > :nth-child(1) { grid-area: one; }
-  .bento-grid > :nth-child(2) { grid-area: two; }
-  .bento-grid > :nth-child(3) { grid-area: three; }
-  .bento-grid > :nth-child(4) { grid-area: four; }
-  .bento-grid > :nth-child(5) { grid-area: five; }
+  .benefits-card p { font-size: var(--fs-small); line-height: var(--lh-small); }
+  .benefits-grid > :nth-child(1) { grid-area: one; }
+  .benefits-grid > :nth-child(2) { grid-area: two; }
+  .benefits-grid > :nth-child(3) { grid-area: three; }
+  .benefits-grid > :nth-child(4) { grid-area: four; }
+  .benefits-grid > :nth-child(5) { grid-area: five; }
 
   .product-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -342,8 +342,8 @@
   .product-scroller.is-dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
   .product-scroller a, .product-scroller img { -webkit-user-drag: none; }
   .product-scroller .product-open { cursor: inherit; }
-  .catalog-section { min-inline-size: 0; }
-  .catalog-footer { display: flex; justify-content: flex-end; }
+  .in-stock { min-inline-size: 0; }
+  .in-stock-footer { display: flex; justify-content: flex-end; }
   .catalog-link { display: inline-flex; align-items: center; gap: 0.65rem; min-block-size: 2.75rem; font-weight: 650; text-decoration: underline; text-underline-offset: 0.25em; }
   .catalog-link:hover { text-decoration-thickness: 2px; }
   .product-scroller .product { scroll-snap-align: center; }
@@ -494,20 +494,20 @@
   .production-note p, .production-note a { font-size: var(--fs-small); line-height: var(--lh-small); }
   .production-note a, .footer-secondary-link { text-underline-offset: 0.3em; }
   /* Give inline navigation links a usable touch target without changing their text. */
-  :where(.detail-delivery, .production-note a, .production-map-caption a) {
+  :where(.detail-delivery, .production-note a, .delivery-map-caption a) {
     display: inline-flex;
     align-items: center;
     min-block-size: 2.75rem;
   }
-  .production-info {
+  .delivery-info {
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     align-items: center;
     gap: clamp(2rem, 5vw, 5rem);
   }
-  .production-copy { --stack-space: var(--space-3); min-inline-size: 0; }
-  .order-process { --stack-space: var(--space-4); }
-  .order-steps {
+  .delivery-copy { --stack-space: var(--space-3); min-inline-size: 0; }
+  .how-to-buy { --stack-space: var(--space-4); }
+  .how-to-buy-steps {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--space-3);
@@ -515,10 +515,10 @@
     padding: 0;
     margin: 0;
   }
-  .order-step { position: relative; --stack-space: 1rem; min-inline-size: 0; }
-  .order-step .icon { --icon-size: 1.5rem; }
-  .order-step h3, .production-copy h3 { font-size: var(--fs-title); line-height: var(--lh-title); }
-  .order-step a { text-decoration: underline; text-underline-offset: 0.2em; }
+  .how-to-buy-step { position: relative; --stack-space: 1rem; min-inline-size: 0; }
+  .how-to-buy-step .icon { --icon-size: 1.5rem; }
+  .how-to-buy-step h3, .delivery-copy h3 { font-size: var(--fs-title); line-height: var(--lh-title); }
+  .how-to-buy-step a { text-decoration: underline; text-underline-offset: 0.2em; }
   .step-number {
     display: grid;
     place-items: center;
@@ -529,14 +529,14 @@
     font-weight: 700;
     background: var(--color-background);
   }
-  .order-step:not(:last-child)::after {
+  .how-to-buy-step:not(:last-child)::after {
     content: '';
     position: absolute;
     inset-block-start: 1.375rem;
     inset-inline: 3.5rem calc(-1 * var(--space-3) + 0.75rem);
     border-block-start: var(--border-default);
   }
-  .production-map {
+  .delivery-map {
     display: flex;
     inline-size: 100%;
     flex-direction: column;
@@ -546,10 +546,10 @@
     border-radius: var(--radius-lg);
     background: var(--color-surface);
   }
-  .production-map-frame { position: relative; min-inline-size: 0; }
-  .production-map-frame iframe { display: block; inline-size: 100%; block-size: clamp(22rem, 40vw, 32rem); border: 0; pointer-events: none; }
-  .production-map-frame[data-active="true"] iframe { pointer-events: auto; }
-  .production-map-caption {
+  .delivery-map-frame { position: relative; min-inline-size: 0; }
+  .delivery-map-frame iframe { display: block; inline-size: 100%; block-size: clamp(22rem, 40vw, 32rem); border: 0; pointer-events: none; }
+  .delivery-map-frame[data-active="true"] iframe { pointer-events: auto; }
+  .delivery-map-caption {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -590,9 +590,9 @@
 
 
   @media (width <= 56rem) {
-    .order-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .order-step:nth-child(2)::after { content: none; }
-    .production-info { grid-template-columns: minmax(0, 1fr); }
+    .how-to-buy-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .how-to-buy-step:nth-child(2)::after { content: none; }
+    .delivery-info { grid-template-columns: minmax(0, 1fr); }
     .about-section { grid-template-columns: minmax(0, 1fr); }
     .about-panorama img { aspect-ratio: 16 / 9; }
     .product-detail { grid-template-columns: minmax(0,1fr); }
@@ -633,10 +633,10 @@
     .configure-preview { min-block-size: clamp(21rem, 65vw, 34rem); }
   }
   @media (width <= 36rem) {
-    .order-steps { grid-template-columns: minmax(0, 1fr); }
-    .order-step { padding-inline-start: 4rem; min-block-size: 5rem; }
+    .how-to-buy-steps { grid-template-columns: minmax(0, 1fr); }
+    .how-to-buy-step { padding-inline-start: 4rem; min-block-size: 5rem; }
     .step-number { position: absolute; inset-inline-start: 0; }
-    .order-step:not(:last-child)::after {
+    .how-to-buy-step:not(:last-child)::after {
       content: '';
       inset-block: 3.5rem calc(-1 * var(--space-3) + 0.75rem);
       inset-inline: 1.375rem auto;

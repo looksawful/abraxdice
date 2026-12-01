@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Box, ChevronLeft, ChevronRight } from 'lucide-react';
 import PrototypeDie from './PrototypeDie';
-import ProductGallery from './ProductGallery';
-import ProductionInfo from './ProductionInfo';
+import InStock from './InStock';
+import HowToBuy from './HowToBuy';
 import ContactContent from './ContactContent';
-import BentoSection from './BentoSection';
+import Benefits from './Benefits';
 import DeliveryInfo from './DeliveryInfo';
 import ScrollProgress from './ScrollProgress';
 import { createSetDraft, readSetAccent, readSetDraft, SET_ACCENT_KEY, SET_DRAFT_KEY, setPalette, getSetModel, setThumbnail } from '@/lib/setPrototype';
@@ -41,18 +41,9 @@ export default function Storefront() {
         <Link href="/constructor" className="button button-black"><span>Собрать свой набор</span><Box className="icon" aria-hidden="true" /></Link><Link href="/catalog">Готовые наборы</Link>
       </div>
     </section>
-    <BentoSection />
-    <section className="section stack catalog-section" id="catalog">
-      <div className="wrapper catalog-heading prose">
-        <h2 className="section-title">Наборы кубиков</h2>
-        <p>Семь кубиков в едином стиле. Получение — от трёх дней.</p>
-      </div>
-      <ProductGallery mode="reel" />
-      <div className="wrapper catalog-footer">
-        <Link className="catalog-link" href="/catalog">Весь каталог <span aria-hidden="true">↗</span></Link>
-      </div>
-    </section>
-    <ProductionInfo onHome />
+    <Benefits />
+    <InStock />
+    <HowToBuy onHome />
     <DeliveryInfo />
     <section className="wrapper section stack" id="faq">
       <h2 className="section-title">Частые вопросы</h2>
