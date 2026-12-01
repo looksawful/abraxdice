@@ -1,12 +1,12 @@
-import { diceShapes, fontNames, fontStyles, shellColors } from '@/lib/catalog';
+import { setDice as diceShapes, setFonts, setPalette as shellColors } from '@/lib/setPrototype';
 
 // Карточки сохраняют текущую сетку; изображения добавим отдельным проходом.
 const cards = [
   { title: 'Выбирайте любую форму', text: `Мы выпускаем кубики в форм-факторах ${diceShapes.map(shape => shape.toUpperCase()).join(', ')}.` },
   { title: `Выбирайте из ${shellColors.length} цветов`, text: `Доступные цвета: ${shellColors.map(color => color.name.toLowerCase()).join(', ')}.` },
-  { title: 'Выбирайте шрифт', text: `Мы предлагаем на выбор шрифты: ${fontStyles.map(font => fontNames[font]).join(', ')}.` },
+  { title: 'Выбирайте шрифт', text: `Мы предлагаем на выбор шрифты: ${setFonts.map(font => font.name).join(', ')}.` },
   { title: 'Качественные материалы', text: 'Тщательно подбираем материалы и уделяем внимание каждой детали: от чёткости граней до аккуратной финишной обработки.' },
-  { title: 'Доставка по Москве и регионам', text: 'Заказы в наличии доставляем в течение 3 дней, кубики под заказ — до 5 дней. Самовывоз бесплатный.' },
+  { title: 'Доставка по Москве и регионам', text: 'Получение готового набора или набора на заказ — от трёх дней.' },
 ];
 
 export default function BentoSection() {

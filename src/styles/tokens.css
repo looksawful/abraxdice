@@ -4,7 +4,17 @@
   :root {
     /* Dark is the default; the root attribute stores the selected theme. */
     color-scheme: dark;
-    /* Contrast primitives stay black and white; surfaces use neutral gray. */
+    /* The die colors the surfaces, and the numeral marker colors the accents. */
+    --set-color: #dd2b55;
+    --marker-gold: #dfb572;
+    --marker-silver: #c4c8ce;
+    --marker-color: var(--marker-gold);
+    --aurora-primary: var(--set-color);
+    --aurora-secondary: var(--marker-color);
+    --aurora-strength: 0.58;
+    --color-accent: var(--marker-color);
+    --color-accent-on-light: color-mix(in srgb, var(--marker-color), var(--color-black) 56%);
+    --color-accent-hover: color-mix(in srgb, var(--color-accent), var(--color-white) 12%);
     --color-black: #000000;
     --color-white: #ffffff;
 
@@ -47,25 +57,55 @@
     --space-5: clamp(3rem, 5.5vw, 6rem);
 
     /* Semantic theme roles are inherited by the entire document. */
-    --color-background: #151515;
+    --background-base: #151515;
+    --surface-base: #202020;
+    --palette-tint: 14%;
+    --color-background: color-mix(in srgb, var(--background-base), var(--set-color) var(--palette-tint));
     --color-text: var(--color-white);
-    --color-surface: #202020;
+    --color-surface: color-mix(in srgb, var(--surface-base), var(--set-color) calc(var(--palette-tint) * 0.65));
     --color-border: rgb(255 255 255 / 0.16);
     --color-control-border: color-mix(in srgb, var(--color-text) 50%, var(--color-background));
     --shadow-card: 0 8px 24px rgb(0 0 0 / 0.12);
     --color-hover: color-mix(in srgb, var(--color-text) 8%, var(--color-background));
-    --color-action: var(--color-text);
-    --color-on-action: var(--color-background);
-    --color-focus: var(--color-text);
+    --color-action: var(--color-accent);
+    --color-on-action: var(--color-black);
+    --color-focus: var(--color-accent);
     --border-default: 1px solid var(--color-border);
   }
   :root[data-theme="light"] {
     color-scheme: light;
-    --color-background: #fafafa;
+    --color-accent: var(--color-accent-on-light);
+    --color-on-action: var(--color-white);
+    --color-accent-hover: color-mix(in srgb, var(--color-accent), var(--color-black) 8%);
+    --aurora-strength: 0.39;
+    --background-base: #fafafa;
+    --surface-base: #ffffff;
+    --palette-tint: 10%;
     --color-text: var(--color-black);
-    --color-surface: #ffffff;
     --color-border: rgb(0 0 0 / 0.14);
     --shadow-card: 0 8px 24px rgb(0 0 0 / 0.035);
   }
 
+  :root[data-set-ink="silver"] {
+    --marker-color: var(--marker-silver);
+  }
+
+  :root[data-set-color="black"] {
+    --set-color: #454a59;
+  }
+  :root[data-set-color="green"] {
+    --set-color: #159d66;
+  }
+  :root[data-set-color="blue"] {
+    --set-color: #246be9;
+  }
+  :root[data-set-color="purple"] {
+    --set-color: #9238df;
+  }
+  :root[data-set-color="amber"] {
+    --set-color: #e68c1c;
+  }
+  :root[data-set-color="clear"] {
+    --set-color: #748da6;
+  }
 }

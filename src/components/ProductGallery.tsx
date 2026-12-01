@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { presets } from '@/lib/catalog';
+import { setProducts as presets } from '@/lib/setPrototype';
 import ProductCard from './ProductCard';
 
 export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' }) {

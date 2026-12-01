@@ -5,29 +5,25 @@ import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useCart } from './CartState';
 import { photoPath } from '@/lib/photoAssets';
-import { formatPrice, priceForPreset } from '@/lib/pricing';
-import { shellColors } from '@/lib/catalog';
-import type { Preset } from '@/lib/catalog';
+import { setPalette, sameSet, priceForSet, formatSetPrice, type SetProduct } from '@/lib/setPrototype';
 
 export default function ProductCard({ product, index, duplicate = false }: {
-  product: Preset;
+  product: SetProduct;
   index: number;
   duplicate?: boolean;
 }) {
   const { add, items } = useCart();
   const [announcement, setAnnouncement] = useState('');
   const quantity = items.filter(item =>
-    item.origin.kind === 'preorder_preset' && item.origin.presetId === product.id
+    sameSet(item.config, product.config)
   ).reduce((sum, item) => sum + item.quantity, 0);
   const detailsUrl = '/product?item=' + encodeURIComponent(product.id);
-  const colorName = shellColors.find(color => color.value === product.config.shell)?.name;
-  const attributes = `${product.config.shape.toUpperCase()} · ${colorName ?? product.config.shell}`;
+  const colorName = setPalette.find(color => color.id === product.config.color)?.name;
+  const attributes = `7 кубиков · ${colorName}`;
 
   const addToCart = () => {
-    const updatedQuantity = add(product.config, { kind: 'preorder_preset', presetId: product.id });
-    setAnnouncement(updatedQuantity !== false
-      ? `${product.title}: добавлено в корзину, теперь ${updatedQuantity}`
-      : `${product.title}: максимум 99 в корзине`);
+    add(product.config);
+    setAnnouncement(quantity < 99 ? `${product.title}: добавлено в корзину` : `${product.title}: максимум 99 в корзине`);
   };
 
   return <article className="product stack">
@@ -40,7 +36,7 @@ export default function ProductCard({ product, index, duplicate = false }: {
     <div className="product-copy stack">
       <h3>{product.title}</h3>
       <p className="product-attributes">{attributes}</p>
-      <p className="product-price">{formatPrice(priceForPreset(product.id))}</p>
+      <p className="product-price">{formatSetPrice(priceForSet(product.config))}</p>
     </div>
     <Link className="product-open" href={detailsUrl} tabIndex={duplicate ? -1 : undefined}
       aria-label={'Открыть товар: ' + product.title} />

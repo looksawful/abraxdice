@@ -2,49 +2,50 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Box, ChevronLeft, ChevronRight } from 'lucide-react';
-import DiceViewer from './DiceViewer';
+import PrototypeDie from './PrototypeDie';
 import ProductGallery from './ProductGallery';
 import ProductionInfo from './ProductionInfo';
 import ContactContent from './ContactContent';
 import BentoSection from './BentoSection';
 import DeliveryInfo from './DeliveryInfo';
 import ScrollProgress from './ScrollProgress';
-import { diceQuery, randomDiceConfig, randomHeroDiceConfig, shellColors } from '@/lib/catalog';
-import type { DiceConfig } from '@/lib/catalog';
+import { createSetDraft, readSetAccent, readSetDraft, SET_ACCENT_KEY, SET_DRAFT_KEY, setPalette, getSetModel, setThumbnail } from '@/lib/setPrototype';
 
 export default function Storefront() {
-  const router = useRouter();
-  const [heroConfig, setHeroConfig] = useState<DiceConfig | null>(null);
-  useEffect(() => { setHeroConfig(randomHeroDiceConfig()); }, []);
+  const [heroConfig, setHeroConfig] = useState(createSetDraft);
+  useEffect(() => {
+    try {
+      const saved = readSetDraft(localStorage.getItem(SET_DRAFT_KEY)) ?? createSetDraft();
+      const accent = readSetAccent(localStorage.getItem(SET_ACCENT_KEY), saved);
+      setHeroConfig(accent ? { ...saved, ...accent } : saved);
+    } catch {}
+  }, []);
   const moveHero = (direction: number) => setHeroConfig(current => {
-    if (!current) return null;
-    const index = shellColors.findIndex(color => color.value === current.shell);
-    return { ...current, shell: shellColors[(index + direction + shellColors.length) % shellColors.length].value };
+    const index = setPalette.findIndex(color => color.id === current.color);
+    return { ...current, color: setPalette[(index + direction + setPalette.length) % setPalette.length].id };
   });
-  const createRandomDice = () => router.push(`/configure?${diceQuery(randomDiceConfig())}`);
   return <>
     <section className="wrapper hero hero-centered" aria-labelledby="hero-title">
       <div className="hero-object" role="region" aria-roledescription="слайдер" aria-label="Варианты кубиков">
-        {heroConfig && <DiceViewer config={heroConfig} continuous />}
+        {heroConfig && <PrototypeDie model={getSetModel('d20', heroConfig)} color={setPalette.find(color => color.id === heroConfig.color)!.preview} clear={heroConfig.color === 'clear'} ink={heroConfig.ink} filler={heroConfig.filler} fallback={(process.env.NEXT_PUBLIC_BASE_PATH || '') + setThumbnail('d20', heroConfig)} label="D20" passive />}
         <div className="hero-slider-controls">
           <button type="button" aria-label="Предыдущий кубик" disabled={!heroConfig} onClick={() => moveHero(-1)}><ChevronLeft className="icon" aria-hidden="true" /></button>
-          <span aria-live="polite">{heroConfig ? shellColors.find(color => color.value === heroConfig.shell)?.name : 'Загрузка'}</span>
+          <span aria-live="polite">{heroConfig ? setPalette.find(color => color.id === heroConfig.color)?.name : 'Загрузка'}</span>
           <button type="button" aria-label="Следующий кубик" disabled={!heroConfig} onClick={() => moveHero(1)}><ChevronRight className="icon" aria-hidden="true" /></button>
         </div>
       </div>
       <div className="hero-copy stack">
         <h1 id="hero-title">Магазин авторских кубов </h1>
         <p>Хотите вдохнуть жизнь в ваше приключение? </p>
-        <button type="button" className="button button-black" onClick={createRandomDice}><span>Создать случайный кубик</span><Box className="icon" aria-hidden="true" /></button>
+        <Link href="/configure" className="button button-black"><span>Собрать свой набор</span><Box className="icon" aria-hidden="true" /></Link><Link href="/catalog">Готовые наборы</Link>
       </div>
     </section>
     <BentoSection />
     <section className="section stack catalog-section" id="catalog">
       <div className="wrapper catalog-heading prose">
-        <h2 className="section-title">В наличии</h2>
-        <p>Готовые варианты доставляем по Москве и регионам в течение 3 дней. Самовывоз бесплатный.</p>
+        <h2 className="section-title">Наборы кубиков</h2>
+        <p>Семь кубиков в едином стиле. Получение — от трёх дней.</p>
       </div>
       <ProductGallery mode="reel" />
       <div className="wrapper catalog-footer">
@@ -57,6 +58,9 @@ export default function Storefront() {
       <h2 className="section-title">Частые вопросы</h2>
       <div className="faq-list">
         {[
+          'Можно ли заказать один кубик?',
+          'Можно ли изменить состав набора?',
+          'Как обсудить индивидуальный заказ?',
           'Как выбрать кубик?',
           'Какие формы доступны?',
           'Можно изменить цвет?',

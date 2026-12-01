@@ -1,0 +1,265 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, resolve, sep } from 'node:path';
+import { spawn } from 'node:child_process';
+
+// Run against a running dev server, static preview, or deployed project site.
+// ABRAXDICE_TEST_URL=http://localhost:3000/ npm run test:navigation
+async function localBase(t) {
+  const root = resolve('out');
+  assert.ok(existsSync(join(root, 'index.html')), 'Run npm run build before the browser test');
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  const basePath = html.includes('/abraxdice/_next/') ? '/abraxdice' : '';
+  const types = {
+    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
+    '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png',
+    '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.json': 'application/json',
+  };
+  const server = createServer((request, response) => {
+    const pathname = new URL(request.url || '/', 'http://localhost').pathname;
+    if (basePath && !pathname.startsWith(basePath + '/')) {
+      response.writeHead(404).end();
+      return;
+    }
+    const path = resolve(root, '.' + decodeURIComponent(pathname.slice(basePath.length)));
+    if (path !== root && !path.startsWith(root + sep)) {
+      response.writeHead(403).end();
+      return;
+    }
+    try {
+      const file = statSync(path).isDirectory() ? join(path, 'index.html') : path;
+      response.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream' });
+      createReadStream(file).pipe(response);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  return 'http://127.0.0.1:' + server.address().port + basePath + '/';
+}
+const executable = process.env.CHROME_PATH || [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium',
+].find(existsSync);
+assert.ok(executable, 'Set CHROME_PATH to an installed Chrome/Chromium executable');
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
+  const base = process.env.ABRAXDICE_TEST_URL || await localBase(t);
+  const profile = mkdtempSync(join(tmpdir(), 'abraxdice-navigation-'));
+  const browser = spawn(executable, [
+    ...(process.env.DISPLAY ? ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] : ['--headless=new', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader']),
+    '--remote-debugging-port=0', '--user-data-dir=' + profile,
+    '--no-first-run', '--no-default-browser-check', '--disable-extensions', 'about:blank',
+  ], { windowsHide: true, stdio: 'ignore' });
+  let socket, send;
+  try {
+    const activePort = join(profile, 'DevToolsActivePort');
+    for (let i = 0; i < 150 && !existsSync(activePort); i++) await delay(100);
+    const port = Number(readFileSync(activePort, 'utf8').split('\n')[0]);
+    const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
+    socket = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+    let sequence = 0;
+    const pending = new Map(), exceptions = [];
+    socket.onmessage = event => {
+      const message = JSON.parse(event.data);
+      if (message.id) {
+        const call = pending.get(message.id);
+        pending.delete(message.id);
+        if (message.error) call.reject(new Error(JSON.stringify(message.error)));
+        else call.resolve(message.result);
+      } else if (message.method === 'Runtime.exceptionThrown') {
+        const error = message.params.exceptionDetails;
+        exceptions.push(error.exception?.description || error.text);
+      }
+    };
+    send = (method, params = {}) => new Promise((resolve, reject) => {
+      const id = ++sequence;
+      pending.set(id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+    const evaluate = async expression => {
+      const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+      return result.result?.value;
+    };
+    const until = async expression => {
+      for (let i = 0; i < 150; i++) {
+        const value = await evaluate(expression);
+        if (value) return value;
+        if (exceptions.length) assert.fail(exceptions.join('\n'));
+        await delay(100);
+      }
+      assert.fail('Timed out: ' + expression + ' at ' + await evaluate('location.href + " | " + document.querySelector("h1")?.textContent'));
+    };
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    const notice = '[aria-label="Использование cookies"]';
+    const exists = selector => until('!!document.querySelector('+JSON.stringify(selector)+')');
+    const absent = selector => until('!document.querySelector('+JSON.stringify(selector)+')');
+    const viewport = (width,height=900) => send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    async function open(route) {
+      const url=new URL(route,base);
+      await send('Page.navigate',{url:url.href});
+      await until('location.pathname === '+JSON.stringify(url.pathname)+' && document.readyState !== "loading" && !!document.querySelector("h1")');
+    }
+    async function press(name,prefix=false) {
+      const find = (name,prefix) => {
+        const target=[...document.querySelectorAll('button,a,label,summary')].find(e=>{
+          const label=(e.getAttribute('aria-label')||e.innerText||'').trim();
+          return (prefix?label.startsWith(name):label===name) && !e.disabled && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0 && getComputedStyle(e).visibility!=='hidden';
+        });
+        if(!target)return false;
+        const r=target.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+        if(target.contains(document.elementFromPoint(x,y)))return {x,y};
+        target.scrollIntoView({block:'center',behavior:'instant'});
+        return false;
+      };
+      let point=await until('('+find.toString()+')('+JSON.stringify(name)+','+prefix+')');
+      await send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
+      point=await until('('+find.toString()+')('+JSON.stringify(name)+','+prefix+')');
+      await send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',buttons:1,clickCount:1});
+      await send('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',buttons:0,clickCount:1});
+    }
+    async function fresh(width=1440) {
+      await viewport(width);
+      await send('Storage.clearDataForOrigin',{origin:new URL(base).origin,storageTypes:'local_storage'});
+      await open('');
+      await exists(notice);
+    }
+    async function reset(width) {await fresh(width);await press('Принять');await absent(notice);}
+    const total = async () => Number((await evaluate('[...document.querySelectorAll("h2")].find(e=>e.textContent==="Итого").nextElementSibling.textContent')).replace(/\D/g,''));
+    const cartLine = () => evaluate('document.querySelector("main article")?.innerText || document.querySelector("article")?.innerText || ""');
+    const count = n => exists('a[aria-label="Корзина, товаров: '+n+'"]');
+    const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")');
+    const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
+    await t.test('public routes and real model assets load',async()=>{
+      for(const route of ['', 'catalog/', 'configure/', 'cart/', 'contacts/', 'production/', 'product/?item=demo-2', 'terms/', 'cookies/', 'consent/']) {
+        const response=await fetch(new URL(route,base));
+        assert.equal(response.status,200,route);
+        assert.ok((await response.text()).includes('<html'),route);
+      }
+      for(const shape of ['d4','d6','d8','d10','d12','d20','d00']) {
+        const response=await fetch(new URL('models/cast/'+shape+'.glb',base));
+        assert.equal(response.status,200,shape);
+        assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0,4).toString(),'glTF',shape);
+      }
+    });
+    const heading = title => until('document.querySelector("h1")?.textContent.trim()==='+JSON.stringify(title));
+    const step = n => until('document.querySelector("[data-set-configurator]")?.dataset.step==='+JSON.stringify(String(n)));
+    const price = async () => Number((await evaluate('document.querySelector("[data-set-configurator] strong[aria-live]").textContent')).replace(/\D/g,''));
+    const accent = (color, ink) => until('document.documentElement.dataset.setColor==='+JSON.stringify(color)+' && document.documentElement.dataset.setInk==='+JSON.stringify(ink));
+    const preview = async () => {
+      await until('document.querySelector("[data-set-configurator] [data-model][data-state=ready] canvas") || document.querySelector("[data-set-configurator] [data-model][data-state=fallback] img")?.complete');
+      assert.ok(await fits());
+    };
+    await t.test('catalog, product, quantity, reload, and honest checkout',async()=>{
+      await reset(); await open('catalog/');
+      await until('Array.from(document.querySelectorAll("a")).some(e=>e.getAttribute("aria-label")==="Открыть товар: Набор 02" && e.href.includes("item=demo-2"))');
+      await press('Открыть товар: Набор 02'); await heading('Набор 02');
+      await press('Фото 2'); await exists('button[aria-label="Фото 2"][aria-pressed=true]');
+      await press('В корзину'); await atCart(); await count(1);
+      assert.match(await cartLine(),/Набор из 7 кубиков/);
+      assert.equal(await total(),700);
+      await press('Увеличить количество наборов'); await count(2);
+      assert.equal(await total(),1400);
+      await send('Page.reload'); await atCart(); await count(2);
+      assert.equal(await total(),1400);
+      await press('Оформить заказ'); await heading('Оформление заказа');
+      await exists('form#set-checkout');
+      for(const field of ['name','email','phone','address']) await exists(`#set-checkout [name=${field}][required]`);
+      await exists('#set-checkout input[type=checkbox][required]');
+      await evaluate('document.querySelector("#set-checkout input[type=checkbox]").focus()');
+      await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
+      await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+      await until('document.querySelector("#set-checkout input[type=checkbox]").checked');
+      assert.ok(await evaluate('document.querySelector("button[form=set-checkout]").disabled'));
+      assert.match(await evaluate('document.body.innerText'),/Приём заказов на сайте пока не открыт/);
+      await press('Вернуться в корзину'); await heading('Корзина');
+      await press('Уменьшить количество наборов'); await count(1);
+      await press('Уменьшить количество наборов'); await count(0); await heading('Корзина');
+      await until('document.body.innerText.includes("Пока ничего нет")');
+    });
+    await t.test('mobile set configuration, persisted style, price, editing and removal',async()=>{
+      await reset(390); await open('configure/'); await step(1);
+      await exists('[aria-label="Состав набора"]');
+      assert.equal(await evaluate('document.querySelectorAll('+JSON.stringify('[aria-label="Состав набора"] [data-shape]')+').length'),7);
+      await press('Синий'); await accent('blue','gold');
+      assert.equal(await price(),700); await preview();
+      await press('Далее'); await step(2);
+      await press('Следующая форма D4');
+      await until('Array.from(document.querySelectorAll("[data-shape=d4]")).some(e=>e.innerText.includes("Кристалл"))');
+      await press('Далее'); await step(3);
+      await press('Следующий шрифт'); await until('document.querySelector('+JSON.stringify('select[aria-label="Шрифт набора"]')+')?.value==="avqest"');
+      await press('Серебро'); await accent('blue','silver');
+      await press('Далее'); await step(4); await press('Поталь');
+      await until('Array.from(document.querySelectorAll("button[aria-pressed=true]")).some(e=>e.innerText.trim()==="Поталь")');
+      assert.equal(await price(),1400); assert.ok(await fits());
+      await send('Page.reload'); await step(4); await accent('blue','silver');
+      await until('Array.from(document.querySelectorAll("button[aria-pressed=true]")).some(e=>e.innerText.trim()==="Поталь")');
+      assert.equal(await price(),1400);
+      await press('В корзину'); await atCart(); await count(1);
+      assert.match(await cartLine(),/Синий.*AvQest.*Серебро.*Поталь.*Кристалл/);
+      assert.equal(await total(),1400); assert.ok(await fits());
+      const originalId = await evaluate('document.querySelector("main article").dataset.cartId');
+      await press('Изменить набор:',true); await step(1);
+      await press('Зелёный'); await accent('green','silver');
+      await press('Далее'); await step(2); await press('Далее'); await step(3); await press('Далее'); await step(4);
+      await press('Сохранить изменения'); await atCart(); await count(1);
+      assert.match(await cartLine(),/Зелёный.*AvQest.*Серебро.*Поталь.*Кристалл/);
+      assert.equal(await evaluate('document.querySelector("main article").dataset.cartId'),originalId);
+      assert.equal(await total(),1400);
+      await send('Page.reload'); await atCart(); await count(1); await accent('green','silver');
+      await press('Удалить набор:',true); await count(0);
+      await until('document.body.innerText.includes("Пока ничего нет")');
+      await send('Page.reload'); await count(0);
+      await until('document.body.innerText.includes("Пока ничего нет")');
+    });
+    await t.test('desktop set remains complete; responsive sizes fit',async()=>{
+      await reset(); await open('configure/?step=2'); await step(2);
+      const wheel='[aria-label="Набор из семи кубиков, D20 в центре"]';
+      await exists(wheel);
+      await preview();
+      const model = await evaluate('document.querySelector('+JSON.stringify(wheel)+').querySelector("[data-model]").dataset.model');
+      assert.equal(model,'d20');
+      assert.equal(await evaluate('document.querySelector('+JSON.stringify(wheel)+').querySelectorAll("[data-shape]").length'),6);
+      await press('Следующая форма D4');
+      await until('document.querySelector('+JSON.stringify(wheel)+').querySelector("[data-shape=d4]").innerText.includes("Кристалл")');
+      assert.equal(await evaluate('document.querySelector('+JSON.stringify(wheel)+').querySelector("[data-model]").dataset.model'),model);
+      for(const [w,h] of [[320,800],[390,844],[768,1024],[844,390],[1024,768],[1440,900]]) {
+        await viewport(w,h); await until('innerWidth==='+w); assert.ok(await fits(),`${w}x${h}: page overflows`);
+      }
+      await press('Как оформить индивидуальный заказ'); await exists('details[open]');
+    });
+    await t.test('mobile cookie notice and persisted theme',async()=>{
+      await fresh(320);
+      assert.equal(await evaluate('document.documentElement.dataset.theme'),'dark');
+      assert.ok(await evaluate('(() => {const r=document.querySelector('+JSON.stringify(notice)+').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;})()'));
+      await press('Узнать подробнее');await until('location.pathname.endsWith("/cookies/")');
+      await press('Принять');await absent(notice);
+      await viewport(1440);await open('catalog/');
+      await evaluate('scrollTo(0,100)');await press('Переключить цветовую тему');
+      await until('document.documentElement.dataset.theme==="light"');
+      await send('Page.reload');await until('document.documentElement.dataset.theme==="light" && document.readyState!=="loading"');
+      await evaluate('scrollTo(0,100)');await press('Переключить цветовую тему');
+      await until('document.documentElement.dataset.theme==="dark"');
+      assert.equal(await evaluate('!!document.querySelector('+JSON.stringify(notice)+')'),false);
+    });
+    assert.deepEqual(exceptions,[]);
+  } finally {
+    if (socket) {
+      try { await send('Browser.close'); } catch { /* Browser may have exited. */ }
+      socket.close();
+    }
+    browser.kill();
+    await delay(1000);
+    // This directory was created uniquely by this test, never supplied by callers.
+    try { rmSync(profile, { recursive: true, force: true }); } catch { /* Windows may still hold a profile lock. */ }
+  }
+});

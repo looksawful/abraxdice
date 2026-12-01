@@ -6,11 +6,10 @@ import 'yet-another-react-lightbox/styles.css';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Orbit, ShoppingBag } from 'lucide-react';
-import { presets, fontNames, shellColors } from '@/lib/catalog';
+import { SET_DRAFT_KEY, setProducts as presets, setPalette, setFonts, setFillers, setDieForms, priceForSet, formatSetPrice, getSetModel, setThumbnail } from '@/lib/setPrototype';
 import { photoPath } from '@/lib/photoAssets';
-import { formatPrice, priceForPreset } from '@/lib/pricing';
 import Breadcrumbs, { catalogCrumb } from './Breadcrumbs';
-import DiceViewer from './DiceViewer';
+import PrototypeDie from './PrototypeDie';
 import { useCart } from './CartState';
 
 export default function ProductDetail() {
@@ -23,16 +22,14 @@ export default function ProductDetail() {
   const product = presets[index];
   const photos = [photoPath(index), photoPath((index + 1) % presets.length), photoPath((index + 2) % presets.length)];
   const buy = () => {
-    if (add(product.config, { kind: 'preorder_preset', presetId: product.id })) {
-      router.push('/cart');
-    }
+    add(product.config); router.push('/cart');
   };
   return <section className="wrapper section page-section product-detail-page">
     <Breadcrumbs current={product.title} ancestors={[catalogCrumb]} />
     <div className="product-detail">
       <div className="product-detail-gallery">
         <div className="product-detail-main">
-          {view === 'model' ? <DiceViewer config={product.config} /> :
+          {view === 'model' ? <PrototypeDie model={getSetModel('d20', product.config)} color={setPalette.find(color => color.id === product.config.color)!.preview} clear={product.config.color === 'clear'} ink={product.config.ink} filler={product.config.filler} fallback={(process.env.NEXT_PUBLIC_BASE_PATH || '') + setThumbnail('d20', product.config)} label="D20 из набора" /> :
             <button className="product-detail-photo-trigger" type="button"
               onClick={() => setLightboxOpen(true)}
               aria-label={'Увеличить изображение: ' + product.title}>
@@ -51,21 +48,25 @@ export default function ProductDetail() {
         </div>
       </div>
       <div className="product-detail-content stack">
-        <p className="eyebrow">Кубики / В наличии</p>
+        <p className="eyebrow">Набор из 7 кубиков</p>
         <h1 className="page-title">{product.title}</h1>
-        <p>Форма {product.config.shape.toUpperCase()}. Цвет и шрифт можно изменить в конструкторе.</p>
-        <p>Готовые варианты доставляем по Москве и регионам в течение 3 дней. Самовывоз бесплатный.</p>
+        <p>D4, D6, D8, D10, D12, D20 и D%. Единый стиль для всего набора.</p>
+        <p>Получение — от трёх дней.</p>
         <dl className="product-specs">
-          <div><dt>Форма</dt><dd>{product.config.shape.toUpperCase()}</dd></div>
-          <div><dt>Цвет</dt><dd>{shellColors.find(x => x.value === product.config.shell)?.name}</dd></div>
-          <div><dt>Шрифт</dt><dd>{fontNames[product.config.font]}</dd></div>
+          <div><dt>Форма D4</dt><dd>{setDieForms.d4.find(form => form.id === product.config.forms.d4)?.name}</dd></div>
+          <div><dt>Наполнитель</dt><dd>{setFillers.find(x => x.id === product.config.filler)?.name}</dd></div>
+          <div><dt>Цвет</dt><dd>{setPalette.find(x => x.id === product.config.color)?.name}</dd></div>
+          <div><dt>Шрифт</dt><dd>{setFonts.find(x => x.id === product.config.font)?.name}</dd></div>
         </dl>
-        <p className="detail-price">{formatPrice(priceForPreset(product.id))}</p>
+        <p className="detail-price">{formatSetPrice(priceForSet(product.config))}</p>
         <button type="button" className="button button-black button-fill" onClick={buy}>
-          Купить <ShoppingBag className="icon" aria-hidden="true" />
+          В корзину <ShoppingBag className="icon" aria-hidden="true" />
         </button>
-        <Link className="button button-fill" href={'/configure?preset=' + product.id}>
-          Настроить вариант
+        <Link className="button button-fill" href={'/configure?preset=' + product.id} onClick={event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          try { localStorage.setItem(SET_DRAFT_KEY, JSON.stringify(product.config)); event.preventDefault(); router.push('/configure'); } catch { /* The URL still supplies the preset when storage is unavailable. */ }
+        }}>
+          Изменить набор
         </Link>
         <Link className="detail-delivery" href={'/production'}>Изготовление и доставка</Link>
       </div>

@@ -104,12 +104,12 @@
   .button-black {
     --button-background: var(--color-action);
     --button-text: var(--color-on-action);
+    border-color: transparent;
     color: var(--button-text);
     background: var(--button-background);
   }
   .button-black:hover {
-    --button-background: var(--color-background);
-    --button-text: var(--color-text);
+    --button-background: var(--color-accent-hover);
   }
   .button-secondary { color: var(--color-text); background: transparent; }
   .button-secondary:hover { background: var(--color-hover); }
