@@ -5,8 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Moon, ShoppingBag, Sun } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { DEFAULT_SET_COLOR, DEFAULT_SET_INK, SET_ACCENT_KEY, readSetAccent } from '@/lib/setPrototype';
 import { CartProvider, useCart } from './CartState';
 import CookieBanner from './CookieBanner';
+import SiteAurora from './SiteAurora';
 
 const menuLinks = [
   { href: '/', label: 'Главная', desktopOnly: true },
@@ -19,16 +21,14 @@ const menuLinks = [
 function SiteChrome({ children }: { children: ReactNode }) {
   const { count } = useCart();
   useEffect(() => {
-    const apply = (value: unknown) => {
-      const accents: Record<string, string> = { black: '#c4c8ce', green: '#79c9a0', red: '#ef8390', blue: '#8bb8f5', purple: '#c4a1e1', amber: '#e4b96c', clear: '#c4c8ce' };
-      const color = typeof value === 'string' && value in accents ? value : 'red';
-      document.documentElement.style.setProperty('--brand-seed', accents[color]);
-      document.documentElement.dataset.setColor = color;
+    const syncAccent = (event: StorageEvent) => {
+      if (event.storageArea !== localStorage || (event.key !== SET_ACCENT_KEY && event.key !== null)) return;
+      const accent = readSetAccent(event.newValue);
+      document.documentElement.dataset.setColor = accent?.color ?? DEFAULT_SET_COLOR;
+      document.documentElement.dataset.setInk = accent?.ink ?? DEFAULT_SET_INK;
     };
-    const restore = () => { try { apply(localStorage.getItem('abraxdice:set-accent:v1')); } catch { apply('red'); } };
-    const changed = (event: Event) => apply((event as CustomEvent).detail);
-    restore(); window.addEventListener('abraxdice:set-color', changed); window.addEventListener('storage', restore);
-    return () => { window.removeEventListener('abraxdice:set-color', changed); window.removeEventListener('storage', restore); };
+    window.addEventListener('storage', syncAccent);
+    return () => window.removeEventListener('storage', syncAccent);
   }, []);
   const mainRef = useRef<HTMLElement>(null);
   const [revealed, setRevealed] = useState(false);
@@ -104,6 +104,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
     try { localStorage.setItem('abraxdice:theme', next); } catch { /* Storage can be unavailable. */ }
   }
   return <div className={path === '/configure' ? "site site-configure" : "site"}>
+    <SiteAurora />
     <header className={revealed || path === '/configure' ? "topbar topbar-visible" : "topbar"}>
       <div className="wrapper topbar-inner cluster">
         <Link href={"/"} className="logo" aria-label="На главную">

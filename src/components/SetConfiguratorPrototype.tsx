@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, CircleHelp, CircleOff, Gem, Layers3, Mountain, Sparkles, Sprout, Waves } from 'lucide-react';
-import { SET_DRAFT_KEY, PREVIOUS_SET_DRAFT_KEY, createSetDraft, cloneSet, getSetModel, initialSetSlots, readSetDraft, setFillers, setFonts, setPalette, setDieForms, setDice, setForm, setThumbnail, setProducts, priceForSet, formatSetPrice, type SetFiller, type SetFont } from '@/lib/setPrototype';
+import { SET_ACCENT_KEY, SET_DRAFT_KEY, PREVIOUS_SET_DRAFT_KEY, createSetDraft, cloneSet, getSetModel, initialSetSlots, readSetDraft, setFillers, setFonts, setInks, setPalette, setDieForms, setDice, setForm, setThumbnail, setProducts, priceForSet, formatSetPrice, type SetFiller, type SetFont } from '@/lib/setPrototype';
 import type { DiceShape } from '@/lib/catalog';
 import { useCart } from './CartState';
 import PrototypeDie from './PrototypeDie';
@@ -18,15 +18,15 @@ export default function SetConfiguratorPrototype() {
   const params = useSearchParams(); const router = useRouter(); const cart = useCart();
   const rawStep = Number(params.get('step')); const screen = rawStep >= 1 && rawStep <= 4 && Number.isInteger(rawStep) ? rawStep : 1;
   const editId = params.get('edit'); const presetId = params.get('preset');
-  const [draft, setDraft] = useState(createSetDraft); const [loaded, setLoaded] = useState(false);
+  const draftKey = editId ? `edit:${editId}` : presetId ? `preset:${presetId}` : 'create';
+  const [draft, setDraft] = useState(createSetDraft);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const loaded = loadedKey === draftKey;
   const [fillerOffset, setFillerOffset] = useState(0); const [error, setError] = useState('');
-  const headingRef = useRef<HTMLHeadingElement>(null); const initialized = useRef<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const previousScreen = useRef(screen);
   useEffect(() => {
-    if (!cart.ready) return;
-    const key = editId ? `edit:${editId}` : presetId ? `preset:${presetId}` : 'create';
-    if (initialized.current === key) return;
-    initialized.current = key;
+    if (!cart.ready || loaded) return;
     const item = editId ? cart.items.find(item => item.id === editId) : undefined;
     const product = presetId ? setProducts.find(item => item.id === presetId) : undefined;
     let saved = null;
@@ -34,13 +34,21 @@ export default function SetConfiguratorPrototype() {
     if (editId && item) { saved = null; try { const editDraft = JSON.parse(localStorage.getItem(EDIT_DRAFT_KEY) || 'null'); if (editDraft?.id === editId) saved = readSetDraft(JSON.stringify(editDraft.config)); } catch {} }
     setDraft(cloneSet((editId && item ? saved : null) ?? item?.config ?? product?.config ?? saved ?? createSetDraft()));
     setError(editId && !item ? 'Набор больше не находится в корзине. Вернитесь в корзину.' : '');
-    setLoaded(true);
-  }, [cart.ready, cart.items, editId, presetId]);
+    setLoadedKey(draftKey);
+  }, [cart.ready, cart.items, draftKey, editId, loaded, presetId]);
   useEffect(() => {
-    if (!loaded) return;
-    try { if (!editId) localStorage.setItem(SET_DRAFT_KEY, JSON.stringify(draft)); else if (!error) localStorage.setItem(EDIT_DRAFT_KEY, JSON.stringify({ id: editId, config: draft })); localStorage.setItem('abraxdice:set-accent:v1', draft.color); } catch {}
-    window.dispatchEvent(new CustomEvent('abraxdice:set-color', { detail: draft.color }));
+    if (!loaded || error) return;
+    try {
+      if (editId) localStorage.setItem(EDIT_DRAFT_KEY, JSON.stringify({ id: editId, config: draft }));
+      else localStorage.setItem(SET_DRAFT_KEY, JSON.stringify(draft));
+    } catch {}
   }, [draft, loaded, editId, error]);
+  useEffect(() => {
+    if (!loaded || error) return;
+    document.documentElement.dataset.setColor = draft.color;
+    document.documentElement.dataset.setInk = draft.ink;
+    try { localStorage.setItem(SET_ACCENT_KEY, `${draft.color}:${draft.ink}`); } catch {}
+  }, [draft.color, draft.ink, loaded, error]);
   useEffect(() => { if (previousScreen.current !== screen) headingRef.current?.focus({ preventScroll: true }); previousScreen.current = screen; }, [screen]);
   const navigate = (step: number) => { const query = new URLSearchParams(params.toString()); query.set('step', String(step)); router.push(`/configure?${query}`, { scroll: false }); };
   const thumb = (shape: DiceShape) => basePath + setThumbnail(shape, draft);
@@ -92,7 +100,7 @@ export default function SetConfiguratorPrototype() {
             <button type="button" aria-label="Предыдущий шрифт" onClick={() => setDraft(current => ({ ...current, font: setFonts[(setFonts.findIndex(font => font.id === current.font) + setFonts.length - 1) % setFonts.length].id }))}><ChevronLeft /></button>
             <select value={draft.font} onChange={event => setDraft(current => ({ ...current, font: event.target.value as SetFont }))} aria-label="Шрифт набора">{setFonts.map(font => <option key={font.id} value={font.id}>{font.name}</option>)}</select>
             <button type="button" aria-label="Следующий шрифт" onClick={() => setDraft(current => ({ ...current, font: setFonts[(setFonts.findIndex(font => font.id === current.font) + 1) % setFonts.length].id }))}><ChevronRight /></button></div>
-            <fieldset className={styles.numeralColors}><legend className={styles.srOnly}>Цвет цифр всего набора</legend>{([{ id: 'gold', name: 'Золото' }, { id: 'silver', name: 'Серебро' }] as const).map(item => <label key={item.id} className={styles.inkOption}><input type="radio" name="numeral-ink" checked={draft.ink === item.id} onChange={() => setDraft(current => ({ ...current, ink: item.id }))} /><span className={styles.inkSwatch} data-ink={item.id} /><span>{item.name}</span></label>)}</fieldset></div>}
+            <fieldset className={styles.numeralColors}><legend className={styles.srOnly}>Цвет цифр всего набора</legend>{setInks.map(item => <label key={item.id} className={styles.inkOption}><input type="radio" name="numeral-ink" checked={draft.ink === item.id} onChange={() => setDraft(current => ({ ...current, ink: item.id }))} /><span className={styles.inkSwatch} data-ink={item.id} /><span>{item.name}</span></label>)}</fieldset></div>}
           {screen === 4 && <><div className={styles.fillerMobile}>{setFillers.map(filler => <button key={filler.id} type="button" aria-pressed={draft.filler === filler.id} onClick={() => setDraft(current => ({ ...current, filler: filler.id }))}>{filler.name}</button>)}</div><div className={styles.fillerPaging}><button type="button" aria-label="Предыдущие наполнители" onClick={() => setFillerOffset(current => (current + setFillers.length - 1) % setFillers.length)}><ChevronLeft /></button><p>{setFillers.find(item => item.id === draft.filler)?.name}<small>{draft.filler === 'none' ? 'Без доплаты' : `+ ${formatSetPrice(priceForSet(draft) - priceForSet({ ...draft, filler: 'none' }))} за набор`}</small></p><button type="button" aria-label="Следующие наполнители" onClick={() => setFillerOffset(current => (current + 1) % setFillers.length)}><ChevronRight /></button></div></>}
           {error && <p role="alert">{error}</p>}
         </div>

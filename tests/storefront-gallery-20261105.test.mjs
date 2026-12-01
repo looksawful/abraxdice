@@ -106,11 +106,11 @@ test('homepage has an explicit catalog link and restored logo', () => {
   assert.doesNotMatch(css, /\.logo-hidden/);
 });
 
-test('neutral surface palette and translucent dividers are central CSS tokens', () => {
+test('surface bases and translucent dividers are central CSS tokens', () => {
   const tokens = source('src/styles/tokens.css');
   const pages = source('src/styles/pages.css');
-  assert.match(tokens, /--color-background: #fafafa/);
-  assert.match(tokens, /--color-surface: #ffffff/);
+  assert.match(tokens, /--background-base: #fafafa/);
+  assert.match(tokens, /--surface-base: #ffffff/);
   assert.match(tokens, /--color-border: rgb\(0 0 0 \/ 0\.1[24]\)/);
   assert.match(tokens, /--shadow-card:/);
   assert.match(tokens, /:root\s*\{[^}]*--color-border: rgb\(255 255 255 \/ 0\.1[46]\)/);

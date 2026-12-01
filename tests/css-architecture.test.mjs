@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { DEFAULT_SET_COLOR, setPalette } from '../src/lib/setPrototype.ts';
 
 const root = process.cwd();
 const read = file => readFileSync(path.join(root, file), 'utf8');
@@ -157,17 +158,32 @@ test('about section uses the requested placeholder paragraph', () => {
   assert.match(home, /В этом разделе будет история проекта/);
 });
 
-test('monochrome design tokens separate primitive colors from semantic roles', () => {
+test('neutral design tokens separate primitive colors from semantic roles', () => {
   const tokens = read('src/styles/tokens.css');
   assert.match(tokens, /--color-black:\s*#000000;/);
   assert.match(tokens, /--color-white:\s*#ffffff;/);
   for (const role of ['background', 'surface', 'text', 'border', 'action', 'on-action', 'focus', 'preview']) {
     assert.match(tokens, new RegExp('--color-' + role + ':'));
   }
-  assert.match(tokens, /:root\[data-theme="light"\]\s*\{[^}]*--color-background:\s*#fafafa/);
+  assert.match(tokens, /:root\[data-theme="light"\]\s*\{[^}]*--background-base:\s*#fafafa/);
   assert.match(tokens, /:root\[data-theme="light"\]\s*\{[^}]*--color-text:\s*var\(--color-black\)/);
-  const hexes = [...tokens.matchAll(/#[a-f0-9]{3,8}\b/gi)].map(x => x[0].toLowerCase());
-  assert.deepEqual(new Set(hexes), new Set(['#000000', '#ffffff', '#fafafa', '#151515', '#202020', '#ef8390']));
+});
+
+test('set palettes color the background while numeral inks color the accents and second aurora stop', () => {
+  const tokens = read('src/styles/tokens.css');
+  const palettes = [...tokens.matchAll(/:root(?:\[data-set-color="([a-z]+)"\])?\s*\{[^}]*--set-color:\s*(#[\da-f]{6});/g)];
+  assert.deepEqual(palettes.map(match => match[1] ?? DEFAULT_SET_COLOR).sort(), setPalette.map(({ id }) => id).sort());
+  assert.equal(new Set(palettes.map(([, , color]) => color)).size, setPalette.length);
+  assert.match(tokens, /--color-background:[^;]+var\(--set-color\)/);
+  assert.match(tokens, /--aurora-primary:\s*var\(--set-color\)/);
+  assert.match(tokens, /--aurora-secondary:\s*var\(--marker-color\)/);
+  assert.match(tokens, /--color-accent:\s*var\(--marker-color\)/);
+  assert.match(tokens, /--color-action:\s*var\(--color-accent\)/);
+  assert.match(tokens, /--marker-color:\s*var\(--marker-gold\)/);
+  assert.match(tokens, /:root\[data-set-ink="silver"\]\s*\{[^}]*--marker-color:\s*var\(--marker-silver\)/);
+  for (const [, declarations] of tokens.matchAll(/:root\[data-set-color="[^"]+"\]\s*\{([^}]+)\}/g)) {
+    assert.match(declarations, /^\s*--set-color:\s*#[\da-f]{6};\s*$/);
+  }
 });
 
 test('root theme controls related variables without OS preference', () => {
@@ -176,7 +192,7 @@ test('root theme controls related variables without OS preference', () => {
   const layout = read('src/app/layout.tsx');
   assert.match(tokens, /:root\s*\{[^}]*color-scheme:\s*dark;/);
   assert.match(tokens, /:root\[data-theme="light"\]\s*\{\s*color-scheme:\s*light;/);
-  assert.match(tokens, /:root\s*\{[^}]*--color-background:\s*#151515/);
+  assert.match(tokens, /:root\s*\{[^}]*--background-base:\s*#151515/);
   assert.match(tokens, /:root\s*\{[^}]*--color-text:\s*var\(--color-white\)/);
   assert.match(layout, /data-theme="dark"/);
   assert.match(shell, /className="theme-toggle"/);

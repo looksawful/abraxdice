@@ -10,11 +10,17 @@ import ContactContent from './ContactContent';
 import BentoSection from './BentoSection';
 import DeliveryInfo from './DeliveryInfo';
 import ScrollProgress from './ScrollProgress';
-import { createSetDraft, readSetDraft, SET_DRAFT_KEY, setPalette, getSetModel, setThumbnail } from '@/lib/setPrototype';
+import { createSetDraft, readSetAccent, readSetDraft, SET_ACCENT_KEY, SET_DRAFT_KEY, setPalette, getSetModel, setThumbnail } from '@/lib/setPrototype';
 
 export default function Storefront() {
   const [heroConfig, setHeroConfig] = useState(createSetDraft);
-  useEffect(() => { try { const saved = readSetDraft(localStorage.getItem(SET_DRAFT_KEY)) ?? createSetDraft(); const accent = setPalette.find(color => color.id === localStorage.getItem('abraxdice:set-accent:v1')); setHeroConfig({ ...saved, color: accent?.id ?? saved.color }); } catch {} }, []);
+  useEffect(() => {
+    try {
+      const saved = readSetDraft(localStorage.getItem(SET_DRAFT_KEY)) ?? createSetDraft();
+      const accent = readSetAccent(localStorage.getItem(SET_ACCENT_KEY), saved);
+      setHeroConfig(accent ? { ...saved, ...accent } : saved);
+    } catch {}
+  }, []);
   const moveHero = (direction: number) => setHeroConfig(current => {
     const index = setPalette.findIndex(color => color.id === current.color);
     return { ...current, color: setPalette[(index + direction + setPalette.length) % setPalette.length].id };

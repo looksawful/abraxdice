@@ -1,15 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { SetFiller } from '@/lib/setPrototype';
+import type { SetFiller, SetInk } from '@/lib/setPrototype';
 import styles from './SetConfiguratorPrototype.module.css';
 
-export default function PrototypeDie({ model, color, ink, fallback, label, clear = false, filler = 'none', passive = false }: { model: string; color: string; ink: 'gold' | 'silver'; fallback: string; label: string; clear?: boolean; filler?: SetFiller; passive?: boolean }) {
+const numeralPaint = {
+  gold: { standard: '#dfb572', clear: '#b57b35' },
+  silver: { standard: '#c4c8ce', clear: '#687686' },
+};
+
+export default function PrototypeDie({ model, color, ink, fallback, label, clear = false, filler = 'none', passive = false }: { model: string; color: string; ink: SetInk; fallback: string; label: string; clear?: boolean; filler?: SetFiller; passive?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const colorRef = useRef(color);
   const inkRef = useRef(ink);
   const clearRef = useRef(clear); clearRef.current = clear;
-  const recolor = useRef<((next: string, paint: 'gold' | 'silver', clear: boolean) => void) | undefined>(undefined);
+  const recolor = useRef<((next: string, paint: SetInk, clear: boolean) => void) | undefined>(undefined);
   const [state, setState] = useState<'loading' | 'ready' | 'fallback'>('loading');
   colorRef.current = color;
   inkRef.current = ink;
@@ -46,8 +51,8 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         scene.add(new THREE.HemisphereLight(0xffffff, 0x77727c, 2));
         const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 5, 7); scene.add(key);
         const rim = new THREE.DirectionalLight(0xd8e5ff, 2.4); rim.position.set(-5, 2, -2); scene.add(rim);
-        const body = new THREE.MeshPhysicalMaterial({ color: colorRef.current, metalness: 0, roughness: clear ? 0.12 : 0.42, transparent: clear || filler !== 'none', opacity: clear ? 0.3 : filler !== 'none' ? 0.72 : 1, depthWrite: !clear && filler === 'none' });
-        const paint = new THREE.MeshStandardMaterial({ color: inkRef.current === 'gold' ? '#dfb572' : '#c4c8ce', metalness: 0.35, roughness: 0.42 });
+        const body = new THREE.MeshPhysicalMaterial({ metalness: 0 });
+        const paint = new THREE.MeshStandardMaterial({ metalness: 0.35, roughness: 0.42 });
         // Symbolic inclusions, awaiting calibrated photographs/material samples.
         const inclusionColors: Record<SetFiller, string> = { none: '#ffffff', glow: '#d6f5a2', moss: '#436d35', glass: '#d9e5ed', foil: '#e2b65b', glitter: '#e5c4e8', 'black-streaks': '#17171a', 'white-streaks': '#faf7f0', stones: '#9a6c86' };
         const inclusionMaterial = filler === 'none' ? null : new THREE.MeshStandardMaterial({ color: inclusionColors[filler], metalness: ['foil', 'glitter', 'glass'].includes(filler) ? .7 : .05, roughness: .4, emissive: filler === 'glow' ? '#799c35' : '#000000', emissiveIntensity: .5 });
@@ -63,7 +68,12 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
           }
         }
         let frame = 0, last = 0, manual = false;
+        const quarterTurn = Math.PI / 2;
+        let lastQuarter = Math.floor(group.rotation.y / quarterTurn);
         const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const pulse = (amount: number) => {
+          if (!motion.matches) host.dispatchEvent(new CustomEvent('abraxdice:die-motion', { bubbles: true, detail: amount }));
+        };
         const render = () => renderer.render(scene, camera);
         const resize = () => {
           const width = host.clientWidth || 1, height = host.clientHeight || 1;
@@ -79,7 +89,16 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         const stop = () => { if (passive) return; manual = true; cancelAnimationFrame(frame); frame = 0; };
         renderer.domElement.addEventListener('pointerdown', stop, { capture: true });
         renderer.domElement.addEventListener('wheel', stop, { capture: true, passive: true });
-        controls.addEventListener('change', render);
+        let interacting = false;
+        const startInteraction = () => { interacting = true; };
+        const endInteraction = () => { interacting = false; };
+        const orbit = () => {
+          if (interacting) pulse(0.78);
+          render();
+        };
+        controls.addEventListener('start', startInteraction);
+        controls.addEventListener('end', endInteraction);
+        controls.addEventListener('change', orbit);
         const keys = (event: KeyboardEvent) => {
           if (passive) return;
           if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
@@ -88,10 +107,20 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
           if (event.key === 'ArrowRight') group.rotation.y += 0.15;
           if (event.key === 'ArrowUp') group.rotation.x -= 0.15;
           if (event.key === 'ArrowDown') group.rotation.x += 0.15;
+          pulse(0.78);
           render();
         };
         host.addEventListener('keydown', keys);
-        recolor.current = (next, nextInk, isClear) => { body.color.set(next); body.transparent = isClear || filler !== 'none'; body.opacity = isClear ? 0.3 : filler !== 'none' ? 0.72 : 1; body.roughness = isClear ? 0.12 : 0.42; body.depthWrite = !body.transparent; body.needsUpdate = true; paint.color.set(nextInk === 'gold' ? '#dfb572' : '#c4c8ce'); render(); };
+        recolor.current = (next, nextInk, isClear) => {
+          body.color.set(next);
+          body.transparent = isClear || filler !== 'none';
+          body.opacity = isClear ? 0.87 : filler !== 'none' ? 0.72 : 1;
+          body.roughness = isClear ? 0.3 : 0.42;
+          body.depthWrite = !body.transparent;
+          body.needsUpdate = true;
+          paint.color.set(numeralPaint[nextInk][isClear ? 'clear' : 'standard']);
+          render();
+        };
         recolor.current(colorRef.current, inkRef.current, clearRef.current);
         const draw = (time: number) => {
           frame = 0;
@@ -99,6 +128,11 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
           frame = requestAnimationFrame(draw);
           if (time - last < 33) return;
           group.rotation.y += 0.003;
+          const quarter = Math.floor(group.rotation.y / quarterTurn);
+          if (quarter !== lastQuarter) {
+            lastQuarter = quarter;
+            pulse(0.48);
+          }
           render(); last = time;
         };
         const schedule = () => {
@@ -109,7 +143,9 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         motion.addEventListener('change', schedule); document.addEventListener('visibilitychange', schedule); schedule();
         cleanup = () => {
           observer.disconnect(); cancelAnimationFrame(frame); controls.dispose();
-          controls.removeEventListener('change', render); motion.removeEventListener('change', schedule); document.removeEventListener('visibilitychange', schedule);
+          controls.removeEventListener('start', startInteraction);
+          controls.removeEventListener('end', endInteraction);
+          controls.removeEventListener('change', orbit); motion.removeEventListener('change', schedule); document.removeEventListener('visibilitychange', schedule);
           renderer.domElement.removeEventListener('pointerdown', stop, { capture: true });
           renderer.domElement.removeEventListener('wheel', stop, { capture: true }); host.removeEventListener('keydown', keys);
           group.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
@@ -133,7 +169,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
     return () => { disposed = true; cleanup?.(); };
   }, [model, filler, passive]);
 
-  return <div ref={hostRef} className={styles.viewer} tabIndex={passive ? undefined : 0} data-passive={passive} data-model={model} data-state={state} aria-busy={state === 'loading'} aria-label={passive ? label : `${label}: вращайте мышью или стрелками, масштабируйте колёсиком`}>
+  return <div ref={hostRef} className={styles.viewer} tabIndex={passive ? undefined : 0} data-passive={passive} data-clear={clear} data-model={model} data-state={state} aria-busy={state === 'loading'} aria-label={passive ? label : `${label}: вращайте мышью или стрелками, масштабируйте колёсиком`}>
     {state !== 'ready' && <img src={fallback} alt="" className={styles.viewerFallback} />}
   </div>;
 }

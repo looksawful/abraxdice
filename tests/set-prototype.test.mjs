@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { fitSetCamera, frameSetModel } from '../src/lib/setPreview.ts';
-import { initialSetSlots, createSetDraft, readSetDraft, setSetColor, getSetModel } from '../src/lib/setPrototype.ts';
+import { initialSetSlots, createSetDraft, readSetAccent, readSetDraft, setSetColor, getSetModel } from '../src/lib/setPrototype.ts';
 
 test('the draft has one color for the entire set, independent of the inspected die', () => {
   const set = setSetColor(createSetDraft(), 'purple');
@@ -17,6 +17,14 @@ test('the draft has one color for the entire set, independent of the inspected d
 test('the previous individual-color draft migrates to its D20 color for the whole set', () => {
   const previous = { ...createSetDraft(), color: undefined, colors: { d20: 'blue', d8: 'amber' } };
   assert.equal(readSetDraft(JSON.stringify(previous)).color, 'blue');
+});
+
+test('a saved theme restores the numeral ink and accepts legacy color-only selections', () => {
+  const draft = { ...createSetDraft(), color: 'blue', ink: 'silver' };
+  assert.deepEqual(readSetAccent('blue:gold', draft), { color: 'blue', ink: 'gold' });
+  assert.deepEqual(readSetAccent('blue', draft), { color: 'blue', ink: 'silver' });
+  assert.deepEqual(readSetAccent('green', draft), { color: 'green', ink: 'gold' });
+  assert.equal(readSetAccent('unknown:silver'), null);
 });
 
 test('shape inspection and font choices retain the selected D4 geometry', () => {

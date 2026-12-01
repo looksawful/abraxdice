@@ -9,6 +9,10 @@ export const setPalette = [
   { id: 'amber', name: 'Янтарный', swatch: '#c48625', preview: '#c48625' },
   { id: 'clear', name: 'Бесцветный', swatch: '#c8ced2', preview: '#d7dfe4' },
 ] as const;
+export const setInks = [
+  { id: 'gold', name: 'Золото' },
+  { id: 'silver', name: 'Серебро' },
+] as const;
 export const setFonts = [
   { id: 'nova-flat', name: 'Nova Flat Book' },
   { id: 'avqest', name: 'AvQest' },
@@ -23,6 +27,7 @@ export const setFillers = [
   { id: 'stones', name: 'Камни' },
 ] as const;
 export type SetColor = typeof setPalette[number]['id'];
+export type SetInk = typeof setInks[number]['id'];
 export type SetFont = typeof setFonts[number]['id'];
 export type SetFiller = typeof setFillers[number]['id'];
 export const setDieForms = {
@@ -35,13 +40,24 @@ export const setDieForms = {
   'd%': [{ id: 'standard', name: 'Стандарт' }],
 } as const satisfies Record<DiceShape, readonly { id: string; name: string }[]>;
 export type DiceForms = { [K in DiceShape]: typeof setDieForms[K][number]['id'] };
-export type SetDraft = { color: SetColor; forms: DiceForms; font: SetFont; ink: 'gold' | 'silver'; filler: SetFiller };
+export type SetDraft = { color: SetColor; forms: DiceForms; font: SetFont; ink: SetInk; filler: SetFiller };
 export const SET_DRAFT_KEY = 'abraxdice:set-draft:v2';
 export const PREVIOUS_SET_DRAFT_KEY = 'abraxdice:set-draft:v1';
+export const SET_ACCENT_KEY = 'abraxdice:set-accent:v1';
+export const DEFAULT_SET_COLOR: SetColor = 'red';
+export const DEFAULT_SET_INK: SetInk = 'gold';
 export const setDice = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd%'] as const satisfies readonly DiceShape[];
 export const initialSetSlots = ['d4', 'd6', 'd8', 'd10', 'd12', 'd%'] as const;
 export function createSetDraft(): SetDraft {
-  return { color: 'red', forms: { d4: 'stela', d6: 'cube', d8: 'standard', d10: 'standard', d12: 'standard', d20: 'standard', 'd%': 'standard' }, font: 'nova-flat', ink: 'gold', filler: 'none' };
+  return { color: DEFAULT_SET_COLOR, forms: { d4: 'stela', d6: 'cube', d8: 'standard', d10: 'standard', d12: 'standard', d20: 'standard', 'd%': 'standard' }, font: 'nova-flat', ink: DEFAULT_SET_INK, filler: 'none' };
+}
+export function readSetAccent(raw: string | null, draft?: SetDraft): Pick<SetDraft, 'color' | 'ink'> | null {
+  const [storedColor, storedInk] = raw?.split(':') ?? [];
+  const color = setPalette.find(({ id }) => id === storedColor)?.id;
+  if (!color) return null;
+  const ink = setInks.find(({ id }) => id === storedInk)?.id
+    ?? (draft?.color === color ? draft.ink : DEFAULT_SET_INK);
+  return { color, ink };
 }
 export function cloneSet(draft: SetDraft): SetDraft { return { ...draft, forms: { ...draft.forms } }; }
 export function setSetColor(draft: SetDraft, color: SetColor): SetDraft { return { ...draft, color }; }
