@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
+import { evaluationValue, cartTotal } from './browser-assertions.mjs';
 
 // Run against a running dev server, static preview, or deployed project site.
 // ABRAXDICE_TEST_URL=http://localhost:3000/ npm run test:navigation
@@ -86,7 +87,7 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
     });
     const evaluate = async expression => {
       const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-      return result.result?.value;
+      return evaluationValue(result);
     };
     const until = async expression => {
       for (let i = 0; i < 150; i++) {
@@ -135,7 +136,7 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await exists(notice);
     }
     async function reset(width) {await fresh(width);await press('Принять');await absent(notice);}
-    const total = async () => Number((await evaluate('[...document.querySelectorAll("h2")].find(e=>e.textContent==="Итого").nextElementSibling.textContent')).replace(/\D/g,''));
+    const total = () => cartTotal(until);
     const cartLine = () => evaluate('document.querySelector("main article")?.innerText || document.querySelector("article")?.innerText || ""');
     const count = n => exists('a[aria-label="Корзина, товаров: '+n+'"]');
     const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")');
@@ -289,6 +290,45 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await until('document.documentElement.dataset.theme==="dark"');
       assert.equal(await evaluate('!!document.querySelector('+JSON.stringify(notice)+')'),false);
     });
+    await t.test('saved set cart migrates old shape names without importing old single dice',async()=>{
+      await reset();
+      const legacy = { id:'legacy-set', quantity:2, config:{ color:'clear', font:'avqest', ink:'silver', filler:'none', forms:{d4:'crystal',d6:'cube',d8:'standard',d10:'standard',d12:'standard',d20:'standard','d%':'standard'} } };
+      await evaluate('localStorage.setItem("abraxdice:set-cart:v1", '+JSON.stringify(JSON.stringify([legacy]))+')');
+      await evaluate('localStorage.setItem("rollform:cart:v1", "single-die-legacy")');
+      await open('cart/'); await atCart(); await count(2);
+      assert.equal(await total(),1400);
+      assert.match(await cartLine(),/Кристалл/);
+      assert.equal(await evaluate('JSON.parse(localStorage.getItem("abraxdice:set-cart:v1"))[0].config.forms.d8'),'octahedron');
+      assert.equal(await evaluate('localStorage.getItem("rollform:cart:v1")'),'single-die-legacy');
+      await evaluate('localStorage.removeItem("rollform:cart:v1")');
+    });
+    for (const storage of ['sessionStorage','localStorage']) {
+      await t.test(storage+' refusal is handled without a runtime exception',async()=>{
+        await reset(390);
+        const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument',{source:`for (const method of ['getItem','setItem','removeItem','clear']) { const original = Storage.prototype[method]; Storage.prototype[method] = function(...args) { if (this === window.${storage}) throw new DOMException('Storage denied', 'SecurityError'); return original.apply(this,args) } }`});
+        try {
+          if (storage === 'localStorage') {
+            await open('product/?item=demo-2'); await heading('Набор 02');
+            await exists(notice); await press('Принять'); await absent(notice);
+          } else {
+            await open('constructor/'); await step(1);
+            await press('Синий'); await accent('blue','gold');
+            await press('Далее'); await step(2);
+            await press('Далее'); await step(3);
+            await press('Далее'); await step(4);
+          }
+          await press('В корзину');
+          if (storage === 'localStorage') {
+            await until('location.pathname.endsWith("/cart/") && document.body.innerText.includes("Пока ничего нет")');
+            await count(0);
+          } else {
+            await atCart(); await count(1); assert.equal(await total(),700);
+          }
+        } finally {
+          await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
+        }
+      });
+    }
     assert.deepEqual(exceptions,[]);
   } finally {
     if (socket) {
