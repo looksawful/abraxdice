@@ -29,6 +29,58 @@ export function poseAt(id, phase, index) {
 }
 
 
+
+// Transition the moving centerline, rather than tweening individual dice to fixed points.
+export const MORPH_MS = 1800;
+export function morphPoseAt(from, to, progress, phase, index) {
+  if (from === to || progress <= 0) return poseAt(from,phase,index);
+  if (progress >= 1) return poseAt(to,phase,index);
+  const a=poseAt(from,phase,index), b=poseAt(to,phase,index);
+  // These two direct blends would bring neighboring spheres into contact.
+  // A transient trefoil bend separates them, vanishing smoothly at both ends.
+  const needsBend = [from,to].includes('eight') &&
+    [from,to].some(id => id==='tilted' || id==='ribbon');
+  const bend=needsBend ? .75*Math.sin(Math.PI*progress)**2 : 0;
+  const guide=bend ? poseAt('trefoil',phase,index) : a;
+  const blend=key => (a[key]*(1-progress)+b[key]*progress)*(1-bend)+guide[key]*bend;
+  const x=blend('x'), y=blend('y'), z=blend('z'), radius=a.radius;
+  const factor=(CAMERA_DISTANCE-z)/CAMERA_DISTANCE;
+  return {x,y,z,radius,t:a.t,screenX:x/factor,screenY:-y/factor,screenRadius:radius/factor};
+}
+
+// Finish a safe moving morph before beginning the latest requested one.
+// This avoids velocity discontinuities and unsafe arbitrary multi-path mixtures.
+export function createPathMorph(initial, ease) {
+  let current=initial, desired=initial, leg=null;
+  function start() {
+    if(current!==desired) leg={from:current,to:desired,elapsed:0};
+  }
+  return {
+    get transitioning(){return leg!==null},
+    get current(){return current},
+    request(id, immediate=false){
+      if(!PATHS.some(path=>path.id===id))return;
+      desired=id;
+      if(immediate){current=id;leg=null;return}
+      if(!leg)start();
+    },
+    advance(delta){
+      let remaining=Math.max(0,delta);
+      while(leg&&remaining>0){
+        const step=Math.min(remaining,MORPH_MS-leg.elapsed);
+        leg.elapsed+=step;remaining-=step;
+        if(leg.elapsed>=MORPH_MS-1e-8){
+          current=leg.to;leg=null;start();
+        }
+      }
+    },
+    pose(phase,index){
+      return leg ? morphPoseAt(leg.from,leg.to,ease(leg.elapsed/MORPH_MS),phase,index)
+        : poseAt(current,phase,index);
+    }
+  };
+}
+
 // Local rotation is independent of the shared orbital phase and path selection.
 const SPINS = [
   [-.35,1,.28,11500,.8],

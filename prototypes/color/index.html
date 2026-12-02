@@ -131,6 +131,7 @@ dialog button{border:0;background:var(--color-action);color:var(--color-on-actio
 .trajectory-controls button{min-height:44px;padding:4px 2px;background:transparent;color:var(--color-text);border:0;border-bottom:1px solid #ffffff20;font-size:clamp(10px,3cqw,12px);opacity:.55}
 .trajectory-controls button[aria-pressed=true]{border-bottom-color:var(--color-accent);opacity:1}
 </style>
+<script src="/gsap.js"></script>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 </head>
 <body>
@@ -299,7 +300,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { loadCastDie } from '/source/castDice.js';
 import { colorRimLight } from '/source/rimLight.js';
 import { frameSetModel } from '/source/setPreview.js';
-import { TAU, CAMERA_DISTANCE, CAMERA_HALF_SPAN, PERIOD_MS, poseAt, spinAt } from '/paths.js';
+import { TAU, CAMERA_DISTANCE, CAMERA_HALF_SPAN, PERIOD_MS, spinAt, createPathMorph } from '/paths.js';
 const {dice}=window.preview,sceneEl=document.querySelector('.scene');
 let renderer;
 try{
@@ -319,9 +320,10 @@ if(renderer){
  world.add(new THREE.HemisphereLight(0xffffff,0xb9b2ad,environment ? .95 : 1.6));
  let lost=false,activeShell=window.preview.selected[3],paintedShell=activeShell,paint=null,frame=0,last=0,loaded=false;
  let phase=0,spinTime=0;
+ const morph=createPathMorph(window.preview.path,window.gsap.parseEase("sine.inOut"));
  function positionFlow(syncFallback=false){
   dice.forEach((die,i)=>{
-   const pose=poseAt(window.preview.path,phase,i);
+   const pose=morph.pose(phase,i);
    if(die.object){
     die.object.position.set(pose.x,pose.y,pose.z);
     die.object.scale.setScalar(pose.radius);
@@ -330,8 +332,10 @@ if(renderer){
    if(syncFallback||!die.object)window.preview.setFallback(die,pose);
   });
  }
- window.updatePath=()=>{positionFlow(true);render()};
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ function syncMorphState(){document.documentElement.dataset.morphing=String(morph.transitioning);document.documentElement.dataset.activeTrajectory=morph.current}
+ window.updatePath=()=>{morph.request(window.preview.path,!loaded||motion.matches||lost||document.hidden);syncMorphState();positionFlow(true);render()};
+ syncMorphState();
  const render=()=>{if(!lost&&!document.hidden)renderer.render(world,camera)};
  function setEnvironment(shell){if(!environment)return;const previous=world.environment;world.environment=colorRimLight(environment,shell);previous?.dispose()}
  setEnvironment(activeShell);
@@ -344,8 +348,8 @@ if(renderer){
  function advancePaint(time){if(!paint){beginPaint();return}const t=Math.min(1,Math.max(0,(time-paint.start)/860)),value=(1-Math.cos(Math.PI*t))/2;for(const die of dice)if(die.cast)die.cast.paintProgress.value=value;if(t===1){commitPaint(paint.shell);beginPaint()}}
  window.updateCastColor=shell=>{if(shell===activeShell)return;activeShell=shell;if(!loaded||motion.matches||lost||document.hidden){commitPaint(shell);render();return}beginPaint()};
  document.documentElement.dataset.paintShell=paintedShell;
- function schedule(){if(frame)cancelAnimationFrame(frame);frame=0;if((motion.matches||lost||document.hidden)&&(paint||paintedShell!==activeShell))commitPaint(activeShell);if(!lost&&!motion.matches&&!document.hidden&&loaded){last=0;frame=requestAnimationFrame(animate)}else render()}
- function animate(time){frame=0;if(lost||motion.matches||document.hidden||!loaded)return;frame=requestAnimationFrame(animate);if(last&&time-last<33)return;const delta=last?Math.min(time-last,100):0;last=time;phase=(phase+delta*TAU/PERIOD_MS)%TAU;spinTime+=delta;positionFlow();advancePaint(time);render()}
+ function schedule(){if(frame)cancelAnimationFrame(frame);frame=0;if(motion.matches||lost||document.hidden){morph.request(window.preview.path,true);syncMorphState();positionFlow(true);if(paint||paintedShell!==activeShell)commitPaint(activeShell)}if(!lost&&!motion.matches&&!document.hidden&&loaded){last=0;frame=requestAnimationFrame(animate)}else render()}
+ function animate(time){frame=0;if(lost||motion.matches||document.hidden||!loaded)return;frame=requestAnimationFrame(animate);if(last&&time-last<33)return;const delta=last?Math.min(time-last,100):0;last=time;phase=(phase+delta*TAU/PERIOD_MS)%TAU;spinTime+=delta;morph.advance(delta);syncMorphState();positionFlow();advancePaint(time);render()}
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;positionFlow(true);renderer.domElement.hidden=true;for(const die of dice)die.el.classList.remove('ready');document.documentElement.dataset.graphics='fallback';schedule()});
  renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;renderer.domElement.hidden=false;for(const die of dice)if(die.cast)die.el.classList.add('ready');document.documentElement.dataset.graphics='cast';schedule()});
  motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);
