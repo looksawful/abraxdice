@@ -2,16 +2,20 @@
 <html lang="ru" data-theme="dark" data-set-color="red" data-set-ink="gold">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>abraxdice — Цвет</title><link rel="icon" href="data:,">
+<title>abraxdice — Конструктор</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="/tokens.css">
 <style>
 *{box-sizing:border-box}
 html{color-scheme:dark;background:#101010}
-body{margin:0;min-height:100svh;display:grid;place-items:center;font-family:var(--ff-body);color:var(--color-text);background:#101010}
+body{margin:0;min-height:100svh;font-family:var(--ff-body);color:var(--color-text);background:#101010}
 button{font:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}
-.screen{position:relative;isolation:isolate;width:min(100%,390px);height:min(844px,100svh);min-height:580px;overflow:hidden;background:var(--color-background);container-type:inline-size}
-@media(max-width:479px){.screen{width:100%;height:100svh}}
+html{scroll-snap-type:y proximity}
+.scroll-track{position:relative;margin-inline:auto;width:min(100%,390px);--screen-height:max(580px,min(844px,100svh));height:calc(100svh + 2 * var(--screen-height))}
+.scroll-stop{position:absolute;inset-inline:0;height:1px;pointer-events:none;scroll-snap-align:start}
+.scroll-stop:nth-child(1){top:0}.scroll-stop:nth-child(2){top:var(--screen-height)}.scroll-stop:nth-child(3){top:calc(2 * var(--screen-height))}
+.screen{position:sticky;top:max(0px,calc((100svh - var(--screen-height))/2));isolation:isolate;width:100%;height:var(--screen-height);overflow:hidden;background:var(--color-background);container-type:inline-size}
+@media(max-width:479px){.scroll-track{width:100%;--screen-height:max(580px,100svh)}}
 /* The two source stars are separate. Each uses the same authored gradients and
    polygon. Interpolated masks crossfade adjacent Gaussian blur levels in
    screen coordinates, so both stars grow softer towards the bottom. */
@@ -95,7 +99,7 @@ background-blend-mode:exclusion,difference,normal;}
 @supports (((-webkit-mask:linear-gradient(#fff,#fff)) and (-webkit-mask-composite:xor)) or ((mask:linear-gradient(#fff,#fff)) and (mask-composite:exclude))){.color-panel::before{opacity:.9}}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.color-panel{background:rgba(0,0,0,.44)}}
 
-.colors{--slot:68px;--gap:8px;position:relative;display:flex;align-items:center;gap:var(--gap);width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:auto;padding:6px max(0px,calc((100% - var(--slot))/2));-webkit-overflow-scrolling:touch;touch-action:pan-x;user-select:none;outline-offset:-2px}
+.colors{--slot:68px;--gap:8px;position:relative;display:flex;align-items:center;gap:var(--gap);width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:auto;padding:6px max(0px,calc((100% - var(--slot))/2));-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;user-select:none;outline-offset:-2px}
 .colors::-webkit-scrollbar{display:none}
 .color-strip{display:flex;gap:var(--gap);flex:none;align-items:center}
 .colors[data-looping=true]{mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent)}
@@ -116,13 +120,18 @@ background-blend-mode:exclusion,difference,normal;}
 @keyframes palette-center-focus{from,to{scale:.76}30%,70%{scale:.93}50%{scale:1.2}}
 .actions{position:absolute;inset:auto 8% max(4.3%,env(safe-area-inset-bottom)) 8%;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .price{font-size:clamp(22px,6.1cqw,24px);font-weight:500;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--color-accent)}
-.next{min-height:3rem;padding:.5rem .875rem;display:flex;align-items:center;justify-content:center;gap:.5rem;border:1px solid transparent;border-radius:var(--radius-sm);background:var(--color-action);color:var(--color-on-action);font:500 .875rem/1.4 var(--ff-body);transition:background .24s}
-.next:hover{background:var(--color-accent-hover)}
-.next svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-dialog{max-width:min(86%,320px);background:var(--color-surface);color:var(--color-text);border:var(--border-default);border-radius:var(--radius-md);padding:20px}
-dialog::backdrop{background:#0009}
-dialog p{font-size:.875rem;line-height:1.45}
-dialog button{border:0;background:var(--color-action);color:var(--color-on-action);border-radius:var(--radius-sm);min-height:44px;padding:8px 16px}
+.actions{justify-content:center;flex-direction:column;gap:6px}
+.scroll-hint{margin:0;color:var(--color-text);opacity:.48;font-size:11px;text-align:center}
+.question{display:grid}
+.question span{grid-area:1/1}
+.screen{--shape-progress:0}
+.color-question,.color-panel:not(.shape-panel),.trajectory-controls{opacity:calc(1 - var(--shape-progress))}
+.shape-question,.shape-panel{opacity:var(--shape-progress)}
+.shape-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-inline:8%;align-items:center}
+.shape-option{min-height:48px;color:var(--color-text);background:transparent;border:0;border-bottom:1px solid #ffffff20;opacity:.5}
+.shape-option[aria-pressed=true]{border-bottom-color:var(--color-accent);opacity:1}
+.die[hidden]{display:none}
+[inert]{pointer-events:none}
 @media(max-height:650px){.scene{top:38%;width:min(100%,45svh)}.question{top:64%;font-size:15px}.color-panel{top:69%;height:15%;min-height:84px;padding:0}.color-token{height:56px}.color-token span{width:36px}.actions{bottom:2.5%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .color-panel[data-surface-hidden="true"]{background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0}.color-panel[data-surface-hidden="true"]::before,.color-panel[data-surface-hidden="true"]::after{display:none}
@@ -135,7 +144,9 @@ dialog button{border:0;background:var(--color-action);color:var(--color-on-actio
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 </head>
 <body>
-<main class="screen" data-body="red" aria-label="Конструктор — цвет">
+<div class="scroll-track">
+<div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" aria-hidden="true"></div>
+<main class="screen" data-body="red" data-stage="color" aria-label="Конструктор">
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
 <filter id="source-opacity" x="-150%" y="-150%" width="400%" height="400%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="4.3"/></feComponentTransfer></filter>
 </defs></svg>
@@ -153,13 +164,14 @@ dialog button{border:0;background:var(--color-action);color:var(--color-on-actio
 <ellipse cx="134.452" cy="217.346" rx="88.8333" ry="0.42" transform="rotate(-119.716 134.452 217.346)" fill="#D9D9D9"/>
 </svg>
 </section>
-<h1 class="question" id="question">Какого цвета будут кубики?</h1>
+<h1 class="question" id="question"><span class="color-question">Какого цвета будут кубики?</span><span class="shape-question" aria-hidden="true">Какой формы будет D4?</span></h1>
 <section class="color-panel" data-surface-hidden="true" aria-labelledby="question"><div class="colors" role="listbox" aria-label="Цвет корпуса, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div><div class="palette-pagination" aria-hidden="true"></div></section>
-<footer class="actions"><span class="price">700 ₽</span><button class="next" type="button">Далее <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-5 5 5-5 5"/></svg></button></footer>
-<dialog><p></p><form method="dialog"><button>Закрыть</button></form></dialog>
+<section class="color-panel shape-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true"><button class="shape-option" type="button" data-shape="crystal" aria-pressed="true">Crystal</button><button class="shape-option" type="button" data-shape="pyramid" aria-pressed="false">Pyramid</button></section>
+<footer class="actions"><span class="price">700 ₽</span><p class="scroll-hint">Прокрутите вниз</p></footer>
 </main>
+</div>
 <script type="module">
-import { PATHS, DEFAULT_PATH, poseAt } from "/source/diceMotion.js";
+import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, constructorFocusProgress, constructorDiePose } from "/source/diceMotion.js";
 const palette=[
  ['black','Чёрный','#000000','#000000'],
  ['green','Зелёный','#1E6542','#196641'],
@@ -191,35 +203,42 @@ function progressiveStar(container,top){
 progressiveStar(document.querySelector('.upper'),13.31);
 progressiveStar(document.querySelector('.lower'),24.75);
 const slots=[
- {shape:'d4',model:'d4-1',label:'D4'},
+ {shape:'d4',model:'d4-1',shapeModel:'d4-1',label:'D4',variant:'crystal'},
  {shape:'d6',model:'d6-1',label:'D6'},
  {shape:'d8',model:'d8',label:'D8'},
  {shape:'d12',model:'d12',label:'D12'},
  {shape:'d10',model:'d10',label:'D10'},
  {shape:'d20',model:'d20',label:'D20'},
- {shape:'d%',model:'d00',label:'D%'}
+ {shape:'d%',model:'d00',label:'D%'},
+ {shape:'d4',model:'d4-3',shapeModel:'d4-3',label:'D4 Pyramid',variant:'pyramid'}
 ];
 const dice=slots.map(die=>({...die}));
-let path=DEFAULT_PATH;
+let path=DEFAULT_PATH,scrollState=constructorScrollAt(0);
+const fallbackFlow=createDiceMotion(path,x=>x);
+function refreshFallback(){
+ const offset=fallbackFlow.focusOffset(0)*constructorFocusProgress(scrollState);
+ dice.forEach((die,i)=>setFallback(die,constructorDiePose(fallbackFlow.sample(i===7?0:i,offset).pose,i,scrollState)));
+}
 const pathControls=document.querySelector('.trajectory-controls');
 function setFallback(die,pose){
  die.el.style.left=(50+100*pose.screenX)+'%';
  die.el.style.top=(50+100*pose.screenY)+'%';
  die.el.style.setProperty('--size',(200*pose.screenRadius)+'%');
+ die.el.hidden=pose.visible===false;
 }
 function setPath(id){
  if(!PATHS.some(p=>p.id===id))return;
  path=id;document.documentElement.dataset.trajectory=id;
  for(const button of pathControls.children)button.setAttribute('aria-pressed',String(button.dataset.path===id));
  if(window.updatePath)window.updatePath();
- else dice.forEach((die,i)=>setFallback(die,poseAt(path,0,i)));
+ else {fallbackFlow.request(path,true);refreshFallback()}
 }
 for(const {id,label} of PATHS){
  const button=document.createElement('button');button.type='button';button.dataset.path=id;button.textContent=label;button.addEventListener('click',()=>setPath(id));pathControls.append(button);
 }
 let selected=palette[2];
 for(const die of dice){
- const el=document.createElement('div');el.className='die';el.dataset.die=die.label;
+ const el=document.createElement('div');el.className='die';el.dataset.die=die.label;if(die.variant)el.dataset.variant=die.variant;
  const img=new Image();img.alt=die.label;el.append(img);sceneEl.append(el);die.el=el;die.img=img;
 }
 setPath(path);
@@ -253,7 +272,7 @@ function position(token){return token.offsetLeft+token.offsetWidth/2-scroller.cl
 function middle(id){return scroller.querySelector('[data-copy="1"] [data-color="'+id+'"]')}
 function center(token){if(token)scroller.scrollLeft=position(token)}
 function nearest(){const point=scroller.scrollLeft+scroller.clientWidth/2;return tokens().reduce((best,b)=>!best||Math.abs(b.offsetLeft+b.offsetWidth/2-point)<Math.abs(best.offsetLeft+best.offsetWidth/2-point)?b:best,null)}
-function updateSelection(){scrollFrame=0;updateFocus();const b=nearest();if(b&&b.dataset.color!==selected[0])selectColor(palette.find(item=>item[0]===b.dataset.color))}
+function updateSelection(){scrollFrame=0;if(scrollState.stage!=='color')return;updateFocus();const b=nearest();if(b&&b.dataset.color!==selected[0])selectColor(palette.find(item=>item[0]===b.dataset.color))}
 function settle(){
  clearTimeout(settleTimer);if(drag)return;
  updateSelection();const b=nearest();if(!b)return;
@@ -290,9 +309,43 @@ scroller.addEventListener('wheel',event=>{if(event.shiftKey&&!event.ctrlKey&&Mat
 paletteMotion.addEventListener('change',rebuild);
 new ResizeObserver(()=>{if(scroller.clientWidth!==viewportWidth){viewportWidth=scroller.clientWidth;center(middle(selected[0]))}}).observe(scroller);
 rebuild();selectColor(selected);
-window.preview={dice,palette,get selected(){return selected},selectColor,get path(){return path},setPath,setFallback};
-const dialog=document.querySelector('dialog');
-document.querySelector('.next').onclick=()=>{dialog.querySelector('p').textContent='Цвет: '+selected[1]+'. Следующий экран не входит в эту визуальную проверку.';dialog.showModal()};
+const colorPanel=document.querySelector('.color-panel:not(.shape-panel)'),shapePanel=document.querySelector('.shape-panel');
+const shapeOptions=Array.from(shapePanel.querySelectorAll('button'));
+let visualScroll=0,scrollTarget=0,scrollRaf=0,scrollLast=0;
+function applyScroll(value){
+ visualScroll=value;scrollState=constructorScrollAt(value);
+ const {stage,transition,shape}=scrollState;
+ screen.dataset.stage=stage;screen.dataset.shape=shape;
+ screen.style.setProperty('--shape-progress',String(transition));
+ const isShape=stage==='shape';
+ for(const [element,hidden] of [[colorPanel,isShape],[shapePanel,!isShape],[pathControls,transition>0]]){
+  element.inert=hidden;element.setAttribute('aria-hidden',String(hidden));
+ }
+ document.querySelector('.color-question').setAttribute('aria-hidden',String(isShape));
+ document.querySelector('.shape-question').setAttribute('aria-hidden',String(!isShape));
+ document.querySelector('.scroll-hint').textContent=value>=1.999?'Прокрутите вверх':isShape?'Прокрутите для выбора формы':'Прокрутите вниз';
+ for(const button of shapeOptions)button.setAttribute('aria-pressed',String(button.dataset.shape===shape));
+ sceneEl.setAttribute('aria-label',isShape?'Две формы D4 на пространственной окружности':'Семь кубиков на общей пространственной траектории');
+ if(window.updateConstructor)window.updateConstructor();else refreshFallback();
+}
+function scrollRange(){return Math.max(1,document.documentElement.scrollHeight-innerHeight)}
+function tickScroll(time){
+ scrollRaf=0;const dt=scrollLast?Math.min(time-scrollLast,100):16.7;scrollLast=time;
+ const diff=scrollTarget-visualScroll;
+ applyScroll(Math.abs(diff)<.001?scrollTarget:visualScroll+diff*(1-Math.exp(-dt/85)));
+ if(visualScroll!==scrollTarget)scrollRaf=requestAnimationFrame(tickScroll);else scrollLast=0;
+}
+function readScroll(){
+ scrollTarget=Math.max(0,Math.min(2,2*scrollY/scrollRange()));
+ if(paletteMotion.matches){cancelAnimationFrame(scrollRaf);scrollRaf=0;scrollLast=0;applyScroll(Math.round(scrollTarget));return}
+ if(!scrollRaf&&visualScroll!==scrollTarget)scrollRaf=requestAnimationFrame(tickScroll);
+}
+window.addEventListener('scroll',readScroll,{passive:true});
+window.addEventListener('resize',readScroll,{passive:true});
+paletteMotion.addEventListener('change',readScroll);
+for(const button of shapeOptions)button.addEventListener('click',()=>window.scrollTo({top:scrollRange()*(button.dataset.shape==='crystal'?.5:1),behavior:paletteMotion.matches?'instant':'smooth'}));
+window.preview={dice,palette,get selected(){return selected},selectColor,get path(){return path},setPath,setFallback,get scrollState(){return scrollState}};
+applyScroll(0);readScroll();
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -300,7 +353,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { loadCastDie } from '/source/castDice.js';
 import { colorRimLight } from '/source/rimLight.js';
 import { frameSetModel } from '/source/setPreview.js';
-import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion } from '/source/diceMotion.js';
+import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, constructorFocusProgress, constructorDiePose } from '/source/diceMotion.js';
 const {dice}=window.preview,sceneEl=document.querySelector('.scene');
 let renderer;
 try{
@@ -321,12 +374,16 @@ if(renderer){
  let lost=false,activeShell=window.preview.selected[3],paintedShell=activeShell,paint=null,frame=0,last=0,loaded=false;
  const flow=createDiceMotion(window.preview.path,window.gsap.parseEase("sine.inOut"));
  function positionFlow(syncFallback=false){
+  const state=window.preview.scrollState;
+  const offset=flow.focusOffset(0)*constructorFocusProgress(state);
   dice.forEach((die,i)=>{
-   const {pose,quaternion}=flow.sample(i);
+   const sample=flow.sample(i===7?0:i,offset);
+   const pose=constructorDiePose(sample.pose,i,state);
    if(die.object){
+    die.object.visible=pose.visible;
     die.object.position.set(pose.x,pose.y,pose.z);
-    die.object.scale.setScalar(pose.radius);
-    die.object.quaternion.fromArray(quaternion);
+    die.object.scale.setScalar(Math.max(.00001,pose.radius));
+    die.object.quaternion.fromArray(sample.quaternion);
    }
    if(syncFallback||!die.object)window.preview.setFallback(die,pose);
   });
@@ -336,24 +393,25 @@ if(renderer){
  window.updatePath=()=>{flow.request(window.preview.path,!loaded||motion.matches||lost||document.hidden);syncMorphState();positionFlow(true);render()};
  syncMorphState();
  const render=()=>{if(!lost&&!document.hidden)renderer.render(world,camera)};
+ window.updateConstructor=()=>{if(!loaded||motion.matches||lost){positionFlow(true);render()}};
  function setEnvironment(shell){if(!environment)return;const previous=world.environment;world.environment=colorRimLight(environment,shell);previous?.dispose()}
  setEnvironment(activeShell);
  function resize(){const box=sceneEl.getBoundingClientRect();renderer.setSize(Math.max(1,box.width*1.12),Math.max(1,box.height*1.12),false);render()}
  const observer=new ResizeObserver(resize);observer.observe(sceneEl);resize();
  // Same pigment uniforms and timing as configureMotion.ts: .86s, sine.inOut.
- // One clock for all seven displayed models; rapid scrolls retain only the latest target.
+ // One pigment clock for the group and both D4 variants; rapid scrolls retain the latest target.
  function commitPaint(shell){paint=null;paintedShell=shell;for(const die of dice)die.cast?.setShell(shell);setEnvironment(shell);document.documentElement.dataset.paintShell=shell}
  function beginPaint(){if(paint||activeShell===paintedShell)return;if(!loaded||motion.matches||lost||document.hidden){commitPaint(activeShell);return}for(const die of dice)die.cast?.preparePaint(activeShell);paint={shell:activeShell,start:performance.now()}}
  function advancePaint(time){if(!paint){beginPaint();return}const t=Math.min(1,Math.max(0,(time-paint.start)/860)),value=(1-Math.cos(Math.PI*t))/2;for(const die of dice)if(die.cast)die.cast.paintProgress.value=value;if(t===1){commitPaint(paint.shell);beginPaint()}}
  window.updateCastColor=shell=>{if(shell===activeShell)return;activeShell=shell;if(!loaded||motion.matches||lost||document.hidden){commitPaint(shell);render();return}beginPaint()};
  document.documentElement.dataset.paintShell=paintedShell;
  function schedule(){if(frame)cancelAnimationFrame(frame);frame=0;if(motion.matches||lost||document.hidden){flow.request(window.preview.path,true);syncMorphState();positionFlow(true);if(paint||paintedShell!==activeShell)commitPaint(activeShell)}if(!lost&&!motion.matches&&!document.hidden&&loaded){last=0;frame=requestAnimationFrame(animate)}else render()}
- function animate(time){frame=0;if(lost||motion.matches||document.hidden||!loaded)return;frame=requestAnimationFrame(animate);if(last&&time-last<33)return;const delta=last?Math.min(time-last,100):0;last=time;flow.advance(delta);syncMorphState();positionFlow();advancePaint(time);render()}
+ function animate(time){frame=0;if(lost||motion.matches||document.hidden||!loaded)return;frame=requestAnimationFrame(animate);if(last&&time-last<33)return;const delta=last?Math.min(time-last,100):0;last=time;flow.advance(delta,window.preview.scrollState.transition===0);syncMorphState();positionFlow();advancePaint(time);render()}
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;positionFlow(true);renderer.domElement.hidden=true;for(const die of dice)die.el.classList.remove('ready');document.documentElement.dataset.graphics='fallback';schedule()});
  renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;renderer.domElement.hidden=false;for(const die of dice)if(die.cast)die.el.classList.add('ready');document.documentElement.dataset.graphics='cast';schedule()});
  motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);
  async function mount(die,index){try{
- const cast=await loadCastDie({shape:die.shape,shell:activeShell,font:'nova-flat'},'',undefined,true);
+ const cast=await loadCastDie({shape:die.shape,shell:activeShell,font:'nova-flat'},'',undefined,true,die.shapeModel);
  cast.setShell(activeShell);
  const pivot=new THREE.Group();pivot.add(frameSetModel(cast.scene));
  world.add(pivot);die.cast=cast;die.object=pivot;positionFlow();

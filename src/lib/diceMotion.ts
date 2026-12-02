@@ -171,13 +171,77 @@ export function createDiceMotion(initial: DicePathId, ease: Ease) {
     get current(){return morph.current},
     get transitioning(){return morph.transitioning},
     request(id: DicePathId, immediate=false){morph.request(id,immediate)},
-    advance(delta: number){
-      phase=(phase+delta*TAU/PERIOD_MS)%TAU;
+    advance(delta: number, orbit=true){
+      if(orbit){
+        phase=(phase+delta*TAU/PERIOD_MS)%TAU;
+        morph.advance(delta);
+      }
       spinTime+=delta;
-      morph.advance(delta);
     },
-    sample(index: number){
-      return {pose:morph.pose(phase,index),quaternion:spinAt(index,spinTime)};
+    /** Shortest signed phase offset that brings a slot to the front center. */
+    focusOffset(index: number){
+      const t=phase+(index-FOCUS_INDEX)*TAU/DICE_COUNT;
+      return ((-t+Math.PI)%TAU+TAU)%TAU-Math.PI;
+    },
+    sample(index: number, phaseOffset=0){
+      return {pose:morph.pose(phase+phaseOffset,index),quaternion:spinAt(index,spinTime)};
     }
   };
+}
+
+
+// Constructor choreography: the vertical scroll is the only timeline for stages.
+// The existing group motion remains autonomous until the first scroll.
+const clamp01=(n: number)=>Math.max(0,Math.min(1,n));
+const smooth=(n: number)=>{const t=clamp01(n);return t*t*(3-2*t)};
+export function constructorScrollAt(progress: number){
+  const transition=smooth(progress);
+  const turn=Math.PI*smooth(progress-1);
+  return {
+    stage: transition<.5 ? 'color' : 'shape',
+    transition, turn,
+    shape: turn<Math.PI/2 ? 'crystal' : 'pyramid',
+  } as const;
+}
+export type ConstructorScroll = ReturnType<typeof constructorScrollAt>;
+
+/** Rephase the moving group before morphing the focused die into the gallery. */
+export function constructorFocusProgress(state: ConstructorScroll){
+  return smooth(state.transition/.6);
+}
+
+function projectedPose(x: number,y: number,z: number,radius: number,t: number): DicePose {
+  const factor=(CAMERA_DISTANCE-z)/CAMERA_DISTANCE;
+  return {x,y,z,radius,t,screenX:x/factor,screenY:-y/factor,screenRadius:radius/factor};
+}
+
+/** Two antipodal points on a true circle, tilted 35 degrees toward the viewer. */
+export function shapeGalleryPose(turn: number, variant: 0|1): DicePose {
+  const t=turn+variant*Math.PI;
+  const c=Math.cos(t), r=.30, tilt=35*Math.PI/180;
+  return projectedPose(r*Math.sin(t),r*Math.sin(tilt)*(1-c),
+    .7+r*Math.cos(tilt)*c,.052+.161*((1+c)/2)**8,t);
+}
+
+/** Same D4 object survives both scenes. Other group objects retire into depth. */
+export function constructorDiePose(group: DicePose,index: number,state: ConstructorScroll){
+  const p=state.transition;
+  if(index===DICE_COUNT){
+    const target=shapeGalleryPose(state.turn,1);
+    const appear=smooth((p-.64)/.36);
+    return {...projectedPose(target.x,target.y,target.z,target.radius*appear,target.t),visible:appear>0};
+  }
+  if(p===0)return {...group,visible:true};
+  if(index!==0){
+    const retire=smooth(p/.76);
+    return {...projectedPose(group.x,group.y,group.z-.45*retire,group.radius*(1-retire),group.t),
+      visible:retire<1};
+  }
+  const target=shapeGalleryPose(state.turn,0);
+  if(p===1)return {...target,visible:true};
+  const mix=smooth((p-.60)/.40);
+  if(mix===0)return {...group,visible:true};
+  const lerp=(a: number,b: number)=>a+(b-a)*mix;
+  return {...projectedPose(lerp(group.x,target.x),lerp(group.y,target.y),lerp(group.z,target.z),
+    lerp(group.radius,target.radius),group.t),visible:true};
 }

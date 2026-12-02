@@ -5,6 +5,7 @@ import {
   ShaderChunk, SRGBColorSpace, TextureLoader, Vector3, type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import type { DiceConfig } from './catalog';
 import { rimFilters } from './rimLight';
 
@@ -39,20 +40,52 @@ function setDye(dye: Vector3, tint: Color) {
   );
 }
 
-export async function loadCastDie(config: DiceConfig, basePath: string, onAssetReady?: () => void, animated = false) {
+/** Use the authored D4 meshes (body + engraved numerals), not proxy geometry. */
+export type CastShapeModel = 'd4-1' | 'd4-3';
+
+function authoredCastPlanes(body: Mesh): number[][] {
+  const positions=body.geometry.getAttribute('position');
+  const points=Array.from({length:positions.count},(_,i)=>new Vector3().fromBufferAttribute(positions,i));
+  const hull=new ConvexHull().setFromPoints(points);
+  const planes: number[][]=[];
+  for(const face of hull.faces){
+    const n=face.normal;
+    if(planes.some(p=>p[0]*n.x+p[1]*n.y+p[2]*n.z>.99999 && Math.abs(p[3]-face.constant)<1e-4))continue;
+    planes.push([n.x,n.y,n.z,face.constant]);
+  }
+  if(!planes.length||planes.length>maxPlanes||planes.some(p=>p[3]<=0))throw Error('Unsupported authored convex envelope');
+  return planes;
+}
+
+export async function loadCastDie(config: DiceConfig, basePath: string, onAssetReady?: () => void, animated = false, shapeModel?: CastShapeModel) {
   const report = <T,>(asset: Promise<T>) => asset.then(result => {
     onAssetReady?.();
     return result;
   });
+  if(shapeModel&&config.shape!=='d4')throw Error('Authored variant requires D4');
   const filename = config.shape === 'd%' ? 'd00' : config.shape;
+  const modelUrl=shapeModel ? `${basePath}/models/set-prototype/${shapeModel}.glb`
+    : `${basePath}/models/cast/${filename}.glb?v=2`;
   const [{ scene }, map] = await Promise.all([
-    // The face-marking metadata is absent from meshes cached by the previous release.
-    report(new GLTFLoader().loadAsync(`${basePath}/models/cast/${filename}.glb?v=2`)),
+    report(new GLTFLoader().loadAsync(modelUrl)),
     report(loadNumerals(config.font, basePath)),
   ]);
-  const { castPlanes: planes, markings } = scene.children[0].userData as {
-    castPlanes: number[][]; markings: Marking[];
-  };
+  const engravingMeshes=new Set<Mesh>();
+  let planes: number[][], markings: Marking[];
+  if(shapeModel){
+    const bodies: Mesh[]=[];
+    scene.traverse(node=>{
+      if(!(node instanceof Mesh))return;
+      const name=node.material.name;
+      if(name.startsWith('Engraving'))engravingMeshes.add(node);
+      else if(name.startsWith('Body'))bodies.push(node);
+    });
+    if(bodies.length!==1||!engravingMeshes.size)throw Error('Authored D4 requires body and engraving meshes');
+    planes=authoredCastPlanes(bodies[0]);
+    markings=[];
+  }else{
+    ({castPlanes:planes,markings}=scene.children[0].userData as {castPlanes:number[][];markings:Marking[]});
+  }
   const castPlanes = new Float32Array(maxPlanes * 4);
   planes.slice(0, maxPlanes).forEach((plane, index) => castPlanes.set(plane, index * 4));
   // Scale absorption and inclusions relative to the approved D20 inradius.
@@ -181,10 +214,10 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
     );
   };
   const gold = new MeshStandardMaterial({
-    color: '#d49b38', metalness: 0.69, roughness: 0.33, map,
-    transparent: true, alphaTest: 0.28,
+    color: '#d49b38', metalness: 0.69, roughness: 0.33, map: shapeModel ? null : map,
+    transparent: !shapeModel, alphaTest: shapeModel ? 0 : 0.28,
   });
-  if (animated) gold.onBeforeCompile = shader => {
+  if (animated && !shapeModel) gold.onBeforeCompile = shader => {
     shader.uniforms.uInk = effects.ink;
     shader.uniforms.uGlint = effects.glint;
     shader.fragmentShader = numeralUniforms + shader.fragmentShader
@@ -194,7 +227,7 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
   scene.traverse(node => {
     if (!(node instanceof Mesh)) return;
     node.material.dispose();
-    node.material = surface;
+    node.material = engravingMeshes.has(node) ? gold : surface;
   });
   markings.forEach((marking, index) => {
     const normal = normals[index];
@@ -243,6 +276,7 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
       surface.dispose();
       gold.dispose();
       gold.map?.dispose();
+      if(shapeModel)map.dispose();
     },
   };
 }
