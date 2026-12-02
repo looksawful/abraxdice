@@ -1,0 +1,183 @@
+// Four closed centerlines from the approved moving sketches.
+export const TAU = Math.PI * 2;
+export const CAMERA_DISTANCE = 3;
+export const CAMERA_HALF_SPAN = .56;
+export const PERIOD_MS = 28000;
+/**
+ * Signature mobile set motion. Coordinates use a unit-square scene at z=0;
+ * phase is radians, time is milliseconds, and +z faces the camera.
+ * Keep these calibrated values and preset IDs stable across consuming scenes.
+ */
+export type DicePathId = 'eight' | 'tilted' | 'ribbon' | 'trefoil';
+export type Quaternion = [number, number, number, number];
+export type Ease = (progress: number) => number;
+export type DicePose = {
+  x: number; y: number; z: number; radius: number; t: number;
+  screenX: number; screenY: number; screenRadius: number;
+};
+
+type PathDefinition = {
+  readonly id: DicePathId;
+  readonly label: string;
+  readonly width: number;
+  readonly height: number;
+  readonly depthTilt: number;
+  readonly point: (t: number) => readonly [number, number];
+};
+
+export const DICE_COUNT = 7;
+export const FOCUS_INDEX = 5; // D20 starts in front in the canonical set order.
+export const DEFAULT_PATH: DicePathId = 'ribbon';
+const DEPTH_AMPLITUDE = 1.4;
+const FOCUS_EXPONENT = 16;
+const BASE_RADIUS = .052;
+const FOCUS_RADIUS_GAIN = .117;
+
+/** The four authored centerlines; not sampled keyframes. */
+export const PATHS: readonly PathDefinition[] = [
+  { id: 'eight', label: 'Восьмёрка', width: .43, height: .34, depthTilt: 0,
+    point: t => [.83*Math.sin(2*t), 1.18*Math.sin(t)] },
+  { id: 'tilted', label: 'Наклонная', width: .46, height: .345, depthTilt: 0,
+    point: t => [.8*Math.sin(t), .95*Math.sin(2*t)] },
+  { id: 'ribbon', label: 'Лента', width: .48, height: .39, depthTilt: 0,
+    point: t => [.84*Math.sin(t)*(1-.33*Math.cos(t)), 1.12*Math.sin(2*t)*(.75-.25*Math.cos(t))] },
+  { id: 'trefoil', label: 'Три петли', width: .43, height: .34, depthTilt: .23,
+    point: t => {
+      const r=.94*Math.sin(1.5*t);
+      return [r*Math.cos(t/2), 1.2*r*Math.sin(t/2)];
+    } }
+];
+
+/** Sample a preset at a shared phase and stable die index (0–6). */
+export function poseAt(id: DicePathId, phase: number, index: number): DicePose {
+  const path = PATHS.find(p => p.id === id) || PATHS[2];
+  const t = phase + (index-FOCUS_INDEX)*TAU/DICE_COUNT;
+  const [u,v] = path.point(t);
+  // A small depth tilt separates the rear crossings of the three-petal curve.
+  const z = DEPTH_AMPLITUDE*Math.cos(t) + (path.depthTilt ? path.depthTilt*Math.sin(t) : 0);
+  const factor = (CAMERA_DISTANCE-z)/CAMERA_DISTANCE;
+  // Preserve the sketch's projection while moving through actual 3D space.
+  const {width,height} = path;
+  const x = width*u*factor, y = -height*v*factor;
+  const focus = ((1+Math.cos(t))/2)**FOCUS_EXPONENT;
+  const radius = BASE_RADIUS+FOCUS_RADIUS_GAIN*focus;
+  return {x,y,z,radius,t,screenX:x/factor,screenY:-y/factor,screenRadius:radius/factor};
+}
+
+
+
+// Transition the moving centerline, rather than tweening individual dice to fixed points.
+export const MORPH_MS = 1800;
+const REAR_MORPH_MS = 2400;
+const REAR_SEPARATION_AMPLITUDE = .08;
+const needsRearSeparation = (from: DicePathId,to: DicePathId) => [from,to].includes('eight') &&
+  [from,to].some(id => id==='tilted' || id==='ribbon');
+export function morphDuration(from: DicePathId,to: DicePathId): number {
+  return needsRearSeparation(from,to) ? REAR_MORPH_MS : MORPH_MS;
+}
+
+/** Safe pairwise blend at an already-eased progress in [0,1]. */
+export function morphPoseAt(from: DicePathId, to: DicePathId, progress: number, phase: number, index: number): DicePose {
+  if (from === to || progress <= 0) return poseAt(from,phase,index);
+  if (progress >= 1) return poseAt(to,phase,index);
+  const a=poseAt(from,phase,index), b=poseAt(to,phase,index);
+  // The two conflicting rear branches need only a small transverse separation.
+  // Keep the original depth and front focus; no third trajectory or waypoint.
+  const rear=(1-Math.cos(a.t))/2;
+  const offset=needsRearSeparation(from,to)
+    ? REAR_SEPARATION_AMPLITUDE*Math.sin(Math.PI*progress)**2*Math.sin(a.t)*rear**2 : 0;
+  const blend=(key: 'x' | 'y' | 'z') => a[key]+(b[key]-a[key])*progress;
+  const x=blend('x')-offset, y=blend('y')+offset, z=blend('z'), radius=a.radius;
+  const factor=(CAMERA_DISTANCE-z)/CAMERA_DISTANCE;
+  return {x,y,z,radius,t:a.t,screenX:x/factor,screenY:-y/factor,screenRadius:radius/factor};
+}
+
+// Finish a safe moving morph before beginning the latest requested one.
+// This avoids velocity discontinuities and unsafe arbitrary multi-path mixtures.
+type MorphLeg = {from: DicePathId; to: DicePathId; elapsed: number; duration: number};
+
+/** Low-level morph controller, independent of orbit time and rotation. */
+export function createPathMorph(initial: DicePathId, ease: Ease) {
+  let current=initial, desired=initial;
+  let leg: MorphLeg | null=null;
+  function start() {
+    if(current!==desired) leg={from:current,to:desired,elapsed:0,duration:morphDuration(current,desired)};
+  }
+  return {
+    get transitioning(){return leg!==null},
+    get current(){return current},
+    request(id: DicePathId, immediate=false){
+      if(!PATHS.some(path=>path.id===id))return;
+      desired=id;
+      if(immediate){current=id;leg=null;return}
+      if(!leg)start();
+    },
+    advance(delta: number){
+      let remaining=Math.max(0,delta);
+      while(leg&&remaining>0){
+        const step=Math.min(remaining,leg.duration-leg.elapsed);
+        leg.elapsed+=step;remaining-=step;
+        if(leg.elapsed>=leg.duration-1e-8){
+          current=leg.to;leg=null;start();
+        }
+      }
+    },
+    pose(phase: number,index: number){
+      if(!leg)return poseAt(current,phase,index);
+      const t=leg.elapsed/leg.duration;
+      // Quintic smootherstep: zero morph velocity and acceleration at both ends.
+      const progress=needsRearSeparation(leg.from,leg.to) ? t**3*(10+t*(-15+6*t)) : ease(t);
+      return morphPoseAt(leg.from,leg.to,progress,phase,index);
+    }
+  };
+}
+
+// Local rotation is independent of the shared orbital phase and path selection.
+// Canonical slot order: D4, D6, D8, D12, D10, D20, D%.
+// Columns: axis x/y/z, full-turn milliseconds, initial angle in radians.
+const SPINS = [
+  [-.35,1,.28,11500,.8],    // D4
+  [.46,.8,-.25,14800,.3],   // D6
+  [-.65,.9,.2,9800,1.3],    // D8
+  [.4,.9,.65,13200,.9],     // D12
+  [.7,1,-.38,10600,1.8],    // D10
+  [-.38,1,.12,12000,.5],    // D20
+  [.3,.7,.5,15700,2.1]     // D%
+].map(([x,y,z,period,initial]) => {
+  const length=Math.hypot(x,y,z);
+  return {x:x/length,y:y/length,z:z/length,period,initial};
+});
+
+/** Independent local spin. Never tied to the wrapped path phase. */
+export function spinAt(index: number, elapsedMs: number): Quaternion {
+  const {x,y,z,period,initial}=SPINS[index];
+  const half=(initial+TAU*(elapsedMs%period)/period)/2;
+  const sin=Math.sin(half);
+  return [x*sin,y*sin,z*sin,Math.cos(half)];
+}
+
+
+/**
+ * Primary runtime interface. One motion instance per scene.
+ * The caller owns rendering, the frame cadence and reduced-motion policy.
+ * Advance once per visible frame with a nonnegative finite delta in milliseconds;
+ * sample each die without advancing time again. Immediate requests change only
+ * the path, not phase or spin (e.g. prefers-reduced-motion).
+ */
+export function createDiceMotion(initial: DicePathId, ease: Ease) {
+  const morph=createPathMorph(initial,ease);
+  let phase=0, spinTime=0;
+  return {
+    get current(){return morph.current},
+    get transitioning(){return morph.transitioning},
+    request(id: DicePathId, immediate=false){morph.request(id,immediate)},
+    advance(delta: number){
+      phase=(phase+delta*TAU/PERIOD_MS)%TAU;
+      spinTime+=delta;
+      morph.advance(delta);
+    },
+    sample(index: number){
+      return {pose:morph.pose(phase,index),quaternion:spinAt(index,spinTime)};
+    }
+  };
+}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PATHS, TAU, PERIOD_MS, poseAt, spinAt, morphPoseAt, createPathMorph, MORPH_MS, morphDuration } from '../prototypes/color/paths.js';
+import { PATHS, TAU, PERIOD_MS, poseAt, spinAt, morphPoseAt, createPathMorph, MORPH_MS, morphDuration, createDiceMotion } from '../src/lib/diceMotion.ts';
 
 test('four closed paths give every die the same front-center position in turn', () => {
   assert.equal(PATHS.length, 4);
@@ -146,4 +146,43 @@ test('difficult morphs have gentle screen acceleration throughout the moving tra
     assert.ok(peak<1.3,from+' '+to+' acceleration '+peak);
   }
   assert.equal(morphDuration('ribbon','trefoil'),MORPH_MS);
+});
+
+// Approved baseline b3570da: representative positions, all directed blends, and all spins.
+test('approved motion fingerprint remains unchanged', () => {
+  const expected = [[0.2232157,0.4358323,-0.4030119,0.052,0.1967807,-0.3842175,0.0458418],[-0.3997664,-0.2049845,-0.4030119,0.052,-0.3524229,0.1807086,0.0458418],[-0.4796135,-0.224551,-0.4030119,0.052,-0.4228138,0.1979579,0.0458418],[-0.0991754,-0.1265464,-0.6232762,0.052,-0.0821152,0.1047779,0.043055],[0.0194695,0.1719729,-0.4030119,0.052,0.0171638,-0.1516065,0.0458418],[-0.0100739,0.1647333,-0.4030119,0.052,-0.0088809,-0.1452242,0.0458418],[0.103931,0.2277522,-0.4845097,0.052,0.0894798,-0.196084,0.0447696],[-0.1425058,0.0053605,-0.4030119,0.052,-0.1256291,-0.0047257,0.0458418],[-0.4293098,-0.2122241,-0.4030119,0.052,-0.3784675,0.1870908,0.0458418],[-0.2885477,-0.1759624,-0.4845097,0.052,-0.2484261,0.1514954,0.0447696],[-0.1928095,-0.0069664,-0.4030119,0.052,-0.1699754,0.0061414,0.0458418],[-0.4500701,-0.2173114,-0.4030119,0.052,-0.3967692,0.1915756,0.0458418],[-0.3388514,-0.1882893,-0.4845097,0.052,-0.2917352,0.1621083,0.0447696],[0.0201093,0.0815337,-0.5417784,0.052,0.0170333,-0.0690617,0.0440457],[-0.210394,-0.1555685,-0.5417784,0.052,-0.1782105,0.1317715,0.0440457],[-0.2399375,-0.1628081,-0.5417784,0.052,-0.2032347,0.1379037,0.0440457],[-0.2238705,0.6396301,0.1790964,0.7132179],[0.2061148,0.3584606,-0.1120189,0.9035898],[-0.5114373,0.708144,0.1573653,0.4606518],[0.2379574,0.5354041,0.3866808,0.7121774],[0.5288451,0.755493,-0.2870873,0.2591025],[-0.2025198,0.5329468,0.0639536,0.8190625],[0.3194707,0.7454316,0.5324511,0.242417]];
+  const pose = q => [q.x,q.y,q.z,q.radius,q.screenX,q.screenY,q.screenRadius];
+  const actual = [];
+  for(const {id} of PATHS)actual.push(pose(poseAt(id,.83,2)));
+  for(const {id:from} of PATHS)for(const {id:to} of PATHS)if(from!==to)actual.push(pose(morphPoseAt(from,to,.37,.83,2)));
+  for(let i=0;i<7;i++)actual.push(spinAt(i,1379));
+  assert.equal(actual.length,expected.length);
+  actual.forEach((row,i)=>row.forEach((value,j)=>assert.ok(Math.abs(value-expected[i][j])<1e-7)));
+});
+
+
+test('shared motion controller composes orbit, blend and independent spin on one clock', () => {
+  const ease=x=>(1-Math.cos(Math.PI*x))/2;
+  const motion=createDiceMotion('ribbon',ease);
+  const oldFlow=createPathMorph('ribbon',ease);
+  let phase=0,elapsed=0;
+  const tick=(delta)=>{
+    phase=(phase+delta*TAU/PERIOD_MS)%TAU;
+    elapsed+=delta;
+    oldFlow.advance(delta);
+    motion.advance(delta);
+    for(let i=0;i<7;i++){
+      assert.deepEqual(motion.sample(i),{pose:oldFlow.pose(phase,i),quaternion:spinAt(i,elapsed)});
+    }
+    assert.equal(motion.current,oldFlow.current);
+    assert.equal(motion.transitioning,oldFlow.transitioning);
+  };
+  tick(0);
+  for(const name of ['eight','tilted','ribbon','trefoil','eight']){
+    motion.request(name);oldFlow.request(name);
+    for(let j=0;j<90;j++)tick(33);
+  }
+  motion.request('ribbon',true);oldFlow.request('ribbon',true);
+  tick(0);
+  for(let i=0;i<1000;i++)tick(33);
 });
