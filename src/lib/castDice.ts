@@ -6,6 +6,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import type { DiceConfig } from './catalog';
 import { rimFilters } from './rimLight';
 
@@ -26,7 +27,7 @@ const labels = [
 type Point = [number, number, number];
 type Marking = { normal: Point; center: Point; up: Point; size: number; label: string };
 
-export async function loadNumerals(font: DiceConfig['font'], basePath: string) {
+export async function loadNumerals(font: DiceConfig['font'] | 'gothica', basePath: string) {
   const map = await new TextureLoader().loadAsync(`${basePath}/numerals/${font}.webp`);
   map.colorSpace = SRGBColorSpace;
   return map;
@@ -57,6 +58,29 @@ function authoredCastPlanes(body: Mesh): number[][] {
   return planes;
 }
 
+// Actual engraved numbers, read from the four planar engraved sides of each authored GLB.
+function authoredMarkings(model: CastShapeModel, planes: number[][], engravings: Set<Mesh>): Marking[] {
+  const points: Vector3[]=[];
+  for(const mesh of engravings){
+    const positions=mesh.geometry.getAttribute('position');
+    for(let i=0;i<positions.count;i++)points.push(new Vector3().fromBufferAttribute(positions,i));
+  }
+  return planes.filter(p=>Math.max(Math.abs(p[0]),Math.abs(p[2]))>.94 &&
+    (model==='d4-1'?Math.abs(p[1])<.01:p[1]<-.2&&p[1]>-.4)).map(p=>{
+    const n=new Vector3(p[0],p[1],p[2]).normalize();
+    const up=new Vector3(0,1,0).addScaledVector(n,-n.y).normalize();
+    const right=new Vector3().crossVectors(up,n);
+    const side=Math.abs(n.x)>Math.abs(n.z)?(n.x>0?0:1):(n.z>0?2:3);
+    const label=(model==='d4-1'?['4','1','2','3']:['1','4','3','2'])[side];
+    const vertices=points.filter(v=>Math.abs(n.dot(v)-p[3])<.04);
+    if(!vertices.length)throw Error('Missing D4 engraving');
+    const xs=vertices.map(v=>v.dot(right)),ys=vertices.map(v=>v.dot(up));
+    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    const center=n.clone().multiplyScalar(p[3]+.0025).addScaledVector(right,(x0+x1)/2).addScaledVector(up,(y0+y1)/2);
+    return {normal:n.toArray(),up:up.toArray(),center:center.toArray(),size:Math.max(x1-x0,y1-y0)*1.23,label};
+  }).sort((a,b)=>Number(a.label)-Number(b.label));
+}
+
 export async function loadCastDie(config: DiceConfig, basePath: string, onAssetReady?: () => void, animated = false, shapeModel?: CastShapeModel) {
   const report = <T,>(asset: Promise<T>) => asset.then(result => {
     onAssetReady?.();
@@ -72,6 +96,8 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
   ]);
   const engravingMeshes=new Set<Mesh>();
   let planes: number[][], markings: Marking[];
+  let authoredBody: Mesh | undefined;
+  let originalBody: Mesh['geometry'] | undefined, plainBody: ConvexGeometry | undefined;
   if(shapeModel){
     const bodies: Mesh[]=[];
     scene.traverse(node=>{
@@ -81,8 +107,13 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
       else if(name.startsWith('Body'))bodies.push(node);
     });
     if(bodies.length!==1||!engravingMeshes.size)throw Error('Authored D4 requires body and engraving meshes');
-    planes=authoredCastPlanes(bodies[0]);
-    markings=[];
+    authoredBody=bodies[0];
+    originalBody=authoredBody.geometry;
+    planes=authoredCastPlanes(authoredBody);
+    markings=authoredMarkings(shapeModel,planes,engravingMeshes);
+    if(markings.length!==4)throw Error('Expected four D4 markings');
+    const positions=originalBody.getAttribute('position');
+    plainBody=new ConvexGeometry(Array.from({length:positions.count},(_,i)=>new Vector3().fromBufferAttribute(positions,i)));
   }else{
     ({castPlanes:planes,markings}=scene.children[0].userData as {castPlanes:number[][];markings:Marking[]});
   }
@@ -214,10 +245,11 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
     );
   };
   const gold = new MeshStandardMaterial({
-    color: '#d49b38', metalness: 0.69, roughness: 0.33, map: shapeModel ? null : map,
-    transparent: !shapeModel, alphaTest: shapeModel ? 0 : 0.28,
+    color: '#d49b38', metalness: 0.69, roughness: 0.33, map,
+    transparent: true, alphaTest: 0.28,
   });
-  if (animated && !shapeModel) gold.onBeforeCompile = shader => {
+  const engravedGold=shapeModel?new MeshStandardMaterial({color:'#d49b38',metalness:.69,roughness:.33}):null;
+  if (animated) gold.onBeforeCompile = shader => {
     shader.uniforms.uInk = effects.ink;
     shader.uniforms.uGlint = effects.glint;
     shader.fragmentShader = numeralUniforms + shader.fragmentShader
@@ -227,8 +259,9 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
   scene.traverse(node => {
     if (!(node instanceof Mesh)) return;
     node.material.dispose();
-    node.material = engravingMeshes.has(node) ? gold : surface;
+    node.material = engravingMeshes.has(node) && engravedGold ? engravedGold : surface;
   });
+  const atlasMeshes: Mesh[]=[];
   markings.forEach((marking, index) => {
     const normal = normals[index];
     const up = new Vector3(...marking.up);
@@ -242,12 +275,15 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
     const numeral = new Mesh(geometry, gold);
     numeral.position.set(...marking.center);
     numeral.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(right, up, normal));
+    numeral.visible=!shapeModel;
+    atlasMeshes.push(numeral);
     scene.add(numeral);
   });
 
   return {
     scene,
     normals,
+    faceFrames: markings.map(({normal,up,label})=>({normal,up,label})),
     effects,
     paintProgress: paint.uPaintFlow,
     texture: map,
@@ -265,9 +301,19 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
       paint.uNextDistance.value = distance(shell);
       paint.uFlowDirection.value = shell === '#196641' || shell === '#215BA8' ? -1 : 1;
     },
-    setFont(texture: Texture) {
+    setFont(texture: Texture, font?: string) {
       gold.map?.dispose();
       gold.map = texture;
+      if(authoredBody&&originalBody&&plainBody){
+        const original=font==='nova-flat';
+        authoredBody.geometry=original?originalBody:plainBody;
+        for(const mesh of engravingMeshes)mesh.visible=original;
+        for(const mesh of atlasMeshes)mesh.visible=!original;
+      }
+    },
+    setInk(ink: 'gold' | 'silver'){
+      const color=ink==='gold'?'#d49b38':'#c4c8ce';
+      gold.color.set(color);engravedGold?.color.set(color);
     },
     dispose() {
       scene.traverse(node => {
@@ -276,7 +322,8 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
       surface.dispose();
       gold.dispose();
       gold.map?.dispose();
-      if(shapeModel)map.dispose();
+      engravedGold?.dispose();
+      if(authoredBody&&originalBody&&plainBody)(authoredBody.geometry===originalBody?plainBody:originalBody).dispose();
     },
   };
 }

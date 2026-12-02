@@ -194,12 +194,14 @@ export function createDiceMotion(initial: DicePathId, ease: Ease) {
 // The existing group motion remains autonomous until the first scroll.
 const clamp01=(n: number)=>Math.max(0,Math.min(1,n));
 const smooth=(n: number)=>{const t=clamp01(n);return t*t*(3-2*t)};
-export function constructorScrollAt(progress: number){
+export function constructorScrollAt(progress: number, horizontal=0){
   const transition=smooth(progress);
-  const turn=Math.PI*smooth(progress-1);
+  const turn=Math.PI*clamp01(horizontal);
+  const numeralTransition=smooth(progress-1);
+  const fillerTransition=smooth(progress-2);
   return {
-    stage: transition<.5 ? 'color' : 'shape',
-    transition, turn,
+    stage: fillerTransition>=.5 ? 'filler' : numeralTransition>=.5 ? 'numerals' : transition<.5 ? 'color' : 'shape',
+    transition, numeralTransition, fillerTransition, turn,
     shape: turn<Math.PI/2 ? 'crystal' : 'pyramid',
   } as const;
 }
@@ -226,22 +228,129 @@ export function shapeGalleryPose(turn: number, variant: 0|1): DicePose {
 /** Same D4 object survives both scenes. Other group objects retire into depth. */
 export function constructorDiePose(group: DicePose,index: number,state: ConstructorScroll){
   const p=state.transition;
-  if(index===DICE_COUNT){
-    const target=shapeGalleryPose(state.turn,1);
-    const appear=smooth((p-.64)/.36);
-    return {...projectedPose(target.x,target.y,target.z,target.radius*appear,target.t),visible:appear>0};
+  // The chosen physical form survives when returning to the group.
+  // Both variants use their own fixed identities on the gallery circle.
+  const primary=state.shape==='pyramid'?DICE_COUNT:0;
+  if(index===0||index===DICE_COUNT){
+    const target=shapeGalleryPose(state.turn,index===0?0:1);
+    if(p===1)return {...target,visible:true};
+    if(index!==primary){
+      const appear=smooth((p-.64)/.36);
+      return {...projectedPose(target.x,target.y,target.z,target.radius*appear,target.t),visible:appear>0};
+    }
   }
   if(p===0)return {...group,visible:true};
-  if(index!==0){
+  if(index!==primary){
     const retire=smooth(p/.76);
     return {...projectedPose(group.x,group.y,group.z-.45*retire,group.radius*(1-retire),group.t),
       visible:retire<1};
   }
-  const target=shapeGalleryPose(state.turn,0);
-  if(p===1)return {...target,visible:true};
+  const target=shapeGalleryPose(state.turn,index===0?0:1);
   const mix=smooth((p-.60)/.40);
   if(mix===0)return {...group,visible:true};
   const lerp=(a: number,b: number)=>a+(b-a)*mix;
   return {...projectedPose(lerp(group.x,target.x),lerp(group.y,target.y),lerp(group.z,target.z),
     lerp(group.radius,target.radius),group.t),visible:true};
+}
+
+
+/** Numeral review compositions: the hero is invariant, the six satellite orbits differ. */
+export const NUMERAL_ORBITS = [
+  {id:'orbit',label:'Орбита'},
+  {id:'double',label:'Две орбиты'},
+  {id:'asteroids',label:'Астероиды'},
+] as const;
+export type NumeralOrbitId=typeof NUMERAL_ORBITS[number]['id'];
+
+export function numeralOrbitPose(mode: NumeralOrbitId, slot: number, elapsedMs: number): DicePose {
+  if(slot===-1)return projectedPose(0,0,1.3,.215,0);
+  const a=elapsedMs*TAU/32000*(mode==='asteroids'?.76+slot*.081:1)+slot*TAU/6;
+  const tilt=mode==='orbit'?.12:mode==='double'?(slot%2?.6:-.6):[-.3,.52,-.65,.18,.7,-.15][slot];
+  const rx=mode==='asteroids'?.407+slot%3*.009:.425;
+  const ry=mode==='double'?.335:mode==='asteroids'?.34+slot%3*.025:.39;
+  const x=rx*Math.cos(a),y=ry*Math.sin(a);
+  const z=mode==='asteroids'?-.75+slot*.25+.07*Math.sin(a):mode==='double'?(slot%2?.24:-.3)+.12*Math.sin(a):.18*Math.sin(a);
+  const factor=(CAMERA_DISTANCE-z)/CAMERA_DISTANCE;
+  return projectedPose((x*Math.cos(tilt)-y*Math.sin(tilt))*factor,(x*Math.sin(tilt)+y*Math.cos(tilt))*factor,z,.035+.005*(z+1)/2,a);
+}
+
+/** Interpolate positions and size in world space, then project just once. */
+export function blendDicePose(a: DicePose,b: DicePose,p: number): DicePose {
+  const mix=(x:number,y:number)=>x+(y-x)*p;
+  return projectedPose(mix(a.x,b.x),mix(a.y,b.y),mix(a.z,b.z),mix(a.radius,b.radius),b.t);
+}
+
+export function numeralStagePose(base: DicePose & {visible:boolean},index:number,state:ConstructorScroll,target:DicePose){
+  const p=state.numeralTransition;
+  if(p===0)return base;
+  const inactive=state.shape==='pyramid'?0:DICE_COUNT;
+  if(index===inactive)return {...projectedPose(base.x,base.y,base.z-.3*p,base.radius*(1-p),base.t),visible:p<1&&base.visible};
+  if(p===1)return {...target,visible:true};
+  const source=base.visible?base:projectedPose(target.x,target.y,target.z-.35,0,target.t);
+  return {...blendDicePose(source,target,p),visible:true};
+}
+
+/** Visit every face along neighboring normals, including the loop seam.
+ * Widen the adjacency threshold only when the shape is not a regular solid. */
+export function facePreviewOrder(normals: readonly (readonly number[])[]): number[]{
+  if(normals.length<2)return normals.map((_,i)=>i);
+  const similarities=normals.map(a=>normals.map(b=>a.reduce((s,v,j)=>s+v*b[j],0)));
+  const neighbors=similarities.map((row,i)=>row.map((dot,j)=>({dot,j})).filter(x=>x.j!==i).sort((a,b)=>b.dot-a.dot));
+  for(const tolerance of [.005,.15,.4,2]){
+    const graph=neighbors.map(row=>row.filter(x=>x.dot>=row[0].dot-tolerance).map(x=>x.j));
+    const path=[0],seen=new Set(path);
+    let budget=25000;
+    function walk(): boolean {
+      if(--budget<0)return false;
+      const last=path[path.length-1];
+      if(path.length===normals.length)return graph[last].includes(0);
+      for(const j of graph[last]){
+        if(seen.has(j))continue;
+        seen.add(j);path.push(j);
+        if(walk())return true;
+        path.pop();seen.delete(j);
+        if(budget<0)return false;
+      }
+      return false;
+    }
+    if(walk())return path;
+  }
+  return normals.map((_,i)=>i);
+}
+
+export const FACE_HOLD_MS=1200;
+export const FACE_TURN_MS=700;
+export function facePreviewAt(elapsedMs:number,order:readonly number[]){
+  const period=FACE_HOLD_MS+FACE_TURN_MS;
+  const index=Math.floor(elapsedMs/period)%order.length;
+  const from=order[index],phase=elapsedMs%period;
+  if(phase<=FACE_HOLD_MS)return {from,to:from,mix:0};
+  return {from,to:order[(index+1)%order.length],mix:smooth((phase-FACE_HOLD_MS)/FACE_TURN_MS)};
+}
+
+
+/** Focus exchange: shrink the outgoing die first and grow the incoming one last.
+ * Opposite transverse curves preserve separation without intermediate waypoints. */
+export function numeralSwapPose(a:DicePose,b:DicePose,p:number):DicePose {
+  if(p<=0)return a;
+  if(p>=1)return b;
+  const q=blendDicePose(a,b,p);
+  const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)||1;
+  const bend=.10*Math.sin(Math.PI*p)**2;
+  const radius=a.radius+(b.radius-a.radius)*(a.radius>b.radius?smooth(p/.65):smooth((p-.35)/.65));
+  return projectedPose(q.x-dy/length*bend,q.y+dx/length*bend,q.z,radius,q.t);
+}
+
+
+/** Restore the original group orbit without changing the model or material. */
+export function fillerStagePose(review: DicePose & {visible:boolean}, group: DicePose, index:number, state:ConstructorScroll) {
+  const p=state.fillerTransition;
+  if(p===0)return review;
+  const visible=index!==(state.shape==='pyramid'?0:DICE_COUNT);
+  if(p===1)return {...group,visible};
+  if(!visible)return {...review,visible:false};
+  const mixed=blendDicePose(review,group,p);
+  // Retire the oversized face preview early; grow the returning group focus late.
+  const scaleProgress=review.radius>group.radius?smooth(p/.65):smooth((p-.35)/.65);
+  return {...projectedPose(mixed.x,mixed.y,mixed.z,review.radius+(group.radius-review.radius)*scaleProgress,mixed.t),visible:true};
 }
