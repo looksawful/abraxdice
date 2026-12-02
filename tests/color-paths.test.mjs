@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PATHS, TAU, poseAt } from '../prototypes/color/paths.js';
+import { PATHS, TAU, PERIOD_MS, poseAt, spinAt } from '../prototypes/color/paths.js';
 
 test('four closed paths give every die the same front-center position in turn', () => {
   assert.equal(PATHS.length, 4);
@@ -32,5 +32,18 @@ test('all seven bounding spheres stay inside the mobile composition and separate
         }
       }
     }
+  }
+});
+
+test('seven independent spins continue through a full path cycle without resetting', () => {
+  const orientations=Array.from({length:7},(_,i)=>spinAt(i,0));
+  const later=Array.from({length:7},(_,i)=>spinAt(i,1000));
+  const rotations=orientations.map((q,i)=>Math.abs(q.reduce((sum,v,j)=>sum+v*later[i][j],0)));
+  assert.equal(new Set(rotations.map(v=>v.toFixed(5))).size,7);
+  for(let i=0;i<7;i++){
+    const q=spinAt(i,PERIOD_MS),next=spinAt(i,PERIOD_MS+1);
+    assert.ok(Math.abs(Math.hypot(...q)-1)<1e-10);
+    assert.ok(Math.abs(q.reduce((sum,v,j)=>sum+v*next[j],0))>.99999);
+    assert.ok(Math.abs(q.reduce((sum,v,j)=>sum+v*orientations[i][j],0))<.99999);
   }
 });

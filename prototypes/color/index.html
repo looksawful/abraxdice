@@ -299,7 +299,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { loadCastDie } from '/source/castDice.js';
 import { colorRimLight } from '/source/rimLight.js';
 import { frameSetModel } from '/source/setPreview.js';
-import { TAU, CAMERA_DISTANCE, CAMERA_HALF_SPAN, PERIOD_MS, poseAt } from '/paths.js';
+import { TAU, CAMERA_DISTANCE, CAMERA_HALF_SPAN, PERIOD_MS, poseAt, spinAt } from '/paths.js';
 const {dice}=window.preview,sceneEl=document.querySelector('.scene');
 let renderer;
 try{
@@ -318,14 +318,14 @@ if(renderer){
  renderer.toneMappingExposure=environment ? .76 : 1;
  world.add(new THREE.HemisphereLight(0xffffff,0xb9b2ad,environment ? .95 : 1.6));
  let lost=false,activeShell=window.preview.selected[3],paintedShell=activeShell,paint=null,frame=0,last=0,loaded=false;
- let phase=0;
+ let phase=0,spinTime=0;
  function positionFlow(syncFallback=false){
   dice.forEach((die,i)=>{
    const pose=poseAt(window.preview.path,phase,i);
    if(die.object){
     die.object.position.set(pose.x,pose.y,pose.z);
     die.object.scale.setScalar(pose.radius);
-    die.object.rotation.set(.24+.27*Math.sin(pose.t+.6),.32+i*.24+.84*Math.sin(pose.t),.15*Math.cos(pose.t+i));
+    die.object.quaternion.fromArray(spinAt(i,spinTime));
    }
    if(syncFallback||!die.object)window.preview.setFallback(die,pose);
   });
@@ -345,7 +345,7 @@ if(renderer){
  window.updateCastColor=shell=>{if(shell===activeShell)return;activeShell=shell;if(!loaded||motion.matches||lost||document.hidden){commitPaint(shell);render();return}beginPaint()};
  document.documentElement.dataset.paintShell=paintedShell;
  function schedule(){if(frame)cancelAnimationFrame(frame);frame=0;if((motion.matches||lost||document.hidden)&&(paint||paintedShell!==activeShell))commitPaint(activeShell);if(!lost&&!motion.matches&&!document.hidden&&loaded){last=0;frame=requestAnimationFrame(animate)}else render()}
- function animate(time){frame=0;if(lost||motion.matches||document.hidden||!loaded)return;frame=requestAnimationFrame(animate);if(last&&time-last<33)return;const delta=last?Math.min(time-last,100):0;last=time;phase=(phase+delta*TAU/PERIOD_MS)%TAU;positionFlow();advancePaint(time);render()}
+ function animate(time){frame=0;if(lost||motion.matches||document.hidden||!loaded)return;frame=requestAnimationFrame(animate);if(last&&time-last<33)return;const delta=last?Math.min(time-last,100):0;last=time;phase=(phase+delta*TAU/PERIOD_MS)%TAU;spinTime+=delta;positionFlow();advancePaint(time);render()}
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;positionFlow(true);renderer.domElement.hidden=true;for(const die of dice)die.el.classList.remove('ready');document.documentElement.dataset.graphics='fallback';schedule()});
  renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;renderer.domElement.hidden=false;for(const die of dice)if(die.cast)die.el.classList.add('ready');document.documentElement.dataset.graphics='cast';schedule()});
  motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);

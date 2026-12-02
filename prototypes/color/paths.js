@@ -26,3 +26,25 @@ export function poseAt(id, phase, index) {
   const radius = .052+.137*focus;
   return {x,y,z,radius,t,screenX:x/factor,screenY:-y/factor,screenRadius:radius/factor};
 }
+
+
+// Local rotation is independent of the shared orbital phase and path selection.
+const SPINS = [
+  [-.35,1,.28,11500,.8],
+  [.46,.8,-.25,14800,.3],
+  [-.65,.9,.2,9800,1.3],
+  [.4,.9,.65,13200,.9],
+  [.7,1,-.38,10600,1.8],
+  [-.38,1,.12,12000,.5],
+  [.3,.7,.5,15700,2.1]
+].map(([x,y,z,period,initial]) => {
+  const length=Math.hypot(x,y,z);
+  return {x:x/length,y:y/length,z:z/length,period,initial};
+});
+
+export function spinAt(index, elapsedMs) {
+  const {x,y,z,period,initial}=SPINS[index];
+  const half=(initial+TAU*(elapsedMs%period)/period)/2;
+  const sin=Math.sin(half);
+  return [x*sin,y*sin,z*sin,Math.cos(half)];
+}
