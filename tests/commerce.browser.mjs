@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
-import { evaluationValue, cartTotal, isNavigationRaceError } from './browser-assertions.mjs';
+import { evaluationValue, cartTotal, waitForValue } from './browser-assertions.mjs';
 
 // Run against a running dev server, static preview, or deployed project site.
 // ABRAXDICE_TEST_URL=http://localhost:3000/ npm run test:navigation
@@ -89,17 +89,11 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
       return evaluationValue(result);
     };
-    const until = async expression => {
-      for (let i = 0; i < 150; i++) {
-        let value;
-        try { value = await evaluate(expression); }
-        catch (error) { if (!isNavigationRaceError(error)) throw error; }
-        if (value) return value;
-        if (exceptions.length) assert.fail(exceptions.join('\n'));
-        await delay(100);
-      }
-      assert.fail('Timed out: ' + expression + ' at ' + await evaluate('location.href + " | " + document.querySelector("h1")?.textContent'));
+    const waitOptions = {
+      check: () => { if (exceptions.length) assert.fail(exceptions.join('\n')); },
+      onTimeout: async () => ' at ' + await evaluate('location.href + " | " + document.querySelector("h1")?.textContent'),
     };
+    const until = expression => waitForValue(evaluate, expression, waitOptions);
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -138,9 +132,10 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await exists(notice);
     }
     async function reset(width) {await fresh(width);await press('Принять');await absent(notice);}
-    const total = () => cartTotal(until);
+    const total = () => cartTotal(evaluate, waitOptions);
     const cartLine = () => evaluate('document.querySelector("main article")?.innerText || document.querySelector("article")?.innerText || ""');
     const count = n => exists('a[aria-label="Корзина, товаров: '+n+'"]');
+    const headingEmptyCart = () => until('document.querySelector("main .empty-state h2")?.textContent === "Пока ничего нет"');
     const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")');
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
     await t.test('public routes and real model assets load',async()=>{
@@ -311,8 +306,13 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       assert.equal(await evaluate('localStorage.getItem("rollform:cart:v1")'),'single-die-legacy');
       await evaluate('localStorage.removeItem("rollform:cart:v1")');
     });
+    const reloadDocument = async () => {
+      await evaluate('window.__commerceBeforeReload = true');
+      await send('Page.reload');
+      await until('!window.__commerceBeforeReload && document.readyState !== "loading"');
+    };
     for (const storage of ['sessionStorage','localStorage']) {
-      await t.test(storage+' refusal is handled without a runtime exception',async()=>{
+      await t.test(storage+' refusal preserves a set through the buyer journey',async()=>{
         await reset(390);
         const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument',{source:`for (const method of ['getItem','setItem','removeItem','clear']) { const original = Storage.prototype[method]; Storage.prototype[method] = function(...args) { if (this === window.${storage}) throw new DOMException('Storage denied', 'SecurityError'); return original.apply(this,args) } }`});
         try {
@@ -326,20 +326,69 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
             await press('Далее'); await step(3);
             await press('Далее'); await step(4);
           }
-          await press('В корзину');
+          await press('В корзину'); await atCart(); await count(1);
+          assert.equal(await total(),700);
+          await press('Увеличить количество наборов'); await count(2);
+          assert.equal(await total(),1400);
+          await reloadDocument();
+          await atCart(); await count(2); assert.equal(await total(),1400);
           if (storage === 'localStorage') {
-            await until('location.pathname.endsWith("/cart/") && ([...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого") || document.body.innerText.includes("Пока ничего нет"))');
-            if (await evaluate('[...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")')) {
-              await count(1); assert.equal(await total(),700);
-            } else await count(0);
-          } else {
-            await atCart(); await count(1); assert.equal(await total(),700);
+            await until('document.querySelector("main [role=status]")?.textContent.includes("временная")');
           }
         } finally {
           await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
         }
       });
     }
+    await t.test('a denied cart read cannot overwrite previously saved items',async()=>{
+      await reset(390);
+      const old = [{ id:'protected', quantity:2, config:{color:'red',font:'nova-flat',ink:'gold',filler:'none',d4Variant:0} }];
+      const raw = JSON.stringify(old);
+      await evaluate('localStorage.setItem("abraxdice:set-cart:v1", '+JSON.stringify(raw)+')');
+      const {identifier} = await send('Page.addScriptToEvaluateOnNewDocument',{source:`const originalCartRead = Storage.prototype.getItem;
+        window.readProtectedCart = () => originalCartRead.call(localStorage, 'abraxdice:set-cart:v1');
+        Storage.prototype.getItem = function(key) { if(this === localStorage && key === 'abraxdice:set-cart:v1') throw new DOMException('Read denied','SecurityError'); return originalCartRead.call(this,key); };`});
+      try {
+        await open('cart/'); await heading('Корзина'); await headingEmptyCart();
+        assert.equal(await evaluate('window.readProtectedCart()'),raw);
+        await until('document.querySelector("main [role=status]")?.textContent.includes("временная")');
+        await open('product/?item=demo-2'); await heading('Набор 02');
+        await absent(notice);
+        await press('В корзину'); await atCart(); await count(1);
+        assert.equal(await total(),700);
+        assert.equal(await evaluate('window.readProtectedCart()'),raw);
+      } finally { await send('Page.removeScriptToEvaluateOnNewDocument',{identifier}); }
+      // Recover normal access in the same tab: do not merge over the saved cart.
+      await reloadDocument(); await atCart(); await count(1); assert.equal(await total(),700);
+      assert.equal(await evaluate('localStorage.getItem("abraxdice:set-cart:v1")'),raw);
+      // A new tab session restores the untouched persistent cart.
+      await evaluate('sessionStorage.removeItem("abraxdice:set-cart:temporary:v1")');
+      await reloadDocument(); await atCart(); await count(2); assert.equal(await total(),1400);
+    });
+    await t.test('a denied cart write uses a separate temporary cart without changing saved items',async()=>{
+      await reset(390);
+      const raw = JSON.stringify([{id:'protected-write',quantity:1,config:{color:'red',font:'nova-flat',ink:'gold',filler:'none',d4Variant:0}}]);
+      await evaluate('localStorage.setItem("abraxdice:set-cart:v1", '+JSON.stringify(raw)+')');
+      const {identifier} = await send('Page.addScriptToEvaluateOnNewDocument',{source:`const originalCartWrite = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key,value) { if(this === localStorage && key === 'abraxdice:set-cart:v1') throw new DOMException('Write denied','QuotaExceededError'); return originalCartWrite.call(this,key,value); };`});
+      try {
+        await open('cart/'); await atCart(); await count(1); assert.equal(await total(),700);
+        await press('Увеличить количество наборов'); await count(2); assert.equal(await total(),1400);
+        await reloadDocument(); await atCart(); await count(2); assert.equal(await total(),1400);
+        assert.equal(await evaluate('localStorage.getItem("abraxdice:set-cart:v1")'),raw);
+      } finally { await send('Page.removeScriptToEvaluateOnNewDocument',{identifier}); }
+    });
+    await t.test('both stores denied: current document is usable but reload cannot restore the cart',async()=>{
+      await reset(390);
+      const {identifier} = await send('Page.addScriptToEvaluateOnNewDocument',{source:`for (const method of ['getItem','setItem','removeItem','clear']) Storage.prototype[method] = function() { throw new DOMException('Storage denied', 'SecurityError') };`});
+      try {
+        await open('catalog/'); await exists(notice); await press('Принять'); await absent(notice);
+        await press('Добавить в корзину:',true); await count(1);
+        await reloadDocument(); await exists(notice); await count(0);
+        await open('cart/'); await headingEmptyCart(); await count(0);
+        await until('document.querySelector("main [role=status]")?.textContent.includes("не сохранится")');
+      } finally { await send('Page.removeScriptToEvaluateOnNewDocument',{identifier}); }
+    });
     assert.deepEqual(exceptions,[]);
   } finally {
     if (socket) {

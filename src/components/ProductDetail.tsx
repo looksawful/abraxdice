@@ -17,13 +17,13 @@ export default function ProductDetail() {
   const router = useRouter();
   const [view, setView] = useState<number | 'model'>(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const { add } = useCart();
+  const { add, ready } = useCart();
   const index = Math.max(0, readyMadeSets.findIndex(p => p.id === params.get('item')));
   const product = readyMadeSets[index];
   const availability = getReadyMadeSetAvailability(product);
   const photos = [photoPath(index), photoPath((index + 1) % readyMadeSets.length), photoPath((index + 2) % readyMadeSets.length)];
   const buy = () => {
-    if (availability === 'unavailable') return;
+    if (!ready || availability === 'unavailable') return;
     add(product.config); router.push('/cart');
   };
   return <section className="wrapper section page-section product-detail-page">
@@ -62,7 +62,7 @@ export default function ProductDetail() {
         </dl>
         <p className="detail-price">{formatSetPrice(priceForSet(product.config))}</p>
         <p>{availability === 'available' ? 'В наличии' : availability === 'unavailable' ? 'Нет в наличии' : 'Наличие уточняется'}</p>
-        <button type="button" className="button button-black button-fill" onClick={buy} disabled={availability === 'unavailable'}>
+        <button type="button" className="button button-black button-fill" onClick={buy} disabled={!ready || availability === 'unavailable'}>
           В корзину <ShoppingBag className="icon" aria-hidden="true" />
         </button>
         {canConfigureSet(product.config) && <Link className="button button-fill" href={'/constructor?preset=' + encodeURIComponent(product.id)}>

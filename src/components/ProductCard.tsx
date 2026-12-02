@@ -12,7 +12,7 @@ export default function ProductCard({ product, index, duplicate = false }: {
   index: number;
   duplicate?: boolean;
 }) {
-  const { add, items } = useCart();
+  const { add, items , ready } = useCart();
   const [announcement, setAnnouncement] = useState('');
   const quantity = items.filter(item =>
     sameSet(item.config, product.config)
@@ -23,7 +23,7 @@ export default function ProductCard({ product, index, duplicate = false }: {
   const attributes = `7 кубиков · ${colorName}`;
 
   const addToCart = () => {
-    if (availability === 'unavailable') return;
+    if (!ready || availability === 'unavailable') return;
     add(product.config);
     setAnnouncement(quantity < 99 ? `${product.title}: добавлено в корзину` : `${product.title}: максимум 99 в корзине`);
   };
@@ -43,7 +43,7 @@ export default function ProductCard({ product, index, duplicate = false }: {
     <Link className="product-open" href={detailsUrl} tabIndex={duplicate ? -1 : undefined}
       aria-label={'Открыть товар: ' + product.title} />
     <div className="product-actions">
-      <button type="button" className="button button-secondary" onClick={addToCart} disabled={availability === 'unavailable'}
+      <button type="button" className="button button-secondary" onClick={addToCart} disabled={!ready || availability === 'unavailable'}
         tabIndex={duplicate ? -1 : undefined}
         aria-label={'Добавить в корзину: ' + product.title + (quantity ? ', в корзине ' + quantity : '')}>
         <Plus className="icon" aria-hidden="true" />

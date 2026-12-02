@@ -10,7 +10,27 @@ export function isNavigationRaceError(error) {
     && error.message.includes('Inspected target navigated or closed');
 }
 
-export async function cartTotal(until) {
-  const amount = await until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].find(e=>e.textContent==="Итого")?.nextElementSibling?.textContent?.match(/\\d[\\d\\s\\u00a0\\u202f]*/)?.[0]');
+// Shared by the real CDP browser suite and deterministic regression tests.
+export async function waitForValue(evaluate, expression, {
+  attempts = 150,
+  pause = () => new Promise(resolve => setTimeout(resolve, 100)),
+  check = () => {},
+  onTimeout = () => '',
+} = {}) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    let value;
+    try { value = await evaluate(expression); }
+    catch (error) { if (!isNavigationRaceError(error)) throw error; }
+    if (value) return value;
+    check();
+    if (attempt + 1 < attempts) await pause();
+  }
+  throw new Error('Timed out: ' + expression + await onTimeout());
+}
+
+export async function cartTotal(evaluate, options) {
+  const amount = await waitForValue(evaluate,
+    'location.pathname.endsWith("/cart/") && document.querySelector("main .cart-page .cart-summary .cart-total")?.textContent?.match(/\\d[\\d\\s\\u00a0\\u202f]*/)?.[0]',
+    options);
   return Number(amount.replace(/\D/g, ''));
 }

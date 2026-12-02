@@ -7,13 +7,14 @@ import Breadcrumbs from './Breadcrumbs';
 import { describeSet, priceForSet, formatSetPrice, setThumbnail } from '@/lib/setPrototype';
 import { setCartTotal } from '@/lib/setCart';
 export default function CartView() {
- const { items, change, remove, clear, ready } = useCart();
+ const { items, change, remove, clear, ready, persistence } = useCart();
  const [checkout, setCheckout] = useState(false);
  const [consent, setConsent] = useState(false);
  const total = setCartTotal(items);
  return <section className="wrapper section page-section cart-page stack">
   <Breadcrumbs current={checkout ? 'Оформление заказа' : 'Корзина'} />
   <h1 className="page-title">{checkout ? 'Оформление заказа' : 'Корзина'}</h1>
+  {ready && persistence !== 'local' && <p role="status">{persistence === 'session' ? 'Корзина временная и сохраняется только в этой вкладке.' : 'Хранилище недоступно: корзина не сохранится при перезагрузке.'}</p>}
   {!ready ? <p role="status">Загрузка корзины…</p> : !items.length ? <div className="empty-state stack"><ShoppingBag className="empty-icon" aria-hidden="true" /><h2>Пока ничего нет</h2><p>Выберите готовый набор или соберите свой.</p><Link href="/constructor" className="button button-black">Собрать свой набор</Link><Link href="/catalog">Смотреть наборы</Link></div> : <>
    <div className="cart-lines stack">{items.map(item => <article className="cart-entry" key={item.id} data-cart-id={item.id}>
     <div className="cart-entry-media"><img src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + setThumbnail('d20', item.config)} alt="D20 из набора" width={160} height={160} /></div>
