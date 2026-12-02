@@ -4,7 +4,7 @@
   :root {
     /* Dark is the default; the root attribute stores the selected theme. */
     color-scheme: dark;
-    /* The die colors the surfaces, and the numeral marker colors the accents. */
+    /* Dice colors feed decorative light and accents, not neutral backgrounds or surfaces. */
     --set-color: #dd2b55;
     --marker-gold: #dfb572;
     --marker-silver: #c4c8ce;
@@ -59,10 +59,9 @@
     /* Semantic theme roles are inherited by the entire document. */
     --background-base: #151515;
     --surface-base: #202020;
-    --palette-tint: 14%;
-    --color-background: color-mix(in srgb, var(--background-base), var(--set-color) var(--palette-tint));
+    --color-background: var(--background-base);
     --color-text: var(--color-white);
-    --color-surface: color-mix(in srgb, var(--surface-base), var(--set-color) calc(var(--palette-tint) * 0.65));
+    --color-surface: var(--surface-base);
     --color-border: rgb(255 255 255 / 0.16);
     --color-control-border: color-mix(in srgb, var(--color-text) 50%, var(--color-background));
     --shadow-card: 0 8px 24px rgb(0 0 0 / 0.12);
@@ -80,7 +79,6 @@
     --aurora-strength: 0.39;
     --background-base: #fafafa;
     --surface-base: #ffffff;
-    --palette-tint: 10%;
     --color-text: var(--color-black);
     --color-border: rgb(0 0 0 / 0.14);
     --shadow-card: 0 8px 24px rgb(0 0 0 / 0.035);

@@ -214,7 +214,14 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await reset(390); await open('constructor/'); await step(1);
       await exists('[aria-label="Состав набора"]');
       assert.equal(await evaluate('document.querySelectorAll('+JSON.stringify('[aria-label="Состав набора"] [data-shape]')+').length'),7);
+      await accent('red','gold');
+      const themeColors = () => evaluate('(() => { const root = getComputedStyle(document.documentElement); return { background: getComputedStyle(document.body).backgroundColor, surface: (() => { const el = document.createElement("div"); el.style.backgroundColor = "var(--color-surface)"; document.body.append(el); const color = getComputedStyle(el).backgroundColor; el.remove(); return color; })(), aurora: root.getPropertyValue("--aurora-primary") }; })()');
+      const redTheme = await themeColors();
       await press('Синий'); await accent('blue','gold');
+      const blueTheme = await themeColors();
+      assert.equal(blueTheme.background, redTheme.background, 'body color must not tint the page background');
+      assert.equal(blueTheme.surface, redTheme.surface, 'body color must not tint surfaces');
+      assert.notEqual(blueTheme.aurora, redTheme.aurora, 'decorative light still follows the selected body color');
       assert.equal(await price(),700); await preview();
       await press('Далее'); await step(2);
       await until('Array.from(document.querySelectorAll("[data-shape=d4]")).some(e=>e.innerText.includes("Кристалл") && e.querySelector("img")?.src.includes("d4-1-"))');
