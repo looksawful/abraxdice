@@ -9,9 +9,9 @@ test('four closed paths give every die the same front-center position in turn', 
       const phase = -(i-5)*TAU/7;
       const front=poseAt(id,phase,i);
       assert.ok(Math.hypot(front.x,front.y)<1e-10);
-      assert.ok(front.z>.65 && front.radius>.18);
+      assert.ok(front.z>=1.35 && front.screenRadius>.30);
       const back=poseAt(id,phase+Math.PI,i);
-      assert.ok(back.z<-.65 && back.radius<.06);
+      assert.ok(back.z<=-1.35 && back.screenRadius<.04);
       const loop=poseAt(id,phase+TAU,i);
       for(const key of ['x','y','z','radius']) assert.ok(Math.abs(loop[key]-front[key])<1e-10);
     }
@@ -45,5 +45,21 @@ test('seven independent spins continue through a full path cycle without resetti
     assert.ok(Math.abs(Math.hypot(...q)-1)<1e-10);
     assert.ok(Math.abs(q.reduce((sum,v,j)=>sum+v*next[j],0))>.99999);
     assert.ok(Math.abs(q.reduce((sum,v,j)=>sum+v*orientations[i][j],0))<.99999);
+  }
+});
+
+
+test('deeper expanded paths increase mean distance between consecutive dice', () => {
+  const priorMean={eight:.601,tilted:.575,ribbon:.572,trefoil:.531};
+  for(const {id} of PATHS){
+    let total=0;
+    for(let n=0;n<720;n++){
+      const poses=Array.from({length:7},(_,i)=>poseAt(id,n*TAU/720,i));
+      for(let i=0;i<7;i++){
+        const a=poses[i], b=poses[(i+1)%7];
+        total+=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+      }
+    }
+    assert.ok(total/(720*7)>priorMean[id]*1.4,id);
   }
 });

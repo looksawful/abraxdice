@@ -18,12 +18,13 @@ export function poseAt(id, phase, index) {
   const t = phase + (index-5)*TAU/7;
   const [u,v] = path.point(t);
   // A small depth tilt separates the rear crossings of the three-petal curve.
-  const z = .70*Math.cos(t) + (path.id === 'trefoil' ? .16*Math.sin(t) : 0);
+  const z = 1.4*Math.cos(t) + (path.id === 'trefoil' ? .23*Math.sin(t) : 0);
   const factor = (CAMERA_DISTANCE-z)/CAMERA_DISTANCE;
   // Preserve the sketch's projection while moving through actual 3D space.
-  const x = .39*u*factor, y = -.33*v*factor;
-  const focus = ((1+Math.cos(t))/2)**9;
-  const radius = .052+.137*focus;
+  const [width,height] = {eight:[.43,.34],tilted:[.46,.345],ribbon:[.48,.39],trefoil:[.43,.34]}[path.id];
+  const x = width*u*factor, y = -height*v*factor;
+  const focus = ((1+Math.cos(t))/2)**16;
+  const radius = .052+.117*focus;
   return {x,y,z,radius,t,screenX:x/factor,screenY:-y/factor,screenRadius:radius/factor};
 }
 
