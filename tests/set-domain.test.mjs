@@ -1,6 +1,7 @@
+import { addSetItem, readSetCart } from '../src/lib/setCart.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { diceCatalog, createSetDraft, getOrderableShapes, canConfigureSet, readSetDraft, readyMadeSets, getReadyMadeSetAvailability } from '../src/lib/setPrototype.ts';
+import { diceCatalog, createSetDraft, getOrderableShapes, canConfigureSet, readSetDraft, readyMadeSets, getReadyMadeSetAvailability, getSetModel, setForm } from '../src/lib/setPrototype.ts';
 
 test('named shapes and policies are derived from the catalogue', () => {
   assert.equal(diceCatalog.d20.shapePolicy, 'fixed');
@@ -8,7 +9,7 @@ test('named shapes and policies are derived from the catalogue', () => {
   assert.deepEqual(diceCatalog.d20.additionalShapes, []);
   assert.equal(diceCatalog.d6.shapePolicy, 'expandable');
   assert.equal(diceCatalog.d6.defaultShape.id, 'cube');
-  assert.deepEqual(getOrderableShapes('d4').map(shape => shape.id), ['stela', 'crystal']);
+  assert.deepEqual(getOrderableShapes('d4').map(shape => shape.id), ['crystal', 'pyramid']);
   assert.equal(createSetDraft().forms.d8, 'octahedron');
   assert.ok(canConfigureSet(createSetDraft()));
 });
@@ -17,7 +18,7 @@ test('legacy cart configuration migrates without changing selected shapes or com
   const legacy = { color:'clear', font:'avqest', ink:'silver', filler:'moss', forms:{d4:'crystal',d6:'cube',d8:'standard',d10:'standard',d12:'standard',d20:'standard','d%':'standard'} };
   const migrated = readSetDraft(JSON.stringify(legacy));
   assert.deepEqual(migrated.style,{material:'resin',bodyColor:'clear',numeralFont:'avqest',numeralColor:'silver',filler:'moss'});
-  assert.equal(migrated.forms.d4,'crystal');
+  assert.equal(migrated.forms.d4,'pyramid');
   assert.equal(migrated.forms.d20,'icosahedron');
   assert.equal(migrated.forms['d%'],'pentagonal-trapezohedron');
   assert.deepEqual(readSetDraft(JSON.stringify(migrated)),migrated);
@@ -37,7 +38,7 @@ test('unavailable forms remain readable in old configurations but cannot be orde
   const previous = choice.orderAvailability;
   try {
     choice.orderAvailability = 'unavailable';
-    assert.deepEqual(getOrderableShapes('d4').map(shape => shape.id), ['stela']);
+    assert.deepEqual(getOrderableShapes('d4').map(shape => shape.id), ['crystal']);
     assert.equal(canConfigureSet(configuration), false);
     assert.deepEqual(readSetDraft(JSON.stringify(configuration)), configuration);
   } finally { choice.orderAvailability = previous; }
@@ -48,8 +49,51 @@ test('ready-made configurations are immutable snapshots independent of a draft',
   assert.ok(Object.isFrozen(ready.config.forms));
   assert.ok(Object.isFrozen(ready.config.style));
   const draft = createSetDraft();
-  draft.forms.d4 = 'crystal';
+  draft.forms.d4 = 'pyramid';
   draft.style.bodyColor = 'blue';
-  assert.equal(ready.config.forms.d4, 'stela');
+  assert.equal(ready.config.forms.d4, 'crystal');
   assert.equal(ready.config.style.bodyColor, 'green');
+});
+
+
+test('Crystal and Pyramid keep the approved D4 model identities across serialization', () => {
+  const draft = createSetDraft();
+  assert.equal(draft.schemaVersion, 2);
+  assert.deepEqual(getOrderableShapes('d4').map(({id, name}) => [id, name]), [['crystal', 'Кристалл'], ['pyramid', 'Пирамида']]);
+  assert.equal(draft.forms.d4, 'crystal');
+  assert.equal(getSetModel('d4', draft), 'd4-1');
+  const pyramid = setForm(draft, 'd4', 'pyramid');
+  assert.equal(getSetModel('d4', pyramid), 'd4-3');
+  for (const configuration of [draft, pyramid]) {
+    assert.deepEqual(readSetDraft(JSON.stringify(configuration)), configuration);
+    const cart = addSetItem([], configuration, 'one');
+    assert.deepEqual(readSetCart(JSON.stringify(cart)), cart);
+  }
+  assert.equal(readyMadeSets[0].config.forms.d4, 'crystal');
+  assert.equal(getSetModel('d4', readyMadeSets[0].config), 'd4-1');
+});
+test('unversioned D4 IDs migrate once without changing the saved model', () => {
+  const { schemaVersion, ...unversioned } = createSetDraft();
+  const flatStyle = { color:'red', font:'nova-flat', ink:'gold', filler:'none' };
+  const oldForms = { d4:'stela', d6:'cube', d8:'standard', d10:'standard', d12:'standard', d20:'standard', 'd%':'standard' };
+  for (const [oldShape, newShape, model, oldIndex] of [['stela','crystal','d4-1',0],['crystal','pyramid','d4-3',1]]) {
+    for (const saved of [
+      { ...unversioned, forms: { ...unversioned.forms, d4: oldShape } },
+      { ...flatStyle, forms: { ...oldForms, d4: oldShape } },
+      { ...flatStyle, d4Variant: oldIndex },
+    ]) {
+      const restored = readSetDraft(JSON.stringify(saved));
+      assert.equal(restored.schemaVersion, 2);
+      assert.equal(restored.forms.d4, newShape);
+      assert.equal(getSetModel('d4', restored), model);
+      assert.deepEqual(readSetDraft(JSON.stringify(restored)), restored);
+      const cart = readSetCart(JSON.stringify([{ id:'legacy', quantity:3, config:saved }]));
+      assert.deepEqual(cart, [{ id:'legacy', quantity:3, config:restored }]);
+      assert.deepEqual(readSetCart(JSON.stringify(cart)), cart);
+    }
+  }
+  const current = createSetDraft();
+  assert.equal(readSetDraft(JSON.stringify({ ...current, schemaVersion:999 })), null);
+  assert.equal(readSetDraft(JSON.stringify({ ...current, forms:{ ...current.forms, d4:'stela' } })), null);
+  assert.equal(readSetDraft(JSON.stringify({ ...unversioned, forms:{ ...unversioned.forms, d4:'pyramid' } })), null);
 });

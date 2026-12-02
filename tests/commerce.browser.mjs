@@ -222,8 +222,9 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await press('Синий'); await accent('blue','gold');
       assert.equal(await price(),700); await preview();
       await press('Далее'); await step(2);
+      await until('Array.from(document.querySelectorAll("[data-shape=d4]")).some(e=>e.innerText.includes("Кристалл") && e.querySelector("img")?.src.includes("d4-1-"))');
       await press('Следующая форма D4');
-      await until('Array.from(document.querySelectorAll("[data-shape=d4]")).some(e=>e.innerText.includes("Кристалл"))');
+      await until('Array.from(document.querySelectorAll("[data-shape=d4]")).some(e=>e.innerText.includes("Пирамида") && e.querySelector("img")?.src.includes("d4-3-"))');
       await press('Далее'); await step(3);
       await press('Следующий шрифт'); await until('document.querySelector('+JSON.stringify('select[aria-label="Шрифт набора"]')+')?.value==="avqest"');
       await press('Серебро'); await accent('blue','silver');
@@ -234,14 +235,14 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await until('Array.from(document.querySelectorAll("button[aria-pressed=true]")).some(e=>e.innerText.trim()==="Поталь")');
       assert.equal(await price(),1400);
       await press('В корзину'); await atCart(); await count(1);
-      assert.match(await cartLine(),/Синий.*AvQest.*Серебро.*Поталь.*Кристалл/);
+      assert.match(await cartLine(),/Синий.*AvQest.*Серебро.*Поталь.*Пирамида/);
       assert.equal(await total(),1400); assert.ok(await fits());
       const originalId = await evaluate('document.querySelector("main article").dataset.cartId');
       await press('Изменить набор:',true); await step(1);
       await press('Зелёный'); await accent('green','silver');
       await press('Далее'); await step(2); await press('Далее'); await step(3); await press('Далее'); await step(4);
       await press('Сохранить изменения'); await atCart(); await count(1);
-      assert.match(await cartLine(),/Зелёный.*AvQest.*Серебро.*Поталь.*Кристалл/);
+      assert.match(await cartLine(),/Зелёный.*AvQest.*Серебро.*Поталь.*Пирамида/);
       assert.equal(await evaluate('document.querySelector("main article").dataset.cartId'),originalId);
       assert.equal(await total(),1400);
       await send('Page.reload'); await atCart(); await count(1); await accent('green','silver');
@@ -258,6 +259,7 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await send('Page.reload'); await step(1); await accent('blue','gold');
       await open('product/?item=demo-2'); await heading('Набор 02');
       assert.match(await evaluate('document.querySelector(".product-specs").innerText'),/Зелёный/);
+      assert.match(await evaluate('document.querySelector(".product-specs").innerText'),/Кристалл/);
       await open('constructor/'); await step(1); await accent('red','gold');
       assert.equal(await evaluate('Object.keys(localStorage).some(key=>key.startsWith("abraxdice:set-draft"))'),false);
       assert.ok(await evaluate('Object.keys(sessionStorage).some(key=>key.startsWith("abraxdice:set-draft"))'));
@@ -271,7 +273,7 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       assert.equal(model,'d20');
       assert.equal(await evaluate('document.querySelector('+JSON.stringify(wheel)+').querySelectorAll("[data-shape]").length'),6);
       await press('Следующая форма D4');
-      await until('document.querySelector('+JSON.stringify(wheel)+').querySelector("[data-shape=d4]").innerText.includes("Кристалл")');
+      await until('document.querySelector('+JSON.stringify(wheel)+').querySelector("[data-shape=d4]").innerText.includes("Пирамида")');
       assert.equal(await evaluate('document.querySelector('+JSON.stringify(wheel)+').querySelector("[data-model]").dataset.model'),model);
       for(const [w,h] of [[320,800],[390,844],[768,1024],[844,390],[1024,768],[1440,900]]) {
         await viewport(w,h); await until('innerWidth==='+w); assert.ok(await fits(),`${w}x${h}: page overflows`);
@@ -299,8 +301,13 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       await evaluate('localStorage.setItem("rollform:cart:v1", "single-die-legacy")');
       await open('cart/'); await atCart(); await count(2);
       assert.equal(await total(),1400);
-      assert.match(await cartLine(),/Кристалл/);
+      assert.match(await cartLine(),/Пирамида/);
+      await until('JSON.parse(localStorage.getItem("abraxdice:set-cart:v1"))?.[0]?.config?.schemaVersion === 2');
       assert.equal(await evaluate('JSON.parse(localStorage.getItem("abraxdice:set-cart:v1"))[0].config.forms.d8'),'octahedron');
+      assert.equal(await evaluate('JSON.parse(localStorage.getItem("abraxdice:set-cart:v1"))[0].config.forms.d4'),'pyramid');
+      await send('Page.reload'); await atCart(); await count(2);
+      assert.match(await cartLine(),/Пирамида/);
+      assert.equal(await total(),1400);
       assert.equal(await evaluate('localStorage.getItem("rollform:cart:v1")'),'single-die-legacy');
       await evaluate('localStorage.removeItem("rollform:cart:v1")');
     });

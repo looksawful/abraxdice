@@ -13,10 +13,10 @@ import { readBrandStorage } from '../src/lib/browserStorage.ts';
 test('a new set is red, complete, and old D4 drafts migrate without importing single-die carts', () => {
   const draft = createSetDraft();
   assert.equal(draft.style.bodyColor, 'red');
-  assert.equal(draft.forms.d4, 'stela');
+  assert.equal(draft.forms.d4, 'crystal');
   assert.equal(Object.keys(draft.forms).length, 7);
-  const { forms, ...old } = draft;
-  assert.equal(readSetDraft(JSON.stringify({ ...old, d4Variant: 1 })).forms.d4, 'crystal');
+  const { schemaVersion, forms, ...old } = draft;
+  assert.equal(readSetDraft(JSON.stringify({ ...old, d4Variant: 1 })).forms.d4, 'pyramid');
   assert.equal(readSetDraft(JSON.stringify({ ...draft, forms: { ...forms, d6: 'stela' } })), null);
   assert.deepEqual(readSetCart(JSON.stringify([{ id: 'old', config: { shape: 'd20', shell: '#000000', font: 'nova-flat' }, quantity: 1 }])), []);
   assert.ok(diceTypes.every(diceType => getDiceShapes(diceType).length > 0));
@@ -24,7 +24,7 @@ test('a new set is red, complete, and old D4 drafts migrate without importing si
 
 test('only filler affects the current price, and current pricing is used without saved quote values', () => {
   const draft = createSetDraft();
-  assert.equal(priceForSet({ ...draft, style: { ...draft.style, bodyColor: 'blue', numeralFont: 'gothica', numeralColor: 'silver' }, forms: { ...draft.forms, d4: 'crystal' } }), priceForSet(draft));
+  assert.equal(priceForSet({ ...draft, style: { ...draft.style, bodyColor: 'blue', numeralFont: 'gothica', numeralColor: 'silver' }, forms: { ...draft.forms, d4: 'pyramid' } }), priceForSet(draft));
   assert.equal(priceForSet({ ...draft, style: { ...draft.style, filler: 'foil' } }, { ...previewSetPricing, fillerPerDie: { ...previewSetPricing.fillerPerDie, foil: 10000 } }), 140000);
   assert.equal(priceForSet({ ...draft, style: { ...draft.style, filler: 'foil' } }, { ...previewSetPricing, fillerPerDie: { ...previewSetPricing.fillerPerDie, foil: 2500 } }), 87500);
   const cart = addSetItem([], draft, 'one');
@@ -43,8 +43,8 @@ test('ordinary additions merge; editing preserves independent rows even when con
   assert.equal(edited[1].id, 'blue');
   assert.ok(sameSet(edited[0].config, edited[1].config));
   assert.equal(cart[1].config.style.bodyColor, 'blue');
-  red.forms.d4 = 'crystal';
-  assert.equal(cart[0].config.forms.d4, 'stela');
+  red.forms.d4 = 'pyramid';
+  assert.equal(cart[0].config.forms.d4, 'crystal');
 });
 
 test('cart parsing rejects duplicate identities and malformed quantities, and round trips seven-die sets', () => {
@@ -87,7 +87,7 @@ test('a saved theme restores the numeral ink and accepts legacy color-only selec
 
 test('shape inspection and font choices retain the selected D4 geometry', () => {
   for (const font of ['nova-flat', 'avqest', 'renata-cat', 'gothica']) {
-    assert.equal(getSetModel('d4', { ...createSetDraft(), forms: { ...createSetDraft().forms, d4: 'crystal' }, style: { ...createSetDraft().style, numeralFont: font } }), 'd4-3');
+    assert.equal(getSetModel('d4', { ...createSetDraft(), forms: { ...createSetDraft().forms, d4: 'pyramid' }, style: { ...createSetDraft().style, numeralFont: font } }), 'd4-3');
     assert.equal(getSetModel('d6', { ...createSetDraft(), style: { ...createSetDraft().style, numeralFont: font } }), font === 'nova-flat' ? 'd6-1' : `d6-${font}`);
   }
 });
@@ -98,9 +98,9 @@ test('a malformed saved set does not restore unsupported choices', () => {
 });
 
 test('the chosen D4 shape and font remain independent in the saved set', () => {
-  const saved = { ...createSetDraft(), forms: { ...createSetDraft().forms, d4: 'crystal' }, style: { ...createSetDraft().style, numeralFont: 'avqest' } };
+  const saved = { ...createSetDraft(), forms: { ...createSetDraft().forms, d4: 'pyramid' }, style: { ...createSetDraft().style, numeralFont: 'avqest' } };
   const restored = readSetDraft(JSON.stringify(saved));
-  assert.equal(restored.forms.d4, 'crystal');
+  assert.equal(restored.forms.d4, 'pyramid');
   assert.equal(restored.style.numeralFont, 'avqest');
 });
 

@@ -1,6 +1,9 @@
 import { createSetDraft, setForm, type SetConfiguration } from '../src/lib/setPrototype';
 const set = createSetDraft();
 setForm(set, 'd4', 'crystal');
+setForm(set, 'd4', 'pyramid');
+// @ts-expect-error Legacy D4 identifiers are not selectable.
+setForm(set, 'd4', 'stela');
 // @ts-expect-error A D4 form is not a D6 form.
 setForm(set, 'd6', 'stela');
 // @ts-expect-error All seven die types must be present.

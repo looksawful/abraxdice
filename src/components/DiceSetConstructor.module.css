@@ -136,6 +136,8 @@
 .formArrows button:hover { background: color-mix(in srgb, var(--set-text) 12%, transparent); }
 .formArrows svg { width: 1.125rem; height: 1.125rem; }
 .formArrows > span { font-size: .625rem; white-space: nowrap; }
+.dieButton .formArrows { flex-wrap: wrap; gap: 0; }
+.dieButton .formArrows > span { order: -1; width: 100%; text-align: center; }
 .dieButton { cursor: default; }
 .dieButton img { width: 70%; height: 68%; }
 .petalButton:focus-within .petalFocus { stroke: var(--set-accent); }
