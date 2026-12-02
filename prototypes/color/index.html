@@ -126,6 +126,10 @@ dialog button{border:0;background:var(--color-action);color:var(--color-on-actio
 @media(max-height:650px){.scene{top:38%;width:min(100%,45svh)}.question{top:64%;font-size:15px}.color-panel{top:69%;height:15%;min-height:84px;padding:0}.color-token{height:56px}.color-token span{width:36px}.actions{bottom:2.5%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .color-panel[data-surface-hidden="true"]{background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0}.color-panel[data-surface-hidden="true"]::before,.color-panel[data-surface-hidden="true"]::after{display:none}
+/* Temporary comparison control, not part of the production UI. */
+.trajectory-controls{position:absolute;top:3%;inset-inline:4%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;z-index:3}
+.trajectory-controls button{min-height:44px;padding:4px 2px;background:transparent;color:var(--color-text);border:0;border-bottom:1px solid #ffffff20;font-size:clamp(10px,3cqw,12px);opacity:.55}
+.trajectory-controls button[aria-pressed=true]{border-bottom-color:var(--color-accent);opacity:1}
 </style>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 </head>
@@ -136,7 +140,8 @@ dialog button{border:0;background:var(--color-action);color:var(--color-on-actio
 </defs></svg>
 <div class="star-stack upper" aria-hidden="true" hidden></div>
 <div class="star-stack lower" aria-hidden="true" hidden></div>
-<section class="scene" aria-label="Семь кубиков и увеличенный D20">
+<nav class="trajectory-controls" aria-label="Варианты траектории"></nav>
+<section class="scene" aria-label="Семь кубиков на общей пространственной траектории">
 <svg class="dice-lines" viewBox="60.8976 91.2563 214 214" aria-hidden="true" style="display:none">
 <ellipse cx="132.119" cy="184.01" rx="88.8333" ry="0.42" transform="rotate(-68.2874 132.119 184.01)" fill="#D9D9D9"/>
 <ellipse cx="156.729" cy="161.402" rx="88.8332" ry="0.42" transform="rotate(-16.8588 156.729 161.402)" fill="#D9D9D9"/>
@@ -152,7 +157,8 @@ dialog button{border:0;background:var(--color-action);color:var(--color-on-actio
 <footer class="actions"><span class="price">700 ₽</span><button class="next" type="button">Далее <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-5 5 5-5 5"/></svg></button></footer>
 <dialog><p></p><form method="dialog"><button>Закрыть</button></form></dialog>
 </main>
-<script>
+<script type="module">
+import { PATHS, poseAt } from "/paths.js";
 const palette=[
  ['black','Чёрный','#000000','#000000'],
  ['green','Зелёный','#1E6542','#196641'],
@@ -192,14 +198,30 @@ const slots=[
  {shape:'d20',model:'d20',label:'D20'},
  {shape:'d%',model:'d00',label:'D%'}
 ];
-const radius=.44,angle0=-167.142857142857*Math.PI/180;
-const dice=slots.map((die,i)=>({...die,x:radius*Math.cos(angle0+i*2*Math.PI/7),y:radius*Math.sin(angle0+i*2*Math.PI/7),size:.12}));
-dice.push({shape:'d20',model:'d20',label:'Увеличенный D20',x:0,y:0,size:.52,center:true});
+const dice=slots.map(die=>({...die}));
+let path=PATHS[2].id;
+const pathControls=document.querySelector('.trajectory-controls');
+function setFallback(die,pose){
+ die.el.style.left=(50+100*pose.screenX)+'%';
+ die.el.style.top=(50+100*pose.screenY)+'%';
+ die.el.style.setProperty('--size',(200*pose.screenRadius)+'%');
+}
+function setPath(id){
+ if(!PATHS.some(p=>p.id===id))return;
+ path=id;document.documentElement.dataset.trajectory=id;
+ for(const button of pathControls.children)button.setAttribute('aria-pressed',String(button.dataset.path===id));
+ if(window.updatePath)window.updatePath();
+ else dice.forEach((die,i)=>setFallback(die,poseAt(path,0,i)));
+}
+for(const {id,label} of PATHS){
+ const button=document.createElement('button');button.type='button';button.dataset.path=id;button.textContent=label;button.addEventListener('click',()=>setPath(id));pathControls.append(button);
+}
 let selected=palette[2];
 for(const die of dice){
- const el=document.createElement('div');el.className='die';el.style.left=(50+100*die.x)+'%';el.style.top=(50+100*die.y)+'%';el.style.setProperty('--size',(100*die.size)+'%');el.dataset.die=die.label;
+ const el=document.createElement('div');el.className='die';el.dataset.die=die.label;
  const img=new Image();img.alt=die.label;el.append(img);sceneEl.append(el);die.el=el;die.img=img;
 }
+setPath(path);
 const scroller=document.querySelector('.colors'),paletteMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let scrollFrame=0,settleTimer=0,looping=false,drag=null,viewportWidth=0;
 const tokens=()=>Array.from(scroller.querySelectorAll('.color-token'));
@@ -267,7 +289,7 @@ scroller.addEventListener('wheel',event=>{if(event.shiftKey&&!event.ctrlKey&&Mat
 paletteMotion.addEventListener('change',rebuild);
 new ResizeObserver(()=>{if(scroller.clientWidth!==viewportWidth){viewportWidth=scroller.clientWidth;center(middle(selected[0]))}}).observe(scroller);
 rebuild();selectColor(selected);
-window.preview={dice,palette,get selected(){return selected},selectColor};
+window.preview={dice,palette,get selected(){return selected},selectColor,get path(){return path},setPath,setFallback};
 const dialog=document.querySelector('dialog');
 document.querySelector('.next').onclick=()=>{dialog.querySelector('p').textContent='Цвет: '+selected[1]+'. Следующий экран не входит в эту визуальную проверку.';dialog.showModal()};
 </script>
@@ -277,6 +299,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { loadCastDie } from '/source/castDice.js';
 import { colorRimLight } from '/source/rimLight.js';
 import { frameSetModel } from '/source/setPreview.js';
+import { TAU, CAMERA_DISTANCE, CAMERA_HALF_SPAN, PERIOD_MS, poseAt } from '/paths.js';
 const {dice}=window.preview,sceneEl=document.querySelector('.scene');
 let renderer;
 try{
@@ -289,25 +312,25 @@ try{
  sceneEl.append(renderer.domElement);
 }catch(error){document.documentElement.dataset.graphics='fallback';console.warn('WebGL unavailable',error.message);}
 if(renderer){
- const world=new THREE.Scene(),camera=new THREE.OrthographicCamera(-.56,.56,.56,-.56,.1,10);
- camera.position.set(0,0,3);
+ const world=new THREE.Scene(),camera=new THREE.PerspectiveCamera(2*Math.atan(CAMERA_HALF_SPAN/CAMERA_DISTANCE)*180/Math.PI,1,.1,10);
+ camera.position.set(0,0,CAMERA_DISTANCE);
  const environment=await new HDRLoader().loadAsync('/environments/catalog-rim.hdr').catch(()=>null);
  renderer.toneMappingExposure=environment ? .76 : 1;
  world.add(new THREE.HemisphereLight(0xffffff,0xb9b2ad,environment ? .95 : 1.6));
- let lost=false,center=null,activeShell=window.preview.selected[3],paintedShell=activeShell,paint=null,frame=0,last=0,loaded=false;
- const CENTER_TURN_MS=12000,ORBIT_TURN_MS=40000;
- let orbitPhase=0;
- function positionOrbit(syncFallback=false){
-  const cos=Math.cos(orbitPhase),sin=Math.sin(orbitPhase);
-  for(const die of dice){
-   if(die.center)continue;
-   const x=die.x*cos-die.y*sin,y=die.x*sin+die.y*cos;
-   die.object?.position.set(x,-y,0);
-   if(syncFallback||!die.object){
-    die.el.style.left=(50+x*100)+'%';die.el.style.top=(50+y*100)+'%';
+ let lost=false,activeShell=window.preview.selected[3],paintedShell=activeShell,paint=null,frame=0,last=0,loaded=false;
+ let phase=0;
+ function positionFlow(syncFallback=false){
+  dice.forEach((die,i)=>{
+   const pose=poseAt(window.preview.path,phase,i);
+   if(die.object){
+    die.object.position.set(pose.x,pose.y,pose.z);
+    die.object.scale.setScalar(pose.radius);
+    die.object.rotation.set(.24+.27*Math.sin(pose.t+.6),.32+i*.24+.84*Math.sin(pose.t),.15*Math.cos(pose.t+i));
    }
-  }
+   if(syncFallback||!die.object)window.preview.setFallback(die,pose);
+  });
  }
+ window.updatePath=()=>{positionFlow(true);render()};
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const render=()=>{if(!lost&&!document.hidden)renderer.render(world,camera)};
  function setEnvironment(shell){if(!environment)return;const previous=world.environment;world.environment=colorRimLight(environment,shell);previous?.dispose()}
@@ -315,26 +338,25 @@ if(renderer){
  function resize(){const box=sceneEl.getBoundingClientRect();renderer.setSize(Math.max(1,box.width*1.12),Math.max(1,box.height*1.12),false);render()}
  const observer=new ResizeObserver(resize);observer.observe(sceneEl);resize();
  // Same pigment uniforms and timing as configureMotion.ts: .86s, sine.inOut.
- // One clock for all eight displayed models; rapid scrolls retain only the latest target.
+ // One clock for all seven displayed models; rapid scrolls retain only the latest target.
  function commitPaint(shell){paint=null;paintedShell=shell;for(const die of dice)die.cast?.setShell(shell);setEnvironment(shell);document.documentElement.dataset.paintShell=shell}
  function beginPaint(){if(paint||activeShell===paintedShell)return;if(!loaded||motion.matches||lost||document.hidden){commitPaint(activeShell);return}for(const die of dice)die.cast?.preparePaint(activeShell);paint={shell:activeShell,start:performance.now()}}
  function advancePaint(time){if(!paint){beginPaint();return}const t=Math.min(1,Math.max(0,(time-paint.start)/860)),value=(1-Math.cos(Math.PI*t))/2;for(const die of dice)if(die.cast)die.cast.paintProgress.value=value;if(t===1){commitPaint(paint.shell);beginPaint()}}
  window.updateCastColor=shell=>{if(shell===activeShell)return;activeShell=shell;if(!loaded||motion.matches||lost||document.hidden){commitPaint(shell);render();return}beginPaint()};
  document.documentElement.dataset.paintShell=paintedShell;
- function schedule(){if(frame)cancelAnimationFrame(frame);frame=0;if((motion.matches||lost||document.hidden)&&(paint||paintedShell!==activeShell))commitPaint(activeShell);if(!lost&&!motion.matches&&!document.hidden&&center){last=0;frame=requestAnimationFrame(animate)}else render()}
- function animate(time){frame=0;if(lost||motion.matches||document.hidden||!center)return;frame=requestAnimationFrame(animate);if(last&&time-last<33)return;const delta=last?Math.min(time-last,100):0;last=time;center.rotation.y=(center.rotation.y+delta*Math.PI*2/CENTER_TURN_MS)%(Math.PI*2);orbitPhase=(orbitPhase+delta*Math.PI*2/ORBIT_TURN_MS)%(Math.PI*2);positionOrbit();advancePaint(time);render()}
- renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;positionOrbit(true);renderer.domElement.hidden=true;for(const die of dice)die.el.classList.remove('ready');document.documentElement.dataset.graphics='fallback';schedule()});
+ function schedule(){if(frame)cancelAnimationFrame(frame);frame=0;if((motion.matches||lost||document.hidden)&&(paint||paintedShell!==activeShell))commitPaint(activeShell);if(!lost&&!motion.matches&&!document.hidden&&loaded){last=0;frame=requestAnimationFrame(animate)}else render()}
+ function animate(time){frame=0;if(lost||motion.matches||document.hidden||!loaded)return;frame=requestAnimationFrame(animate);if(last&&time-last<33)return;const delta=last?Math.min(time-last,100):0;last=time;phase=(phase+delta*TAU/PERIOD_MS)%TAU;positionFlow();advancePaint(time);render()}
+ renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;positionFlow(true);renderer.domElement.hidden=true;for(const die of dice)die.el.classList.remove('ready');document.documentElement.dataset.graphics='fallback';schedule()});
  renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;renderer.domElement.hidden=false;for(const die of dice)if(die.cast)die.el.classList.add('ready');document.documentElement.dataset.graphics='cast';schedule()});
  motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);
  async function mount(die,index){try{
  const cast=await loadCastDie({shape:die.shape,shell:activeShell,font:'nova-flat'},'',undefined,true);
  cast.setShell(activeShell);
- const pivot=new THREE.Group();pivot.add(frameSetModel(cast.scene));pivot.position.set(die.x,-die.y,0);pivot.scale.setScalar(die.size/2);
- pivot.rotation.set(die.center?-.38:.35+.13*Math.sin(index),die.center?.4:.32+index*.24,die.center?.12:.15*Math.cos(index));
- world.add(pivot);die.cast=cast;die.object=pivot;if(die.center)center=pivot;
+ const pivot=new THREE.Group();pivot.add(frameSetModel(cast.scene));
+ world.add(pivot);die.cast=cast;die.object=pivot;positionFlow();
  render();if(!lost)die.el.classList.add('ready');
  }catch(error){console.warn('Cast fallback',die.shape,error.message)}}
- await mount(dice[7],7);await Promise.all(dice.slice(0,7).map(mount));
+ await mount(dice[5],5);await Promise.all(dice.map((die,i)=>i===5?null:mount(die,i)));
  document.documentElement.dataset.graphics=dice.every(d=>d.cast)?'cast':'partial';
  document.documentElement.dataset.modelsLoaded=String(dice.filter(d=>d.cast).length);loaded=true;if(paintedShell!==activeShell)commitPaint(activeShell);schedule();
  window.addEventListener('pagehide',event=>{if(event.persisted)return;cancelAnimationFrame(frame);observer.disconnect();for(const die of dice)die.cast?.dispose();world.environment?.dispose();environment?.dispose();renderer.dispose()},{once:true});

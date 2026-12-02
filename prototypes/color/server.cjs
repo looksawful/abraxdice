@@ -30,6 +30,7 @@ createServer((req,res)=>{
  const match=path.match(/^\/source\/([a-zA-Z]+)(?:\.js)?$/);
  if(match&&sourceModules.has(match[1])){res.writeHead(200,{'Content-Type':types['.js'],'Cache-Control':'no-store'}).end(source(match[1]));return}
  if(path==='/'){root=__dirname;rel='index.html'}
+ else if(path==='/paths.js'){root=__dirname;rel='paths.js'}
  else if(path==='/tokens.css'){root=repo;rel='src/styles/tokens.css'}
  else if(/^\/models\/(?:cast|set-prototype)\/[a-z0-9-]+\.(glb|webp)$/.test(path)||/^\/numerals\/[a-z0-9-]+\.webp$/.test(path)||path==='/environments/catalog-rim.hdr'){root=join(repo,'public');rel=path.slice(1)}
  else if(/^\/three\/(?:build|examples\/jsm)\/[a-zA-Z0-9_./-]+\.js$/.test(path)){root=join(repo,'node_modules');rel=path.slice(1)}

@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PATHS, TAU, poseAt } from '../prototypes/color/paths.js';
+
+test('four closed paths give every die the same front-center position in turn', () => {
+  assert.equal(PATHS.length, 4);
+  for (const { id } of PATHS) {
+    for (let i=0; i<7; i++) {
+      const phase = -(i-5)*TAU/7;
+      const front=poseAt(id,phase,i);
+      assert.ok(Math.hypot(front.x,front.y)<1e-10);
+      assert.ok(front.z>.65 && front.radius>.18);
+      const back=poseAt(id,phase+Math.PI,i);
+      assert.ok(back.z<-.65 && back.radius<.06);
+      const loop=poseAt(id,phase+TAU,i);
+      for(const key of ['x','y','z','radius']) assert.ok(Math.abs(loop[key]-front[key])<1e-10);
+    }
+  }
+});
+
+test('all seven bounding spheres stay inside the mobile composition and separate in 3D', () => {
+  for(const {id} of PATHS){
+    for(let n=0;n<720;n++){
+      const poses=Array.from({length:7},(_,i)=>poseAt(id,n*TAU/720,i));
+      for(let i=0;i<7;i++){
+        const a=poses[i];
+        // Conservative bound at the closest side of the sphere.
+        assert.ok((Math.max(Math.abs(a.x),Math.abs(a.y))+a.radius)*3/(3-a.z-a.radius)<.5,id);
+        for(let j=0;j<i;j++){
+          const b=poses[j];
+          assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.radius+b.radius,id);
+        }
+      }
+    }
+  }
+});
