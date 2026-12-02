@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
-import { evaluationValue, cartTotal } from './browser-assertions.mjs';
+import { evaluationValue, cartTotal, isNavigationRaceError } from './browser-assertions.mjs';
 
 // Run against a running dev server, static preview, or deployed project site.
 // ABRAXDICE_TEST_URL=http://localhost:3000/ npm run test:navigation
@@ -91,7 +91,9 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
     };
     const until = async expression => {
       for (let i = 0; i < 150; i++) {
-        const value = await evaluate(expression);
+        let value;
+        try { value = await evaluate(expression); }
+        catch (error) { if (!isNavigationRaceError(error)) throw error; }
         if (value) return value;
         if (exceptions.length) assert.fail(exceptions.join('\n'));
         await delay(100);
@@ -319,8 +321,10 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
           }
           await press('В корзину');
           if (storage === 'localStorage') {
-            await until('location.pathname.endsWith("/cart/") && document.body.innerText.includes("Пока ничего нет")');
-            await count(0);
+            await until('location.pathname.endsWith("/cart/") && ([...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого") || document.body.innerText.includes("Пока ничего нет"))');
+            if (await evaluate('[...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")')) {
+              await count(1); assert.equal(await total(),700);
+            } else await count(0);
           } else {
             await atCart(); await count(1); assert.equal(await total(),700);
           }

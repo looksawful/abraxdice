@@ -1,10 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluationValue, cartTotal } from './browser-assertions.mjs';
+import { evaluationValue, cartTotal, isNavigationRaceError } from './browser-assertions.mjs';
 
 test('CDP JavaScript exceptions are errors, while an unfinished DOM value is undefined', () => {
   assert.throws(() => evaluationValue({ exceptionDetails: { text: 'Uncaught', exception: { description: 'TypeError: stale DOM' } } }), /TypeError: stale DOM/);
   assert.equal(evaluationValue({ result: { type: 'undefined' } }), undefined);
+});
+
+test('only a CDP navigation race is retryable', () => {
+  assert.equal(isNavigationRaceError(new Error('{"code":-32000,"message":"Inspected target navigated or closed"}')), true);
+  assert.equal(isNavigationRaceError(new Error('TypeError: stale DOM')), false);
 });
 
 test('cart total waits for the current cart DOM and retains exact amount assertions', async () => {
