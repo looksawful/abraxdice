@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ru" data-theme="dark" data-set-color="red" data-set-ink="gold">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>abraxdice — Цвет</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/tokens.css">
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark;background:#101010}
+body{margin:0;min-height:100svh;display:grid;place-items:center;font-family:var(--ff-body);color:var(--color-text);background:#101010}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}
+.screen{position:relative;isolation:isolate;width:min(100%,390px);height:min(844px,100svh);min-height:580px;overflow:hidden;background:var(--color-background);container-type:inline-size}
+@media(max-width:479px){.screen{width:100%;height:100svh}}
+/* The two source stars are separate. Each uses the same authored gradients and
+   polygon. Interpolated masks crossfade adjacent Gaussian blur levels in
+   screen coordinates, so both stars grow softer towards the bottom. */
+.star-stack{position:absolute;inset:0;isolation:isolate;pointer-events:none;z-index:-3;opacity:.32}
+.star-stack.lower{z-index:-2;mix-blend-mode:normal}
+@supports(mix-blend-mode:plus-darker){.star-stack.lower{mix-blend-mode:plus-darker}}
+.blur-band{position:absolute;inset:0;mix-blend-mode:plus-lighter;mask-image:var(--band-mask)}
+.star-source{position:absolute;left:5.04%;width:92%;top:13.31%;height:41.22%;transform:scale(1.25);transform-origin:center;filter:blur(var(--band-blur)) url(#source-opacity)}
+.lower .star-source{top:24.75%}
+.star-art{width:100%;height:100%;clip-path:var(--star-shape);
+background:linear-gradient(180deg,#FF0004 33.03%,#FFC400 100%),linear-gradient(15.01deg,#000000 5.41%,#0000FF 18.79%,#000000 32.16%,#000000 45.54%,#00FF00 58.92%,#000000 72.3%,#000000 85.67%,#FF0000 94.59%),conic-gradient(from 180deg at 50% 50%,#00A2FF 0deg,#000000 36deg,#000000 90deg,#00FF00 144deg,#000000 198deg,#000000 252deg,#0000FF 306deg,#00A1FF 360deg);
+background-blend-mode:exclusion,difference,normal;}
+.lower .star-art{transform:rotate(180deg)}
+.scene{position:absolute;top:39.1%;left:50%;width:min(100%,46.1svh);aspect-ratio:1;transform:translate(-50%,-50%);isolation:isolate}
+.dice-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:-1;transform:scale(1.38);transform-origin:center;mask-image:linear-gradient(to bottom,#000 0%,#000 85%,transparent 94%)}
+.die{position:absolute;transform:translate(-50%,-50%);width:var(--size);height:var(--size);pointer-events:none}
+.die img{width:100%;height:100%;object-fit:contain}
+.die.ready img{visibility:hidden}
+.screen[data-body=clear] .die img{filter:grayscale(1) brightness(2)}
+.scene canvas{position:absolute;left:-6%;top:-6%;display:block;width:112%;height:112%;pointer-events:none}
+.scene canvas[hidden]{display:none!important}
+.question{position:absolute;inset:65.15% 4% auto;margin:0;text-align:center;font-size:clamp(16px,4.7cqw,19px);font-weight:400;line-height:1.25;letter-spacing:var(--tracking-heading);text-wrap:balance}
+.color-panel{position:absolute;inset:70% 4.2% auto;min-height:100px;height:12%;display:grid;align-content:center;gap:0;padding:4px 0;border:0;border-radius:var(--radius-md)}
+/* Liquid Glass: Jestei Pool ContentSection.module.scss, 88bc3eb5.
+   Reused optical styles; layout/radius remain Abraxdice ColorPicker. */
+.color-panel{overflow:hidden;
+  isolation: isolate;
+  background: rgba(0, 0, 0, 0.34);
+  box-shadow:
+    inset 6px 8px 24px -12px rgba(255, 255, 255, 0.22),
+    inset 22px 0 34px -34px rgba(255, 255, 255, 0.11),
+    inset -22px 0 34px -34px rgba(255, 255, 255, 0.09),
+    inset 0 0 0 0 rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.color-panel::before{
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(
+      from 300deg at 8% 10%,
+      rgba(255, 255, 255, 0.58) 0deg,
+      rgba(255, 255, 255, 0.38) 32deg,
+      rgba(255, 255, 255, 0.22) 70deg,
+      rgba(255, 255, 255, 0.1) 112deg,
+      rgba(255, 255, 255, 0.07) 145deg,
+      rgba(255, 255, 255, 0.16) 170deg,
+      rgba(255, 255, 255, 0.48) 202deg,
+      rgba(255, 255, 255, 0.28) 236deg,
+      rgba(255, 255, 255, 0.12) 270deg,
+      rgba(255, 255, 255, 0.07) 302deg,
+      rgba(255, 255, 255, 0.26) 332deg,
+      rgba(255, 255, 255, 0.58) 360deg
+    );
+    -webkit-mask: linear-gradient(#fff, #fff) content-box, linear-gradient(#fff, #fff);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff, #fff) content-box, linear-gradient(#fff, #fff);
+    mask-composite: exclude;
+    opacity: 0;
+    mix-blend-mode: screen;
+    pointer-events: none;
+    z-index: 0;
+}
+.color-panel::after{
+    content: '';
+    position: absolute;
+    inset: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(135% 105% at 50% 100%, rgba(0, 0, 0, 0.16), transparent 42%),
+      radial-gradient(95% 120% at 0% 50%, rgba(255, 255, 255, 0.028), transparent 64%),
+      radial-gradient(95% 120% at 100% 50%, rgba(255, 255, 255, 0.028), transparent 64%);
+    opacity: 0.68;
+    z-index: 0;
+}
+.color-panel > *{position:relative;z-index:1}
+@supports (((-webkit-mask:linear-gradient(#fff,#fff)) and (-webkit-mask-composite:xor)) or ((mask:linear-gradient(#fff,#fff)) and (mask-composite:exclude))){.color-panel::before{opacity:.9}}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.color-panel{background:rgba(0,0,0,.44)}}
+
+.colors{--slot:68px;--gap:8px;position:relative;display:flex;align-items:center;gap:var(--gap);width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:auto;padding:6px max(0px,calc((100% - var(--slot))/2));-webkit-overflow-scrolling:touch;touch-action:pan-x;user-select:none;outline-offset:-2px}
+.colors::-webkit-scrollbar{display:none}
+.color-strip{display:flex;gap:var(--gap);flex:none;align-items:center}
+.colors[data-looping=true]{mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent)}
+.colors.is-dragging{scroll-snap-type:none;cursor:grabbing}
+.color-token{flex:0 0 var(--slot);width:var(--slot);height:68px;display:grid;place-items:center;scroll-snap-align:center;scroll-snap-stop:normal;padding:0;border:0;background:transparent;color:inherit;border-radius:var(--radius-sm)}
+.color-token span{display:block;width:clamp(37px,12.15cqw,48px);aspect-ratio:1;border-radius:var(--radius-full);background:var(--swatch);box-shadow:inset 0 0 0 1px #ffffff18;transition:none}
+.color-token[data-selected=true] span{box-shadow:0 0 0 2px var(--color-surface),0 0 0 3.5px var(--color-accent)}
+.palette-pagination{display:flex;justify-content:center;align-items:center;gap:5px;height:12px;pointer-events:none}
+.palette-pagination span{display:block;width:4px;height:4px;border-radius:999px;background:var(--color-text);opacity:.28}
+.palette-pagination span[data-active=true]{width:17px;opacity:.85}
+@media(prefers-reduced-motion:no-preference){
+ .color-token span{transition:box-shadow .24s}
+ .palette-pagination span{transition:width .18s ease,opacity .18s ease}
+ @supports (animation-timeline: view(inline)){
+  .color-token span{animation:palette-center-focus linear both;animation-timeline:view(inline)}
+ }
+}
+@keyframes palette-center-focus{from,to{scale:.76}30%,70%{scale:.93}50%{scale:1.2}}
+.actions{position:absolute;inset:auto 8% max(4.3%,env(safe-area-inset-bottom)) 8%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.price{font-size:clamp(22px,6.1cqw,24px);font-weight:500;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--color-accent)}
+.next{min-height:3rem;padding:.5rem .875rem;display:flex;align-items:center;justify-content:center;gap:.5rem;border:1px solid transparent;border-radius:var(--radius-sm);background:var(--color-action);color:var(--color-on-action);font:500 .875rem/1.4 var(--ff-body);transition:background .24s}
+.next:hover{background:var(--color-accent-hover)}
+.next svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+dialog{max-width:min(86%,320px);background:var(--color-surface);color:var(--color-text);border:var(--border-default);border-radius:var(--radius-md);padding:20px}
+dialog::backdrop{background:#0009}
+dialog p{font-size:.875rem;line-height:1.45}
+dialog button{border:0;background:var(--color-action);color:var(--color-on-action);border-radius:var(--radius-sm);min-height:44px;padding:8px 16px}
+@media(max-height:650px){.scene{top:38%;width:min(100%,45svh)}.question{top:64%;font-size:15px}.color-panel{top:69%;height:15%;min-height:84px;padding:0}.color-token{height:56px}.color-token span{width:36px}.actions{bottom:2.5%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.color-panel[data-surface-hidden="true"]{background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0}.color-panel[data-surface-hidden="true"]::before,.color-panel[data-surface-hidden="true"]::after{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head>
+<body>
+<main class="screen" data-body="red" aria-label="Конструктор — цвет">
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<filter id="source-opacity" x="-150%" y="-150%" width="400%" height="400%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="4.3"/></feComponentTransfer></filter>
+</defs></svg>
+<div class="star-stack upper" aria-hidden="true" hidden></div>
+<div class="star-stack lower" aria-hidden="true" hidden></div>
+<section class="scene" aria-label="Семь кубиков и увеличенный D20">
+<svg class="dice-lines" viewBox="60.8976 91.2563 214 214" aria-hidden="true" style="display:none">
+<ellipse cx="132.119" cy="184.01" rx="88.8333" ry="0.42" transform="rotate(-68.2874 132.119 184.01)" fill="#D9D9D9"/>
+<ellipse cx="156.729" cy="161.402" rx="88.8332" ry="0.42" transform="rotate(-16.8588 156.729 161.402)" fill="#D9D9D9"/>
+<ellipse cx="189.749" cy="166.545" rx="88.8333" ry="0.42" transform="rotate(34.5697 189.749 166.545)" fill="#D9D9D9"/>
+<ellipse cx="206.314" cy="195.568" rx="88.8333" ry="0.42" transform="rotate(85.9983 206.314 195.568)" fill="#D9D9D9"/>
+<ellipse cx="193.951" cy="226.615" rx="88.8333" ry="0.42" transform="rotate(137.427 193.951 226.615)" fill="#D9D9D9"/>
+<ellipse cx="161.969" cy="236.308" rx="88.8333" ry="0.42" transform="rotate(-171.145 161.969 236.308)" fill="#D9D9D9"/>
+<ellipse cx="134.452" cy="217.346" rx="88.8333" ry="0.42" transform="rotate(-119.716 134.452 217.346)" fill="#D9D9D9"/>
+</svg>
+</section>
+<h1 class="question" id="question">Какого цвета будут кубики?</h1>
+<section class="color-panel" data-surface-hidden="true" aria-labelledby="question"><div class="colors" role="listbox" aria-label="Цвет корпуса, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div><div class="palette-pagination" aria-hidden="true"></div></section>
+<footer class="actions"><span class="price">700 ₽</span><button class="next" type="button">Далее <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-5 5 5-5 5"/></svg></button></footer>
+<dialog><p></p><form method="dialog"><button>Закрыть</button></form></dialog>
+</main>
+<script>
+const palette=[
+ ['black','Чёрный','#000000','#000000'],
+ ['green','Зелёный','#1E6542','#196641'],
+ ['red','Красный','#A52F37','#A62D35'],
+ ['blue','Синий','#205DA6','#215BA8'],
+ ['purple','Фиолетовый','#6F488A','#70468b'],
+ ['amber','Янтарный','#C3862E','#c48625'],
+ ['clear','Бесцветный','#C8CED2','#c8ced2']
+];
+const screen=document.querySelector('.screen'),sceneEl=document.querySelector('.scene');
+const sourcePath="M169.888 67.5L175.908 148.258L219.846 79.4698L186.569 153.697L258.359 112.637L193.409 163.329L276.604 159.404L194.86 174.947L270.402 209.056L190.59 185.891L241.174 250.219L181.578 193.652L195.615 273.463L169.888 196.453L144.162 273.463L158.198 193.652L98.6025 250.219L149.186 185.891L69.3739 209.056L144.917 174.947L63.172 159.404L146.368 163.329L81.4174 112.637L153.207 153.697L119.93 79.4698L163.868 148.258Z";
+const coords=[...sourcePath.matchAll(/[ML](-?[\d.]+)\s+(-?[\d.]+)/g)].map(m=>[(Number(m[1])-62.388)/215*100,(Number(m[2])-67.5)/209*100]);
+screen.style.setProperty('--star-shape','polygon('+coords.map(([x,y])=>x.toFixed(5)+'% '+y.toFixed(5)+'%').join(',')+')');
+function progressiveStar(container,top){
+ const levels=10;
+ // Figma SVG reports stdDeviation=0 and omits the progressive endpoints.
+ // The following two endpoint radii are calibrated preview values, not exported measurements.
+ const startBlur=3.0,endBlur=12.0;
+ const positions=Array.from({length:levels},(_,i)=>top-3+47.22*i/(levels-1));
+ for(let i=0;i<levels;i++){
+  const band=document.createElement('div');band.className='blur-band';
+  const position=positions[i];
+  const stops=[i===0?'black 0%':'transparent '+positions[i-1]+'%','black '+position+'%',i===levels-1?'black 100%':'transparent '+positions[i+1]+'%'];
+  band.style.setProperty('--band-mask','linear-gradient(to bottom,'+stops.join(',')+')');
+  band.style.setProperty('--band-blur',(startBlur+(endBlur-startBlur)*i/(levels-1))+'cqw');
+  band.innerHTML='<div class="star-source"><div class="star-art"></div></div>';container.append(band);
+ }
+}
+progressiveStar(document.querySelector('.upper'),13.31);
+progressiveStar(document.querySelector('.lower'),24.75);
+const slots=[
+ {shape:'d4',model:'d4-1',label:'D4'},
+ {shape:'d6',model:'d6-1',label:'D6'},
+ {shape:'d8',model:'d8',label:'D8'},
+ {shape:'d12',model:'d12',label:'D12'},
+ {shape:'d10',model:'d10',label:'D10'},
+ {shape:'d20',model:'d20',label:'D20'},
+ {shape:'d%',model:'d00',label:'D%'}
+];
+const radius=.44,angle0=-167.142857142857*Math.PI/180;
+const dice=slots.map((die,i)=>({...die,x:radius*Math.cos(angle0+i*2*Math.PI/7),y:radius*Math.sin(angle0+i*2*Math.PI/7),size:.12}));
+dice.push({shape:'d20',model:'d20',label:'Увеличенный D20',x:0,y:0,size:.52,center:true});
+let selected=palette[2];
+for(const die of dice){
+ const el=document.createElement('div');el.className='die';el.style.left=(50+100*die.x)+'%';el.style.top=(50+100*die.y)+'%';el.style.setProperty('--size',(100*die.size)+'%');el.dataset.die=die.label;
+ const img=new Image();img.alt=die.label;el.append(img);sceneEl.append(el);die.el=el;die.img=img;
+}
+const scroller=document.querySelector('.colors'),paletteMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let scrollFrame=0,settleTimer=0,looping=false,drag=null,viewportWidth=0;
+const tokens=()=>Array.from(scroller.querySelectorAll('.color-token'));
+const pagination=document.querySelector('.palette-pagination');
+const markers=palette.map(item=>{const dot=document.createElement('span');dot.dataset.color=item[0];pagination.append(dot);return dot});
+const nativeFocus=CSS.supports('animation-timeline: view(inline)');
+function updateFocus(){
+ if(nativeFocus)return;
+ const x=scroller.scrollLeft+scroller.clientWidth/2;
+ for(const b of tokens()){
+  const distance=Math.min(1,Math.abs(b.offsetLeft+b.offsetWidth/2-x)/((scroller.clientWidth+b.offsetWidth)/2));
+  const scale=distance<=.4?1.2-(.27/.4)*distance:.93-(.17/.6)*(distance-.4);
+  b.firstElementChild.style.scale=paletteMotion.matches?'':String(scale);
+ }
+}
+function selectColor(item){
+ selected=item;screen.dataset.body=item[0];document.documentElement.dataset.setColor=item[0];
+ for(const dot of markers)dot.dataset.active=String(dot.dataset.color===item[0]);
+ for(const b of tokens()){
+  const active=b.dataset.color===item[0];b.dataset.selected=String(active);
+  if(b.closest('[data-copy="1"]'))b.setAttribute('aria-selected',String(active));
+ }
+ scroller.setAttribute('aria-activedescendant','color-'+item[0]);
+ for(const die of dice)die.img.src='/models/set-prototype/'+die.model+'-'+(item[0]==='clear'?'black':item[0])+'.webp';
+ window.updateCastColor?.(item[3]);
+}
+function position(token){return token.offsetLeft+token.offsetWidth/2-scroller.clientWidth/2}
+function middle(id){return scroller.querySelector('[data-copy="1"] [data-color="'+id+'"]')}
+function center(token){if(token)scroller.scrollLeft=position(token)}
+function nearest(){const point=scroller.scrollLeft+scroller.clientWidth/2;return tokens().reduce((best,b)=>!best||Math.abs(b.offsetLeft+b.offsetWidth/2-point)<Math.abs(best.offsetLeft+best.offsetWidth/2-point)?b:best,null)}
+function updateSelection(){scrollFrame=0;updateFocus();const b=nearest();if(b&&b.dataset.color!==selected[0])selectColor(palette.find(item=>item[0]===b.dataset.color))}
+function settle(){
+ clearTimeout(settleTimer);if(drag)return;
+ updateSelection();const b=nearest();if(!b)return;
+ if(looping&&b.closest('.color-strip').dataset.copy!=='1')center(middle(b.dataset.color));
+}
+function onScroll(){if(!scrollFrame)scrollFrame=requestAnimationFrame(updateSelection);clearTimeout(settleTimer);settleTimer=setTimeout(settle,140)}
+function rebuild(){
+ clearTimeout(settleTimer);cancelAnimationFrame(scrollFrame);scrollFrame=0;looping=!paletteMotion.matches;scroller.dataset.looping=String(looping);
+ const fragment=document.createDocumentFragment();
+ for(const copy of looping?[0,1,2]:[1]){
+  const strip=document.createElement('div');strip.className='color-strip';strip.dataset.copy=String(copy);
+  if(copy!==1)strip.setAttribute('aria-hidden','true');else strip.setAttribute('role','presentation');
+  for(const item of palette){
+   const b=document.createElement('div');b.className='color-token';b.dataset.color=item[0];b.dataset.selected=String(item===selected);b.style.setProperty('--swatch',item[2]);
+   if(copy===1){b.id='color-'+item[0];b.setAttribute('role','option');b.setAttribute('aria-label',item[1]);b.setAttribute('aria-selected',String(item===selected))}
+   b.innerHTML='<span aria-hidden="true"></span>';strip.append(b);
+  }fragment.append(strip);
+ }
+ scroller.replaceChildren(fragment);center(middle(selected[0]));updateFocus();viewportWidth=scroller.clientWidth;scroller.setAttribute('aria-activedescendant','color-'+selected[0]);
+}
+scroller.addEventListener('scroll',onScroll,{passive:true});
+scroller.addEventListener('scrollend',settle);
+scroller.addEventListener('keydown',event=>{
+ if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();
+ const index=palette.indexOf(selected);let next=event.key==='Home'?0:event.key==='End'?palette.length-1:index+(event.key==='ArrowRight'?1:-1);
+ if(looping)next=(next+palette.length)%palette.length;else next=Math.max(0,Math.min(palette.length-1,next));
+ center(middle(palette[next][0]));updateSelection();
+});
+scroller.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button===0)drag={id:event.pointerId,x:event.clientX,left:scroller.scrollLeft,moved:false}});
+scroller.addEventListener('pointermove',event=>{if(!drag||event.pointerId!==drag.id)return;if(!(event.buttons&1)){drag=null;scroller.classList.remove('is-dragging');return}const dx=event.clientX-drag.x;if(!drag.moved&&Math.abs(dx)<5)return;if(!drag.moved){drag.moved=true;scroller.classList.add('is-dragging');scroller.setPointerCapture(event.pointerId)}event.preventDefault();scroller.scrollLeft=drag.left-dx});
+function finishDrag(event){if(!drag||event.pointerId!==drag.id)return;drag=null;scroller.classList.remove('is-dragging');if(scroller.hasPointerCapture(event.pointerId))scroller.releasePointerCapture(event.pointerId);center(nearest());settle()}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])scroller.addEventListener(type,finishDrag);
+scroller.addEventListener('wheel',event=>{if(event.shiftKey&&!event.ctrlKey&&Math.abs(event.deltaY)>Math.abs(event.deltaX)){event.preventDefault();scroller.scrollLeft+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?scroller.clientWidth:1)}},{passive:false});
+paletteMotion.addEventListener('change',rebuild);
+new ResizeObserver(()=>{if(scroller.clientWidth!==viewportWidth){viewportWidth=scroller.clientWidth;center(middle(selected[0]))}}).observe(scroller);
+rebuild();selectColor(selected);
+window.preview={dice,palette,get selected(){return selected},selectColor};
+const dialog=document.querySelector('dialog');
+document.querySelector('.next').onclick=()=>{dialog.querySelector('p').textContent='Цвет: '+selected[1]+'. Следующий экран не входит в эту визуальную проверку.';dialog.showModal()};
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { loadCastDie } from '/source/castDice.js';
+import { colorRimLight } from '/source/rimLight.js';
+import { frameSetModel } from '/source/setPreview.js';
+const {dice}=window.preview,sceneEl=document.querySelector('.scene');
+let renderer;
+try{
+ renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.setClearColor(0xffffff,0);
+ renderer.domElement.setAttribute('aria-hidden','true');
+ sceneEl.append(renderer.domElement);
+}catch(error){document.documentElement.dataset.graphics='fallback';console.warn('WebGL unavailable',error.message);}
+if(renderer){
+ const world=new THREE.Scene(),camera=new THREE.OrthographicCamera(-.56,.56,.56,-.56,.1,10);
+ camera.position.set(0,0,3);
+ const environment=await new HDRLoader().loadAsync('/environments/catalog-rim.hdr').catch(()=>null);
+ renderer.toneMappingExposure=environment ? .76 : 1;
+ world.add(new THREE.HemisphereLight(0xffffff,0xb9b2ad,environment ? .95 : 1.6));
+ let lost=false,center=null,activeShell=window.preview.selected[3],paintedShell=activeShell,paint=null,frame=0,last=0,loaded=false;
+ const CENTER_TURN_MS=12000,ORBIT_TURN_MS=40000;
+ let orbitPhase=0;
+ function positionOrbit(syncFallback=false){
+  const cos=Math.cos(orbitPhase),sin=Math.sin(orbitPhase);
+  for(const die of dice){
+   if(die.center)continue;
+   const x=die.x*cos-die.y*sin,y=die.x*sin+die.y*cos;
+   die.object?.position.set(x,-y,0);
+   if(syncFallback||!die.object){
+    die.el.style.left=(50+x*100)+'%';die.el.style.top=(50+y*100)+'%';
+   }
+  }
+ }
+ const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const render=()=>{if(!lost&&!document.hidden)renderer.render(world,camera)};
+ function setEnvironment(shell){if(!environment)return;const previous=world.environment;world.environment=colorRimLight(environment,shell);previous?.dispose()}
+ setEnvironment(activeShell);
+ function resize(){const box=sceneEl.getBoundingClientRect();renderer.setSize(Math.max(1,box.width*1.12),Math.max(1,box.height*1.12),false);render()}
+ const observer=new ResizeObserver(resize);observer.observe(sceneEl);resize();
+ // Same pigment uniforms and timing as configureMotion.ts: .86s, sine.inOut.
+ // One clock for all eight displayed models; rapid scrolls retain only the latest target.
+ function commitPaint(shell){paint=null;paintedShell=shell;for(const die of dice)die.cast?.setShell(shell);setEnvironment(shell);document.documentElement.dataset.paintShell=shell}
+ function beginPaint(){if(paint||activeShell===paintedShell)return;if(!loaded||motion.matches||lost||document.hidden){commitPaint(activeShell);return}for(const die of dice)die.cast?.preparePaint(activeShell);paint={shell:activeShell,start:performance.now()}}
+ function advancePaint(time){if(!paint){beginPaint();return}const t=Math.min(1,Math.max(0,(time-paint.start)/860)),value=(1-Math.cos(Math.PI*t))/2;for(const die of dice)if(die.cast)die.cast.paintProgress.value=value;if(t===1){commitPaint(paint.shell);beginPaint()}}
+ window.updateCastColor=shell=>{if(shell===activeShell)return;activeShell=shell;if(!loaded||motion.matches||lost||document.hidden){commitPaint(shell);render();return}beginPaint()};
+ document.documentElement.dataset.paintShell=paintedShell;
+ function schedule(){if(frame)cancelAnimationFrame(frame);frame=0;if((motion.matches||lost||document.hidden)&&(paint||paintedShell!==activeShell))commitPaint(activeShell);if(!lost&&!motion.matches&&!document.hidden&&center){last=0;frame=requestAnimationFrame(animate)}else render()}
+ function animate(time){frame=0;if(lost||motion.matches||document.hidden||!center)return;frame=requestAnimationFrame(animate);if(last&&time-last<33)return;const delta=last?Math.min(time-last,100):0;last=time;center.rotation.y=(center.rotation.y+delta*Math.PI*2/CENTER_TURN_MS)%(Math.PI*2);orbitPhase=(orbitPhase+delta*Math.PI*2/ORBIT_TURN_MS)%(Math.PI*2);positionOrbit();advancePaint(time);render()}
+ renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;positionOrbit(true);renderer.domElement.hidden=true;for(const die of dice)die.el.classList.remove('ready');document.documentElement.dataset.graphics='fallback';schedule()});
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;renderer.domElement.hidden=false;for(const die of dice)if(die.cast)die.el.classList.add('ready');document.documentElement.dataset.graphics='cast';schedule()});
+ motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);
+ async function mount(die,index){try{
+ const cast=await loadCastDie({shape:die.shape,shell:activeShell,font:'nova-flat'},'',undefined,true);
+ cast.setShell(activeShell);
+ const pivot=new THREE.Group();pivot.add(frameSetModel(cast.scene));pivot.position.set(die.x,-die.y,0);pivot.scale.setScalar(die.size/2);
+ pivot.rotation.set(die.center?-.38:.35+.13*Math.sin(index),die.center?.4:.32+index*.24,die.center?.12:.15*Math.cos(index));
+ world.add(pivot);die.cast=cast;die.object=pivot;if(die.center)center=pivot;
+ render();if(!lost)die.el.classList.add('ready');
+ }catch(error){console.warn('Cast fallback',die.shape,error.message)}}
+ await mount(dice[7],7);await Promise.all(dice.slice(0,7).map(mount));
+ document.documentElement.dataset.graphics=dice.every(d=>d.cast)?'cast':'partial';
+ document.documentElement.dataset.modelsLoaded=String(dice.filter(d=>d.cast).length);loaded=true;if(paintedShell!==activeShell)commitPaint(activeShell);schedule();
+ window.addEventListener('pagehide',event=>{if(event.persisted)return;cancelAnimationFrame(frame);observer.disconnect();for(const die of dice)die.cast?.dispose();world.environment?.dispose();environment?.dispose();renderer.dispose()},{once:true});
+}
+</script>
+</body></html>
