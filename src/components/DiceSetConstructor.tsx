@@ -12,7 +12,7 @@ import styles from './DiceSetConstructor.module.css';
 const steps = ['Цвет', 'Форма', 'Цифры', 'Наполнитель'];
 const titles = ['Цвет набора', 'Форма кубиков', 'Шрифт и цвет цифр', 'Наполнитель'];
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-const fillerIcons: Record<Filler, typeof Gem> = { none: CircleOff, glow: Sparkles, moss: Sprout, glass: Gem, foil: Layers3, glitter: Sparkles, 'black-streaks': Waves, 'white-streaks': Waves, stones: Mountain };
+const fillerIcons: Record<Filler, typeof Gem> = { none: CircleOff, glow: Sparkles, moss: Sprout, glass: Gem, foil: Layers3, glitter: Sparkles, 'black-streaks': Waves, 'white-streaks': Waves, stones: Mountain, 'glitter-red': Sparkles, 'glitter-green': Sparkles, 'glitter-rainbow': Sparkles, 'glitter-clear': Sparkles };
 export default function DiceSetConstructor() {
   const params = useSearchParams(); const router = useRouter(); const cart = useCart();
   const rawStep = Number(params.get('step')); const screen = rawStep >= 1 && rawStep <= 4 && Number.isInteger(rawStep) ? rawStep : 1;

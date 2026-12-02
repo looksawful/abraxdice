@@ -1,17 +1,27 @@
 import { diceTypes, type DiceType } from './catalog.ts';
 
+// Physical choices and provisional on-screen optics share stable IDs.
+// Existing calibration is preserved; additional toner hues await cast samples.
 export const bodyColors = [
-  { id: 'black', name: 'Чёрный', swatch: '#000000', preview: '#333438' },
-  { id: 'green', name: 'Зелёный', swatch: '#196641', preview: '#186b45' },
-  { id: 'red', name: 'Красный', swatch: '#a62d35', preview: '#a62d35' },
-  { id: 'blue', name: 'Синий', swatch: '#215ba8', preview: '#245da9' },
-  { id: 'purple', name: 'Фиолетовый', swatch: '#70468b', preview: '#70468b' },
-  { id: 'amber', name: 'Янтарный', swatch: '#c48625', preview: '#c48625' },
-  { id: 'clear', name: 'Бесцветный', swatch: '#c8ced2', preview: '#d7dfe4' },
+  { id: 'black', name: 'Чёрный', swatch: '#000000', preview: '#333438', shell: '#000000', previewSwatch: '#000000', tint: '#55515e', rim: [.78,.87,1], thumbnail: 'black' },
+  { id: 'green', name: 'Зелёный', swatch: '#196641', preview: '#186b45', shell: '#196641', previewSwatch: '#1E6542', tint: '#58d096', rim: [.38,1,.66], thumbnail: 'green' },
+  { id: 'red', name: 'Красный', swatch: '#a62d35', preview: '#a62d35', shell: '#A62D35', previewSwatch: '#A52F37', tint: '#dc5965', rim: [1,.39,.36], thumbnail: 'red' },
+  { id: 'blue', name: 'Синий', swatch: '#215ba8', preview: '#245da9', shell: '#215BA8', previewSwatch: '#205DA6', tint: '#6aa7ed', rim: [.37,.67,1], thumbnail: 'blue' },
+  { id: 'purple', name: 'Фиолетовый', swatch: '#70468b', preview: '#70468b', shell: '#70468b', previewSwatch: '#6F488A', tint: '#b18bce', rim: [.68,.4,1], thumbnail: 'purple' },
+  { id: 'amber', name: 'Янтарный', swatch: '#c48625', preview: '#c48625', shell: '#c48625', previewSwatch: '#C3862E', tint: '#efbf79', rim: [1,.68,.33], thumbnail: 'amber' },
+  { id: 'clear', name: 'Бесцветный', swatch: '#c8ced2', preview: '#d7dfe4', shell: '#c8ced2', previewSwatch: '#C8CED2', tint: '#e5e6e8', rim: [1,1,1], thumbnail: 'black' },
+  { id: 'water-blue', name: 'Синяя вода', swatch: '#63add9', preview: '#63add9', shell: '#63add9', previewSwatch: '#63add9', tint: '#a1d9fa', rim: [.55,.83,1], thumbnail: 'blue' },
+  { id: 'water-turquoise', name: 'Бирюзовая вода', swatch: '#33b9ae', preview: '#33b9ae', shell: '#33b9ae', previewSwatch: '#33b9ae', tint: '#83e7dc', rim: [.35,1,.91], thumbnail: 'green' },
+  { id: 'yellow', name: 'Жёлтый', swatch: '#dbbd32', preview: '#dbbd32', shell: '#dbbd32', previewSwatch: '#dbbd32', tint: '#f3e28c', rim: [1,.91,.35], thumbnail: 'amber' },
+  { id: 'brown', name: 'Коричневый', swatch: '#754632', preview: '#754632', shell: '#754632', previewSwatch: '#754632', tint: '#ad7854', rim: [1,.59,.37], thumbnail: 'amber' },
+  { id: 'warm-red', name: 'Тёплый красный', swatch: '#c5472d', preview: '#c5472d', shell: '#c5472d', previewSwatch: '#c5472d', tint: '#ef8463', rim: [1,.52,.33], thumbnail: 'red' },
 ] as const;
+export type CastShell = typeof bodyColors[number]['shell'];
 export const numeralColors = [
-  { id: 'gold', name: 'Золото' },
-  { id: 'silver', name: 'Серебро' },
+  { id: 'gold', name: 'Золото', paint: '#d49b38', metalness: .69, roughness: .33 },
+  { id: 'silver', name: 'Серебро', paint: '#c4c8ce', metalness: .69, roughness: .33 },
+  { id: 'white', name: 'Белый', paint: '#f1f0eb', metalness: 0, roughness: .55 },
+  { id: 'black', name: 'Чёрный', paint: '#161616', metalness: 0, roughness: .55 },
 ] as const;
 export const numeralFonts = [
   { id: 'nova-flat', name: 'Nova Flat Book' },
@@ -20,9 +30,13 @@ export const numeralFonts = [
   { id: 'gothica', name: 'Gothica Bold' },
 ] as const;
 export const fillers = [
-  { id: 'none', name: 'Без наполнителя' }, { id: 'glow', name: 'Люминофор' },
+  { id: 'none', name: 'Без наполнителя' }, { id: 'glow', name: 'Синий люминофор' },
   { id: 'moss', name: 'Ягель' }, { id: 'glass', name: 'Зеркальная крошка' },
   { id: 'foil', name: 'Поталь' }, { id: 'glitter', name: 'Глиттер' },
+  { id: 'glitter-red', name: 'Красный глиттер' },
+  { id: 'glitter-green', name: 'Зелёный глиттер' },
+  { id: 'glitter-rainbow', name: 'Радужный глиттер' },
+  { id: 'glitter-clear', name: 'Прозрачный глиттер' },
   { id: 'black-streaks', name: 'Чёрные подтёки' }, { id: 'white-streaks', name: 'Белые подтёки' },
   { id: 'stones', name: 'Камни' },
 ] as const;
@@ -31,6 +45,18 @@ export type BodyColor = typeof bodyColors[number]['id'];
 export type NumeralColor = typeof numeralColors[number]['id'];
 export type NumeralFont = typeof numeralFonts[number]['id'];
 export type Filler = typeof fillers[number]['id'];
+
+/** Supplier references are not photographs of our own cast samples. */
+export const fillerReferences: Partial<Record<Filler,string>> = {
+  glow: 'https://epoxymaster.ru/novinki/glow-in-the-dark-white-purple/',
+  moss: 'https://epoxymaster.ru/mokh-i-tsvety/mokh-yagel-stabilizirovannyy/',
+  glass: 'https://epoxymaster.ru/steklyannaya-kroshka/steklyannaya-kroshka-zerkalnaya-nabor-pod-metall/',
+  foil: 'https://epoxymaster.ru/potal/potal-khlopya-zoloto-5g/',
+};
+export function fillerPreviewImage(id: Filler): string {
+  return '/photos/filler-'+(id==='glitter-rainbow'?'glitter':id)+'.webp';
+}
+
 export type Material = 'resin';
 export type ShapeOrderAvailability = 'available' | 'unavailable';
 type ShapeOption<Id extends string = string> = Readonly<{ id: Id; name: string; orderAvailability: ShapeOrderAvailability }>;
@@ -176,8 +202,8 @@ export function getSetModel<T extends DiceType>(diceType: T, configuration: SetC
 }
 export function setThumbnail(diceType: DiceType, configuration: SetConfiguration): string {
   const { bodyColor, numeralColor } = configuration.style;
-  // No dedicated neutral preview yet; retain the existing fallback.
-  return '/models/set-prototype/' + getSetModel(diceType, configuration) + '-' + (bodyColor === 'clear' ? 'black' : bodyColor) + (numeralColor === 'silver' ? '-silver' : '') + '.webp';
+  // Legacy thumbnails cover only the original pigments and gold/silver.\n  // New choices use the nearest existing asset until the new constructor is migrated.
+  return '/models/set-prototype/' + getSetModel(diceType, configuration) + '-' + bodyColors.find(item => item.id === bodyColor)!.thumbnail + (numeralColor === 'silver' ? '-silver' : '') + '.webp';
 }
 export function sameSet(a: SetConfiguration, b: SetConfiguration): boolean {
   return a.style.material === b.style.material && a.style.bodyColor === b.style.bodyColor
@@ -186,14 +212,14 @@ export function sameSet(a: SetConfiguration, b: SetConfiguration): boolean {
 }
 export type SetPricing = { base: number; fillerPerDie: Record<Exclude<Filler, 'none'>, number> };
 // Preview values in kopecks, awaiting the seller's real price list. Never an accepted order quote.
-export const previewSetPricing: SetPricing = { base: 70000, fillerPerDie: { glow: 10000, moss: 10000, glass: 10000, foil: 10000, glitter: 10000, 'black-streaks': 10000, 'white-streaks': 10000, stones: 10000 } };
+export const previewSetPricing: SetPricing = { base: 70000, fillerPerDie: { glow: 10000, moss: 10000, glass: 10000, foil: 10000, glitter: 10000, 'black-streaks': 10000, 'white-streaks': 10000, stones: 10000, 'glitter-red': 10000, 'glitter-green': 10000, 'glitter-rainbow': 10000, 'glitter-clear': 10000 } };
 export function priceForSet(configuration: SetConfiguration, pricing: SetPricing = previewSetPricing): number {
   return pricing.base + (configuration.style.filler === 'none' ? 0 : diceTypes.length * pricing.fillerPerDie[configuration.style.filler]);
 }
 export function describeSet(configuration: SetConfiguration): string {
   const { bodyColor, numeralFont, numeralColor, filler } = configuration.style;
   return [bodyColors.find(item => item.id === bodyColor)?.name, numeralFonts.find(item => item.id === numeralFont)?.name,
-    numeralColor === 'gold' ? 'Золото' : 'Серебро', fillers.find(item => item.id === filler)?.name,
+    numeralColors.find(item => item.id === numeralColor)?.name, fillers.find(item => item.id === filler)?.name,
     ...diceTypes.filter(diceType => getDiceShapes(diceType).length > 1).map(diceType => diceType.toUpperCase() + ': ' + getDiceShapes(diceType).find(shape => shape.id === configuration.forms[diceType])?.name)].join(' · ');
 }
 export const formatSetPrice = (kopecks: number) => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(kopecks / 100);

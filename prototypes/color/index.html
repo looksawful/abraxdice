@@ -141,10 +141,10 @@ background-blend-mode:exclusion,difference,normal;}
 .font-option{min-width:calc((100% - 12px)/4);flex:1;display:grid;justify-items:center;gap:3px;scroll-snap-align:center;padding:4px 1px;border:0;border-bottom:1px solid #ffffff20;background:transparent;color:var(--color-text);font-size:9px;white-space:nowrap;opacity:.5}
 .font-option[aria-pressed=true]{opacity:1;border-color:var(--color-accent)}
 .font-sample{display:block;width:40px;height:40px;background-size:800% 400%;background-position:57.142857% 66.666667%}
-.ink-options{display:flex;justify-content:center;gap:20px}
-.ink-option{display:flex;align-items:center;gap:6px;padding:5px 8px;min-height:32px;border:0;background:transparent;color:var(--color-text);font-size:12px;opacity:.5}
+.ink-options{display:flex;justify-content:center;gap:clamp(2px,2cqw,8px)}
+.ink-option{display:flex;align-items:center;gap:6px;padding:5px 4px;min-height:32px;border:0;background:transparent;color:var(--color-text);font-size:12px;opacity:.5}
 .ink-option[aria-pressed=true]{opacity:1}
-.ink-option::before{content:'';width:15px;height:15px;border-radius:50%;background:var(--ink-swatch)}
+.ink-option::before{content:'';width:15px;height:15px;border-radius:50%;background:var(--ink-swatch);border:1px solid #ffffff35}
 .ink-option[aria-pressed=true]::before{box-shadow:0 0 0 2px var(--color-background),0 0 0 3px var(--color-accent)}
 .font-scroll{cursor:default}
 
@@ -180,7 +180,7 @@ background-blend-mode:exclusion,difference,normal;}
 .filler-pagination{display:flex;justify-content:center;gap:5px;align-items:center;min-height:5px}
 .filler-pagination span{width:4px;height:4px;border-radius:4px;background:#ffffff35}
 .filler-pagination span.active{width:16px;background:var(--color-accent)}
-.filler-current{margin:0;text-align:center;font-size:10px;line-height:1.3;color:var(--color-text);opacity:.64;min-height:13px}
+.filler-current a{color:inherit;text-underline-offset:2px}.filler-current{margin:0;text-align:center;font-size:10px;line-height:1.3;color:var(--color-text);opacity:.64;min-height:13px}
 @media(max-height:650px){.filler-options{padding-block:3px}.filler-options[data-layout=carousel]{--card-w:60px}.filler-options[data-layout=panorama]{--card-h:64px}.filler-panel{top:69%;gap:2px}.filler-current{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.filler-options[data-layout=carousel] .filler-photo{scale:1;transition:none}}
 </style>
@@ -217,7 +217,7 @@ background-blend-mode:exclusion,difference,normal;}
 <section class="color-panel shape-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true"><button class="shape-option" type="button" data-shape="crystal" aria-pressed="true">Crystal</button><button class="shape-option" type="button" data-shape="pyramid" aria-pressed="false">Pyramid</button></section>
 <section class="color-panel font-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
 <div class="font-options" role="group" aria-label="Шрифт цифр"></div>
-<div class="ink-options" role="group" aria-label="Цвет цифр"><button class="ink-option" style="--ink-swatch:#d49b38" type="button" data-ink="gold" aria-pressed="true">Золото</button><button class="ink-option" style="--ink-swatch:#c4c8ce" type="button" data-ink="silver" aria-pressed="false">Серебро</button></div>
+<div class="ink-options" role="group" aria-label="Цвет цифр"></div>
 </section>
 <section class="color-panel filler-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
 <div class="filler-options" role="listbox" aria-label="Наполнитель, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div>
@@ -228,16 +228,10 @@ background-blend-mode:exclusion,difference,normal;}
 </div>
 <script type="module">
 import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, constructorFocusProgress, constructorDiePose, NUMERAL_ORBITS, numeralOrbitPose, numeralStagePose, fillerStagePose } from "/source/diceMotion.js";
-import { fillers, createSetDraft, priceForSet, formatSetPrice } from "/source/setPrototype.js";
-const palette=[
- ['black','Чёрный','#000000','#000000'],
- ['green','Зелёный','#1E6542','#196641'],
- ['red','Красный','#A52F37','#A62D35'],
- ['blue','Синий','#205DA6','#215BA8'],
- ['purple','Фиолетовый','#6F488A','#70468b'],
- ['amber','Янтарный','#C3862E','#c48625'],
- ['clear','Бесцветный','#C8CED2','#c8ced2']
-];
+import { bodyColors, numeralColors, fillers as allFillers, createSetDraft, priceForSet, formatSetPrice, fillerReferences, fillerPreviewImage } from "/source/setPrototype.js";
+// Preserve legacy glitter configurations; current choices distinguish four stocks.
+const fillers=allFillers.filter(item=>item.id!=='glitter');
+const palette=bodyColors.map(c=>[c.id,c.name,c.previewSwatch,c.shell,c.thumbnail]);
 const screen=document.querySelector('.screen'),sceneEl=document.querySelector('.scene');
 const sourcePath="M169.888 67.5L175.908 148.258L219.846 79.4698L186.569 153.697L258.359 112.637L193.409 163.329L276.604 159.404L194.86 174.947L270.402 209.056L190.59 185.891L241.174 250.219L181.578 193.652L195.615 273.463L169.888 196.453L144.162 273.463L158.198 193.652L98.6025 250.219L149.186 185.891L69.3739 209.056L144.917 174.947L63.172 159.404L146.368 163.329L81.4174 112.637L153.207 153.697L119.93 79.4698L163.868 148.258Z";
 const coords=[...sourcePath.matchAll(/[ML](-?[\d.]+)\s+(-?[\d.]+)/g)].map(m=>[(Number(m[1])-62.388)/215*100,(Number(m[2])-67.5)/209*100]);
@@ -321,7 +315,7 @@ const numeralControls=document.querySelector('.numeral-controls');
 for(const {id,label} of NUMERAL_ORBITS){
  const b=document.createElement('button');b.type='button';b.dataset.numeralMode=id;b.textContent=label;b.setAttribute('aria-pressed',String(id===numeralMode));b.onclick=()=>chooseOrbit(id);numeralControls.append(b);
 }
-let selected=palette[2];
+let selected=palette.find(item=>item[0]==='red');
 for(const die of dice){
  const el=document.createElement('div');el.className='die';el.dataset.die=die.label;if(die.variant)el.dataset.variant=die.variant;
  const img=new Image();img.alt=die.label;el.append(img);sceneEl.append(el);die.el=el;die.img=img;
@@ -350,7 +344,7 @@ function selectColor(item){
   if(b.closest('[data-copy="1"]'))b.setAttribute('aria-selected',String(active));
  }
  scroller.setAttribute('aria-activedescendant','color-'+item[0]);
- for(const die of dice)die.img.src='/models/set-prototype/'+die.model+'-'+(item[0]==='clear'?'black':item[0])+'.webp';
+ for(const die of dice)die.img.src='/models/set-prototype/'+die.model+'-'+item[4]+'.webp';
  window.updateCastColor?.(item[3]);
 }
 function position(token){return token.offsetLeft+token.offsetWidth/2-scroller.clientWidth/2}
@@ -415,6 +409,9 @@ for(const [i,[id,name]] of fonts.entries()){
  const sample=document.createElement('span');sample.className='font-sample';sample.style.backgroundImage='url(/numerals/'+id+'.webp)';sample.setAttribute('aria-hidden','true');
  b.append(sample,document.createTextNode(name));b.onclick=()=>chooseFont(i);fontOptions.append(b);
 }
+for(const ink of numeralColors){
+ const b=document.createElement('button');b.className='ink-option';b.type='button';b.dataset.ink=ink.id;b.setAttribute('aria-pressed',String(ink.id===activeInk));b.style.setProperty('--ink-swatch',ink.paint);b.textContent=ink.name;fontPanel.querySelector('.ink-options').append(b);
+}
 for(const b of fontPanel.querySelectorAll('[data-ink]'))b.onclick=()=>{
  activeInk=b.dataset.ink;document.documentElement.dataset.setInk=activeInk;
  for(const x of fontPanel.querySelectorAll('[data-ink]'))x.setAttribute('aria-pressed',String(x===b));
@@ -466,7 +463,13 @@ function selectFiller(index){
   b.setAttribute('aria-selected',String(i===fillerIndex));b.tabIndex=i===fillerIndex?0:-1;
   fillerDots.children[i].classList.toggle('active',i===fillerIndex);
  }
- fillerCurrent.textContent=fillers[fillerIndex].name+' · условный образец';
+ const item=fillers[fillerIndex];
+ fillerCurrent.replaceChildren(document.createTextNode(item.id==='none'?item.name:item.name+' · условный образец'));
+ if(fillerReferences[item.id]){
+  const a=document.createElement('a');a.href=fillerReferences[item.id];a.target='_blank';a.rel='noopener noreferrer';
+  a.textContent='Источник';a.title=item.id==='glow'?'Ссылка на бело-фиолетовый пигмент; в наличии заявлен синий':'Материал у поставщика';
+  fillerCurrent.append(document.createTextNode(' · '),a);
+ }
  document.querySelector('.price').textContent=formatSetPrice(priceForSet(configuration()));
 }
 function centerFiller(index,animate=true){
@@ -491,7 +494,7 @@ function chooseFillerLayout(id){
 }
 for(const [i,item] of fillers.entries()){
  const b=document.createElement('button');b.type='button';b.className='filler-option';b.dataset.filler=item.id;b.setAttribute('role','option');b.setAttribute('aria-label',item.name+' — условный образец фактуры');
- const img=document.createElement('img');img.className='filler-photo';img.src='/photos/filler-'+item.id+'.webp';img.alt='';img.draggable=false;
+ const img=document.createElement('img');img.className='filler-photo';img.src=fillerPreviewImage(item.id);img.alt='';img.draggable=false;
  const name=document.createElement('span');name.className='filler-label';name.textContent=item.name;
  b.append(img,name);b.onclick=()=>{if(!fillerSuppressClick)centerFiller(i)};fillerScroll.append(b);fillerDots.append(document.createElement('span'));
 }

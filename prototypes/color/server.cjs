@@ -9,19 +9,6 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
 const sourceModules=new Set(['castDice','rimLight','diceTransitionShaders','setPreview','diceMotion','setPrototype','catalog']);
 function source(name){
  let code=readFileSync(join(repo,'src/lib',name+'.ts'),'utf8');
- // The approved cast shader currently has four calibrated pigments.
- // These three local-only additions let every palette choice use that same shader.
- // The values are provisional; no changes to the shared source or domain contract.
- if(name==='castDice'){
-  const anchor="'#215BA8': '#6aa7ed',";
-  if(!code.includes(anchor))throw Error('Cast material palette changed');
-  code=code.replace(anchor,anchor+" '#70468b': '#b18bce', '#c48625': '#efbf79', '#c8ced2': '#e5e6e8',");
- }
- if(name==='rimLight'){
-  const anchor="'#215BA8': [0.37, 0.67, 1],";
-  if(!code.includes(anchor))throw Error('Cast rim palette changed');
-  code=code.replace(anchor,anchor+" '#70468b': [0.68,0.4,1], '#c48625': [1,0.68,0.33], '#c8ced2': [1,1,1],");
- }
  return ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,verbatimModuleSyntax:false,rewriteRelativeImportExtensions:true}}).outputText;
 }
 createServer((req,res)=>{

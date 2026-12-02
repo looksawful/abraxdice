@@ -7,6 +7,8 @@ import styles from './DiceSetConstructor.module.css';
 const numeralPaint = {
   gold: { standard: '#dfb572', clear: '#b57b35' },
   silver: { standard: '#c4c8ce', clear: '#687686' },
+  white: { standard: '#f1f0eb', clear: '#f1f0eb' },
+  black: { standard: '#161616', clear: '#161616' },
 };
 
 export default function PrototypeDie({ model, color, ink, fallback, label, clear = false, filler = 'none', passive = false }: { model: string; color: string; ink: NumeralColor; fallback: string; label: string; clear?: boolean; filler?: Filler; passive?: boolean }) {
@@ -54,11 +56,11 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         const body = new THREE.MeshPhysicalMaterial({ metalness: 0 });
         const paint = new THREE.MeshStandardMaterial({ metalness: 0.35, roughness: 0.42 });
         // Symbolic inclusions, awaiting calibrated photographs/material samples.
-        const inclusionColors: Record<Filler, string> = { none: '#ffffff', glow: '#d6f5a2', moss: '#436d35', glass: '#d9e5ed', foil: '#e2b65b', glitter: '#e5c4e8', 'black-streaks': '#17171a', 'white-streaks': '#faf7f0', stones: '#9a6c86' };
-        const inclusionMaterial = filler === 'none' ? null : new THREE.MeshStandardMaterial({ color: inclusionColors[filler], metalness: ['foil', 'glitter', 'glass'].includes(filler) ? .7 : .05, roughness: .4, emissive: filler === 'glow' ? '#799c35' : '#000000', emissiveIntensity: .5 });
+        const inclusionColors: Record<Filler, string> = { none: '#ffffff', glow: '#d6f5a2', moss: '#436d35', glass: '#d9e5ed', foil: '#e2b65b', glitter: '#e5c4e8', 'black-streaks': '#17171a', 'white-streaks': '#faf7f0', stones: '#9a6c86', 'glitter-red': '#d7444d', 'glitter-green': '#519e53', 'glitter-rainbow': '#e5c4e8', 'glitter-clear': '#e2e8eb' };
+        const inclusionMaterial = filler === 'none' ? null : new THREE.MeshStandardMaterial({ color: inclusionColors[filler], metalness: (['foil', 'glass'].includes(filler) || filler.startsWith('glitter')) ? .7 : .05, roughness: .4, emissive: filler === 'glow' ? '#799c35' : '#000000', emissiveIntensity: .5 });
         if (inclusionMaterial) {
           for (let i = 0; i < 28; i++) {
-            const inclusion = new THREE.Mesh(new THREE.IcosahedronGeometry(filler === 'glitter' ? .018 : .055, 0), inclusionMaterial);
+            const inclusion = new THREE.Mesh(new THREE.IcosahedronGeometry(filler.startsWith('glitter') ? .018 : .055, 0), inclusionMaterial);
             const angle = i * 2.39996, radius = .55 * Math.sqrt((i + .5) / 28);
             inclusion.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius, Math.sin(i * 1.7) * .3);
             inclusion.rotation.set(i, i * .7, i * .3);

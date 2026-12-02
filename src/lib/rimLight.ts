@@ -1,15 +1,10 @@
 import { DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, RGBAFormat } from 'three';
-import type { DiceConfig } from './catalog';
+import { bodyColors, type CastShell } from './setPrototype.ts';
 
 // Linear RGB filters for the rear strip. The large front key remains neutral.
-export const rimFilters = {
-  '#000000': [0.78, 0.87, 1],
-  '#196641': [0.38, 1, 0.66],
-  '#A62D35': [1, 0.39, 0.36],
-  '#215BA8': [0.37, 0.67, 1],
-} as const satisfies Record<DiceConfig['shell'], readonly [number, number, number]>;
+export const rimFilters = Object.fromEntries(bodyColors.map(color=>[color.shell,color.rim])) as unknown as Record<CastShell,readonly [number,number,number]>;
 
-export function colorRimLight(source: DataTexture, shell: DiceConfig['shell']) {
+export function colorRimLight(source: DataTexture, shell: CastShell) {
   const { data, width, height } = source.image;
   const pixels = new Uint16Array(data as Uint16Array);
   const filter = rimFilters[shell];

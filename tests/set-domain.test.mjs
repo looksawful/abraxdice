@@ -1,7 +1,8 @@
 import { addSetItem, readSetCart } from '../src/lib/setCart.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { diceCatalog, createSetDraft, getOrderableShapes, canConfigureSet, readSetDraft, readyMadeSets, getReadyMadeSetAvailability, getSetModel, setForm } from '../src/lib/setPrototype.ts';
+import {readFileSync} from 'node:fs';
+import { diceCatalog, createSetDraft, getOrderableShapes, canConfigureSet, readSetDraft, readyMadeSets, getReadyMadeSetAvailability, getSetModel, setForm, bodyColors, numeralColors, fillers, priceForSet, describeSet, fillerPreviewImage } from '../src/lib/setPrototype.ts';
 
 test('named shapes and policies are derived from the catalogue', () => {
   assert.equal(diceCatalog.d20.shapePolicy, 'fixed');
@@ -96,4 +97,29 @@ test('unversioned D4 IDs migrate once without changing the saved model', () => {
   assert.equal(readSetDraft(JSON.stringify({ ...current, schemaVersion:999 })), null);
   assert.equal(readSetDraft(JSON.stringify({ ...current, forms:{ ...current.forms, d4:'stela' } })), null);
   assert.equal(readSetDraft(JSON.stringify({ ...unversioned, forms:{ ...unversioned.forms, d4:'pyramid' } })), null);
+});
+
+
+test('confirmed material options round trip as stable configurations',()=>{
+ const bodyIds=bodyColors.map(c=>c.id);
+ for(const id of ['red','blue','green','purple','black','amber','clear','water-blue','water-turquoise','yellow','brown','warm-red'])assert.ok(bodyIds.includes(id),id);
+ assert.equal(new Set(bodyIds).size,bodyIds.length);
+ assert.deepEqual(numeralColors.map(c=>c.id),['gold','silver','white','black']);
+ const choices=['glitter-red','glitter-green','glitter-rainbow','glitter-clear'];
+ for(const id of choices)assert.ok(fillers.some(f=>f.id===id),id);
+ for(const color of bodyColors)for(const ink of numeralColors)for(const filler of ['none','glitter',...choices]){
+  const draft=createSetDraft();
+  Object.assign(draft.style,{bodyColor:color.id,numeralColor:ink.id,filler});
+  assert.deepEqual(readSetDraft(JSON.stringify(draft)),draft);
+  assert.ok(describeSet(draft).includes(ink.name));
+  assert.equal(priceForSet(draft),filler==='none'?70000:140000);
+ }
+});
+
+
+test('every filler including the four glitter colors has a valid local preview image',()=>{
+ for(const item of fillers){
+  const asset=readFileSync(new URL('../public'+fillerPreviewImage(item.id),import.meta.url));
+  assert.equal(asset.toString('ascii',8,12),'WEBP',item.id);
+ }
 });

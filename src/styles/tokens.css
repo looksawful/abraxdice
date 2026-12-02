@@ -88,6 +88,20 @@
     --marker-color: var(--marker-silver);
   }
 
+  :root[data-set-ink="white"] { --marker-color: #f1f0eb; }
+  :root[data-set-ink="black"] { --marker-color: #161616; }
+  :root[data-set-ink="black"]:not([data-theme="light"]) {
+    --color-accent: #a4a4a4;
+  }
+  :root[data-set-ink="black"][data-theme="light"] {
+    --color-accent: #161616;
+  }
+  :root[data-set-color="water-blue"] { --set-color: #63add9; }
+  :root[data-set-color="water-turquoise"] { --set-color: #33b9ae; }
+  :root[data-set-color="yellow"] { --set-color: #dbbd32; }
+  :root[data-set-color="brown"] { --set-color: #754632; }
+  :root[data-set-color="warm-red"] { --set-color: #c5472d; }
+
   :root[data-set-color="black"] {
     --set-color: #454a59;
   }

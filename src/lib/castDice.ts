@@ -8,13 +8,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import type { DiceConfig } from './catalog';
+import { bodyColors, numeralColors, type CastShell, type NumeralColor } from './setPrototype.ts';
 import { rimFilters } from './rimLight';
 
 import { numeralDissolve, numeralHighlight, numeralUniforms, pigmentRefraction, pigmentUniforms } from './diceTransitionShaders';
 
-const castTints: Record<DiceConfig['shell'], string> = {
-  '#000000': '#55515e', '#196641': '#58d096', '#A62D35': '#dc5965', '#215BA8': '#6aa7ed',
-};
+const castTints = Object.fromEntries(bodyColors.map(color => [color.shell,color.tint])) as Record<CastShell,string>;
 
 const redTint = new Color(castTints['#A62D35']);
 const maxPlanes = 24;
@@ -81,7 +80,7 @@ function authoredMarkings(model: CastShapeModel, planes: number[][], engravings:
   }).sort((a,b)=>Number(a.label)-Number(b.label));
 }
 
-export async function loadCastDie(config: DiceConfig, basePath: string, onAssetReady?: () => void, animated = false, shapeModel?: CastShapeModel) {
+export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: CastShell}, basePath: string, onAssetReady?: () => void, animated = false, shapeModel?: CastShapeModel) {
   const report = <T,>(asset: Promise<T>) => asset.then(result => {
     onAssetReady?.();
     return result;
@@ -137,7 +136,7 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
     uPaintFlow: { value: 0 },
     uFlowDirection: { value: 1 },
   };
-  const distance = (shell: DiceConfig['shell']) => castScale * (shell === '#000000' ? 0.97 : 1.32);
+  const distance = (shell: CastShell) => castScale * (shell === '#000000' ? 0.97 : 1.32);
   surface.customProgramCacheKey = () => animated ? 'cast-transition' : 'cast-still';
   surface.onBeforeCompile = shader => {
     shader.uniforms.uCastPlanes = { value: castPlanes };
@@ -287,14 +286,14 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
     effects,
     paintProgress: paint.uPaintFlow,
     texture: map,
-    setShell(shell: DiceConfig['shell']) {
+    setShell(shell: CastShell) {
       const [r, g, b] = rimFilters[shell];
       rimFilter.set(r, g, b);
       setDye(dyeDensity, surface.attenuationColor.set(castTints[shell]));
       surface.attenuationDistance = distance(shell);
       paint.uPaintFlow.value = 0;
     },
-    preparePaint(shell: DiceConfig['shell']) {
+    preparePaint(shell: CastShell) {
       const [r, g, b] = rimFilters[shell];
       setDye(paint.uNextDye.value, paint.uNextTint.value.set(castTints[shell]));
       paint.uNextRim.value.set(r, g, b);
@@ -311,9 +310,12 @@ export async function loadCastDie(config: DiceConfig, basePath: string, onAssetR
         for(const mesh of atlasMeshes)mesh.visible=!original;
       }
     },
-    setInk(ink: 'gold' | 'silver'){
-      const color=ink==='gold'?'#d49b38':'#c4c8ce';
-      gold.color.set(color);engravedGold?.color.set(color);
+    setInk(ink: NumeralColor){
+      const {paint,metalness,roughness}=numeralColors.find(color=>color.id===ink)!;
+      for(const material of [gold,engravedGold]){
+        if(!material)continue;
+        material.color.set(paint);material.metalness=metalness;material.roughness=roughness;
+      }
     },
     dispose() {
       scene.traverse(node => {

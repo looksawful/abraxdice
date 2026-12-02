@@ -67,11 +67,13 @@
 .fontPicker button, .fillerPaging button { min-width: 3rem; height: 3rem; display: grid; place-items: center; padding: .5rem; border: 1px solid var(--set-border); border-radius: .75rem; background: var(--set-surface); color: var(--set-text); cursor: pointer; }
 .fontPicker button:hover, .fillerPaging button:hover { background: var(--set-raised); border-color: var(--set-muted); }
 .fontPicker svg, .fillerPaging svg { width: 1.25rem; height: 1.25rem; }
-.numeralColors { display: flex; justify-content: center; gap: .5rem; }
+.numeralColors { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .inkOption { position: relative; display: flex; align-items: center; justify-content: center; gap: .5rem; min-width: 8rem; min-height: 3rem; padding: .5rem 1rem; border: 1px solid var(--set-border); border-radius: .75rem; background: var(--set-surface); color: var(--set-muted); font-size: .875rem; cursor: pointer; }
 .inkOption:has(input:checked) { color: var(--set-text); border-color: var(--set-accent); background: var(--set-raised); }
 .inkSwatch { width: 1.25rem; height: 1.25rem; border: 1px solid #ffffff30; border-radius: 50%; background: var(--marker-gold); }
 .inkSwatch[data-ink='silver'] { background: var(--marker-silver); }
+.inkSwatch[data-ink='white'] { background: #f1f0eb; }
+.inkSwatch[data-ink='black'] { background: #161616; }
 .numeralWheel { --numeral-ink: var(--color-accent); }
 .numeralTile { position: absolute; aspect-ratio: 1; border-radius: 30% 30% 25% 25%; background: var(--set-raised); box-shadow: inset 0 1px 0 #ffffff0a; display: grid; place-items: center; }
 .numeralTile span { display: block; width: 64%; height: 64%; background: var(--numeral-ink); mask-repeat: no-repeat; }
