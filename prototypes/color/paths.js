@@ -32,18 +32,23 @@ export function poseAt(id, phase, index) {
 
 // Transition the moving centerline, rather than tweening individual dice to fixed points.
 export const MORPH_MS = 1800;
+const needsRearSeparation = (from,to) => [from,to].includes('eight') &&
+  [from,to].some(id => id==='tilted' || id==='ribbon');
+export function morphDuration(from,to) {
+  return needsRearSeparation(from,to) ? 2400 : MORPH_MS;
+}
+
 export function morphPoseAt(from, to, progress, phase, index) {
   if (from === to || progress <= 0) return poseAt(from,phase,index);
   if (progress >= 1) return poseAt(to,phase,index);
   const a=poseAt(from,phase,index), b=poseAt(to,phase,index);
-  // These two direct blends would bring neighboring spheres into contact.
-  // A transient trefoil bend separates them, vanishing smoothly at both ends.
-  const needsBend = [from,to].includes('eight') &&
-    [from,to].some(id => id==='tilted' || id==='ribbon');
-  const bend=needsBend ? .75*Math.sin(Math.PI*progress)**2 : 0;
-  const guide=bend ? poseAt('trefoil',phase,index) : a;
-  const blend=key => (a[key]*(1-progress)+b[key]*progress)*(1-bend)+guide[key]*bend;
-  const x=blend('x'), y=blend('y'), z=blend('z'), radius=a.radius;
+  // The two conflicting rear branches need only a small transverse separation.
+  // Keep the original depth and front focus; no third trajectory or waypoint.
+  const rear=(1-Math.cos(a.t))/2;
+  const offset=needsRearSeparation(from,to)
+    ? .08*Math.sin(Math.PI*progress)**2*Math.sin(a.t)*rear**2 : 0;
+  const blend=key => a[key]+(b[key]-a[key])*progress;
+  const x=blend('x')-offset, y=blend('y')+offset, z=blend('z'), radius=a.radius;
   const factor=(CAMERA_DISTANCE-z)/CAMERA_DISTANCE;
   return {x,y,z,radius,t:a.t,screenX:x/factor,screenY:-y/factor,screenRadius:radius/factor};
 }
@@ -53,7 +58,7 @@ export function morphPoseAt(from, to, progress, phase, index) {
 export function createPathMorph(initial, ease) {
   let current=initial, desired=initial, leg=null;
   function start() {
-    if(current!==desired) leg={from:current,to:desired,elapsed:0};
+    if(current!==desired) leg={from:current,to:desired,elapsed:0,duration:morphDuration(current,desired)};
   }
   return {
     get transitioning(){return leg!==null},
@@ -67,16 +72,19 @@ export function createPathMorph(initial, ease) {
     advance(delta){
       let remaining=Math.max(0,delta);
       while(leg&&remaining>0){
-        const step=Math.min(remaining,MORPH_MS-leg.elapsed);
+        const step=Math.min(remaining,leg.duration-leg.elapsed);
         leg.elapsed+=step;remaining-=step;
-        if(leg.elapsed>=MORPH_MS-1e-8){
+        if(leg.elapsed>=leg.duration-1e-8){
           current=leg.to;leg=null;start();
         }
       }
     },
     pose(phase,index){
-      return leg ? morphPoseAt(leg.from,leg.to,ease(leg.elapsed/MORPH_MS),phase,index)
-        : poseAt(current,phase,index);
+      if(!leg)return poseAt(current,phase,index);
+      const t=leg.elapsed/leg.duration;
+      // Quintic smootherstep: zero morph velocity and acceleration at both ends.
+      const progress=needsRearSeparation(leg.from,leg.to) ? t**3*(10+t*(-15+6*t)) : ease(t);
+      return morphPoseAt(leg.from,leg.to,progress,phase,index);
     }
   };
 }

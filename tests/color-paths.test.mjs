@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PATHS, TAU, PERIOD_MS, poseAt, spinAt, morphPoseAt, createPathMorph, MORPH_MS } from '../prototypes/color/paths.js';
+import { PATHS, TAU, PERIOD_MS, poseAt, spinAt, morphPoseAt, createPathMorph, MORPH_MS, morphDuration } from '../prototypes/color/paths.js';
 
 test('four closed paths give every die the same front-center position in turn', () => {
   assert.equal(PATHS.length, 4);
@@ -92,15 +92,58 @@ test('every ordered path morph preserves the moving center, viewport and sphere 
 test('rapid selection retains the latest target without resetting or jumping mid-morph', () => {
   const flow=createPathMorph('ribbon', x=>x);
   flow.request('eight');
-  flow.advance(MORPH_MS*.35);
+  const duration=morphDuration('ribbon','eight');
+  flow.advance(duration*.35);
   const mid=flow.pose(.7,3);
   flow.request('tilted');
   flow.request('trefoil');
   assert.deepEqual(flow.pose(.7,3),mid);
-  flow.advance(MORPH_MS*.65);
+  flow.advance(duration*.65);
   assert.deepEqual(flow.pose(.7,3),poseAt('eight',.7,3));
   flow.advance(MORPH_MS);
   assert.deepEqual(flow.pose(.7,3),poseAt('trefoil',.7,3));
   flow.request('ribbon',true);
   assert.deepEqual(flow.pose(.7,3),poseAt('ribbon',.7,3));
+});
+
+
+test('difficult morphs keep the direct centerline and only gently separate rear dice', () => {
+  for (const other of ['tilted','ribbon']) {
+    for(const [from,to] of [['eight',other],[other,'eight']]){
+      for(let f=0;f<360;f++) for(let n=0;n<=40;n++){
+        const phase=f*TAU/360,p=n/40;
+        const a=poseAt(from,phase,5),b=poseAt(to,phase,5);
+        const q=morphPoseAt(from,to,p,phase,5);
+        const dx=q.x-(a.x+(b.x-a.x)*p);
+        const dy=q.y-(a.y+(b.y-a.y)*p);
+        assert.ok(Math.hypot(dx,dy)<.10);
+        assert.ok(Math.abs(q.z-a.z)<1e-10);
+        if(Math.cos(phase)>.9)assert.ok(Math.hypot(dx,dy)<.001);
+      }
+    }
+  }
+});
+
+test('difficult morphs have gentle screen acceleration throughout the moving transition', () => {
+  const dt=1000/120;
+  for(const other of ['tilted','ribbon'])for(const [from,to] of [['eight',other],[other,'eight']]){
+    const duration=morphDuration(from,to);
+    assert.ok(duration>=2400);
+    let peak=0;
+    for(let i=0;i<72;i++){
+      const phase=i*TAU/72;
+      const flow=createPathMorph(from,x=>(1-Math.cos(Math.PI*x))/2);
+      let older=flow.pose(phase-TAU*dt/PERIOD_MS,5);
+      let previous=flow.pose(phase,5);
+      flow.request(to);
+      for(let k=1;k<=Math.ceil(duration/dt)+2;k++){
+        flow.advance(dt);
+        const q=flow.pose(phase+k*TAU*dt/PERIOD_MS,5);
+        peak=Math.max(peak,Math.hypot(q.screenX-2*previous.screenX+older.screenX,q.screenY-2*previous.screenY+older.screenY)/(dt/1000)**2);
+        older=previous;previous=q;
+      }
+    }
+    assert.ok(peak<1.3,from+' '+to+' acceleration '+peak);
+  }
+  assert.equal(morphDuration('ribbon','trefoil'),MORPH_MS);
 });
