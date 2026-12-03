@@ -275,21 +275,68 @@ test('filler review holds the current front die for one horizontal turn despite 
   assert.notDeepEqual(flow.sample(3,offset).pose,center.pose);
 });
 
-test('filler selects the current largest die and cancelling a turn keeps its pose and orientation', () => {
+test('filler selects the next approaching die after the previous die has passed; cancel preserves orientation', () => {
   const flow=createDiceMotion('trefoil',x=>x);
-  flow.advance(7000);
+  flow.advance(1000);
   const baseline=Array.from({length:7},(_,i)=>flow.sample(i));
-  const largest=baseline.reduce((best,s,i)=>s.pose.screenRadius>baseline[best].pose.screenRadius?i:best,0);
-  assert.equal(flow.reviewFiller(),largest);
+  // D20 is still largest, but has already passed the center. D10 is next.
+  assert.ok(baseline[5].pose.screenRadius>baseline[4].pose.screenRadius);
+  const next=4;
+  assert.equal(flow.reviewFiller(),next);
   assert.deepEqual(Array.from({length:7},(_,i)=>flow.sample(i)),baseline);
   flow.advance(1500);
-  const during=flow.sample(largest);
+  const during=flow.sample(next);
   flow.cancelFocus();
-  const released=flow.sample(largest);
+  const released=flow.sample(next);
   assert.deepEqual(released.pose,during.pose);
   assert.ok(Math.abs(released.quaternion.reduce((sum,v,i)=>sum+v*during.quaternion[i],0))>.999999);
   flow.advance(750);
-  assert.notDeepEqual(flow.sample(largest).pose,during.pose);
+  assert.notDeepEqual(flow.sample(next).pose,during.pose);
   const reduced=flow.reviewFiller(0,true);
   assert.ok(Math.hypot(flow.sample(reduced).pose.screenX,flow.sample(reduced).pose.screenY)<1e-9);
+});
+
+// Track the actual orbit parameter, unwrapping the 2π seam between frames.
+// A closed curve naturally changes screen direction; its timeline may not reverse.
+function advanceForward(flow,delta,offset=0){
+  const before=flow.sample(5,offset).pose.t;
+  flow.advance(delta);
+  const after=flow.sample(5,offset).pose.t;
+  const step=((after-before+Math.PI)%TAU+TAU)%TAU-Math.PI;
+  assert.ok(step>=-1e-10,'orbit moved backward by '+step);
+}
+
+function advanceUntilFront(flow,index){
+  for(let ms=0;ms<4000;ms+=5){
+    advanceForward(flow,5);
+    const {screenX,screenY,screenRadius}=flow.sample(index).pose;
+    if(Math.hypot(screenX,screenY)<1e-9&&screenRadius>.30)return;
+  }
+  assert.fail('die '+index+' did not reach the front');
+}
+
+test('Filler always reviews the next die, even just before the center and at the loop seam', () => {
+  for(const {id} of PATHS)for(const [elapsed,next] of [[1,4],[1000,4],[PERIOD_MS/7-5,4],[PERIOD_MS/7+1,3],[PERIOD_MS-5,5]]){
+    const flow=createDiceMotion(id,x=>x);
+    flow.advance(elapsed);
+    assert.equal(flow.reviewFiller(),next,id+' at '+elapsed);
+    advanceUntilFront(flow,next);
+    assert.equal(flow.reviewFiller(),next,'another filler change retains the active review');
+    for(let ms=0;ms<3300;ms+=11)advanceForward(flow,11);
+  }
+});
+
+test('Color focus and rapid retargeting travel only forward, even if the selected die has just passed', () => {
+  for(const {id} of PATHS){
+    const flow=createDiceMotion(id,x=>x);
+    flow.advance(1000);
+    flow.focusDie(5); // already passed the front; no reversal
+    for(let ms=0;ms<540;ms+=3)advanceForward(flow,3);
+    flow.focusDie(2);
+    for(let ms=0;ms<100;ms+=2)advanceForward(flow,2);
+    // Retarget arbitrarily during high-speed travel, including a very near target.
+    flow.focusDie(4);
+    advanceUntilFront(flow,4);
+    for(let ms=0;ms<3300;ms+=11)advanceForward(flow,11);
+  }
 });

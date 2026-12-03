@@ -156,7 +156,17 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await until(groupPoses+'==='+JSON.stringify(heldFiller)+'&&'+orientation+'!=='+JSON.stringify(firstOrientation));
   await until(groupPoses+'!=='+JSON.stringify(heldFiller));
   console.log('PASS Filler remains on one die, turns it and resumes, with the latest filler selected');
-  await wheel('.filler-options',0,-120,8);await until('window.preview.filler==="glow"');
+  // The formerly focused die is still visually large but already departing.
+  // A real second picker action must choose the next approaching die.
+  const departedPhase='(('+poseOf(fillerDie)+'.t%(2*Math.PI)+2*Math.PI)%(2*Math.PI))';
+  await until(departedPhase+'>.035&&'+departedPhase+'<.22');
+  const nextFillerDie=await evaluate('(()=>{const slots=window.preview.dice.slice(0,7);const i=slots.findIndex(d=>d.shape==='+JSON.stringify(fillerDie)+');return slots[(i+6)%7].shape})()');
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowLeft',code:'ArrowLeft',windowsVirtualKeyCode:37});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowLeft',code:'ArrowLeft',windowsVirtualKeyCode:37});
+  await until('window.preview.filler==="glow"');
+  assert.equal(await evaluate('document.querySelector(".screen").dataset.fillerFocusDie'),nextFillerDie);
+  await until(atFront(nextFillerDie));
+  console.log('PASS Filler selects the next approaching die after the previous one departs');
   await wheel('.filler-options',0,-120,8);await until('window.preview.filler==="none"');
   await wheel('.filler-options',0,-120,8);await until('window.preview.filler==="stones"');await centered('.filler-options','filler-stones');
 

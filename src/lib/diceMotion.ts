@@ -168,7 +168,7 @@ const SPIN_RAMP_MS=320;
 
 type GroupFocus = {
   kind: 'color'|'filler'; index: number; from: number; to: number; velocity: number;
-  approach: number; elapsed: number;
+  travel: number; approach: number; elapsed: number;
 };
 
 /**
@@ -189,6 +189,12 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
     const t=phase+offset+(index-FOCUS_INDEX)*TAU/DICE_COUNT;
     return ((-t+Math.PI)%TAU+TAU)%TAU-Math.PI;
   }
+  // An autonomous review never rewinds the orbit; signed offsets remain
+  // available for the reversible, scroll-driven scene transitions.
+  function forwardFocusOffset(index: number,offset=0){
+    const distance=focusOffset(index,offset);
+    return Math.abs(distance)<1e-9?0:distance<0?distance+TAU:distance;
+  }
   function yawAt(index: number){
     const turn=focus?.kind==='filler'&&focus.index===index?smooth((focus.elapsed-focus.approach)/FILLER_TURN_MS):0;
     return spinYaw[index]+TAU*turn;
@@ -202,16 +208,19 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
   }
   function beginFocus(kind: GroupFocus['kind'],index: number,immediate=false,offset=0){
     if(!Number.isInteger(index)||index<0||index>=DICE_COUNT)return;
-    const to=phase+focusOffset(index,offset);
+    const distance=forwardFocusOffset(index,offset),to=phase+distance;
     if(immediate){phase=to;releaseFocus();return}
     if(focus?.kind===kind&&focus.index===index){
       if(kind==='color'&&focus.elapsed>=focus.approach)focus.elapsed=focus.approach;
       return;
     }
     if(focus?.kind==='filler')releaseFocus();
-    // Rephase the entire group along its current curve. Keep the incoming
-    // angular velocity (even on retarget), and arrive with zero velocity.
-    focus={kind,index,from:phase,to,velocity,approach:700+450*Math.abs(to-phase),elapsed:0};
+    // Keep the incoming velocity, but shorten travel if the next front point
+    // is too close to brake within the usual approach. For a monotone cubic,
+    // the first control point must remain between the start and the target.
+    const approach=700+450*distance;
+    const travel=distance===0?0:velocity>0?Math.min(approach,3*distance/velocity):approach;
+    focus={kind,index,from:phase,to,velocity,travel,approach,elapsed:0};
   }
   /** The filler hero brakes its own spin; the other six keep their rhythm. */
   function advanceSpins(delta: number,frozen=-1){
@@ -229,10 +238,13 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
     const step=Math.min(delta,end-r.elapsed);
     advanceSpins(step,r.kind==='filler'?r.index:-1);
     r.elapsed+=step;
-    const t=Math.min(1,r.elapsed/r.approach),distance=r.to-r.from;
-    phase=r.from+distance*smooth(t)+r.velocity*r.approach*t*(1-t)**2;
-    velocity=distance*6*t*(1-t)/r.approach+r.velocity*(1-4*t+3*t*t);
-    if(t===1){phase=r.to;velocity=0}
+    if(r.elapsed>=r.travel){phase=r.to;velocity=0}
+    else{
+      const t=r.elapsed/r.travel,distance=r.to-r.from;
+      const lead=Math.min(distance,r.velocity*r.travel/3);
+      phase=Math.min(r.to,Math.max(phase,r.from+distance*smooth(t)+3*lead*t*(1-t)**2));
+      velocity=3*(lead*(1-t)**2+2*(distance-lead)*t*(1-t))/r.travel;
+    }
     if(r.elapsed>=end)releaseFocus();
     return delta-step;
   }
@@ -272,12 +284,14 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
     },
     /** Click-to-inspect without changing the current path or slot order. */
     focusDie(index: number,immediate=false){beginFocus('color',index,immediate)},
-    /** Select the die already largest on screen; do not restart a running turn. */
+    /** Select the next die to reach the front; never return to one that passed it. */
     reviewFiller(offset=0,immediate=false){
       let index=focus?.kind==='filler'?focus.index:FOCUS_INDEX;
       if(focus?.kind!=='filler'){
+        let distance=forwardFocusOffset(index,offset);
         for(let i=0;i<DICE_COUNT;i++){
-          if(morph.pose(phase+offset,i).screenRadius>morph.pose(phase+offset,index).screenRadius)index=i;
+          const candidate=forwardFocusOffset(i,offset);
+          if(candidate<distance){index=i;distance=candidate}
         }
       }
       beginFocus('filler',index,immediate,offset);
@@ -293,7 +307,7 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
         advanceSpins(delta);
       }
     },
-    /** Shortest signed phase offset that brings a slot to the front center. */
+    /** Signed offset for reversible scroll choreography, not autonomous focus. */
     focusOffset,
     sample(index: number, phaseOffset=0){
       let quaternion=spinAt(index,spinTimes[index]);
