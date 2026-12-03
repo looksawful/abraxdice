@@ -98,7 +98,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    assert.equal(p.selected,1);
   }
   await centered('.colors','color-red');
-  assert.equal(await evaluate('document.querySelector(".trajectory-controls:not(.numeral-controls)").hidden'),true);
+  assert.equal(await evaluate('document.querySelector(".trajectory-controls").hidden'),true);
   assert.equal(await evaluate('document.documentElement.dataset.activeTrajectory'),'eight');
   assert.equal(await evaluate('document.querySelector(".filler-options").dataset.layout'),'carousel');
   assert.equal(await evaluate('document.querySelectorAll(".filler-layout-controls").length'),0);
@@ -135,6 +135,8 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await wheel('.shape-scroll',0,120);await stage('numerals','.font-scroll');
   await wheel('.font-scroll',0,120,8);await until('window.preview.font==="avqest"&&document.documentElement.dataset.loadedFont==="avqest"');await centered('.font-options','font-avqest');
   await wheel('.font-options',0,120,8);await until('window.preview.font==="renata-cat"&&document.documentElement.dataset.loadedFont==="renata-cat"');await centered('.font-options','font-renata-cat');
+  await wheel('.font-scroll',0,120);await stage('numerals','.ink-panel');
+  assert.equal(await evaluate('document.querySelector(".font-panel").inert'),true);
   await wheel('.ink-options',0,120,8);await until('window.preview.ink==="silver"');await centered('.ink-options','ink-silver');
   assert.equal(await evaluate('window.preview.configuration.style.numeralColor'),'silver');
 
@@ -198,7 +200,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   assert.equal(await evaluate('document.querySelectorAll(".scene canvas").length'),1);
   for(const [w,h] of [[320,580],[390,844],[430,932]]){
    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await delay(200);
-   for(const [step,panel] of [[0,'.color-panel:not(.shape-panel):not(.font-panel):not(.filler-panel)'],[1,'.shape-panel'],[2,'.font-panel'],[3,'.filler-panel']]){
+   for(const [step,panel] of [[0,'.color-panel:not(.shape-panel):not(.font-panel):not(.ink-panel):not(.filler-panel)'],[1,'.shape-panel'],[2,'.font-panel'],[3,'.ink-panel'],[4,'.filler-panel']]){
     const target=(await stops())[step];await evaluate('window.scrollTo(0,'+target+')');
     await until('!document.querySelector('+JSON.stringify(panel)+').inert');
     const bounds=await evaluate('('+(function(panel){const p=document.querySelector(panel),tracks=[...p.querySelectorAll('.picker-track')],a=document.querySelector('.actions').getBoundingClientRect(),q=document.querySelector('.question').getBoundingClientRect();return {top:tracks[0].getBoundingClientRect().top,bottom:Math.max(...Array.from(p.children).map(e=>e.getBoundingClientRect().bottom)),footer:a.top,question:q.bottom,overflow:document.documentElement.scrollWidth>innerWidth}}).toString()+')('+JSON.stringify(panel)+')');
@@ -211,8 +213,8 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   await until('document.querySelector(".ink-options").dataset.looping==="true"');
-  await evaluate('window.scrollTo(0,'+(await stops())[2]+')');
-  await stage('numerals','.font-scroll');
+  await evaluate('window.scrollTo(0,'+(await stops())[3]+')');
+  await stage('numerals','.ink-panel');
   const stageY=await evaluate('scrollY');
   const before=await evaluate('window.preview.ink');
   const touch=await evaluate('(()=>{const r=document.querySelector(".ink-options").getBoundingClientRect();return {x:r.x+r.width*.76,y:r.y+r.height/2,dx:85}})()');
@@ -241,7 +243,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const debugUrl=new URL(base);debugUrl.searchParams.set('debug','1');debugUrl.hash='';
   await send('Page.navigate',{url:debugUrl.href});
   await until('location.search.includes("debug=1")&&window.preview&&document.documentElement.dataset.modelsLoaded==="8"');
-  assert.equal(await evaluate('document.querySelector(".trajectory-controls:not(.numeral-controls)").hidden'),false);
+  assert.equal(await evaluate('document.querySelector(".trajectory-controls").hidden'),false);
   await evaluate('document.querySelector("[data-path=trefoil]").click()');
   await until('document.documentElement.dataset.activeTrajectory==="trefoil"');
   assert.deepEqual(errors,[]);

@@ -11,9 +11,9 @@ body{margin:0;min-height:100svh;font-family:var(--ff-body);color:var(--color-tex
 button{font:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}
 html{scroll-snap-type:y mandatory}
-.scroll-track{position:relative;margin-inline:auto;width:min(100%,390px);--screen-height:max(580px,min(844px,100svh));height:calc(100dvh + 3 * var(--screen-height))}
+.scroll-track{position:relative;margin-inline:auto;width:min(100%,390px);--screen-height:max(580px,min(844px,100svh));height:calc(100dvh + 4 * var(--screen-height))}
 .scroll-stop{position:absolute;inset-inline:0;height:1px;pointer-events:none;scroll-snap-align:start}
-.scroll-stop:nth-child(1){top:0}.scroll-stop:nth-child(2){top:var(--screen-height)}.scroll-stop:nth-child(3){top:calc(2 * var(--screen-height))}.scroll-stop:nth-child(4){top:calc(3 * var(--screen-height))}
+.scroll-stop:nth-child(1){top:0}.scroll-stop:nth-child(2){top:var(--screen-height)}.scroll-stop:nth-child(3){top:calc(2 * var(--screen-height))}.scroll-stop:nth-child(4){top:calc(3 * var(--screen-height))}.scroll-stop:nth-child(5){top:calc(4 * var(--screen-height))}
 .screen{position:sticky;top:max(0px,calc((100svh - var(--screen-height))/2));isolation:isolate;width:100%;height:var(--screen-height);overflow:hidden;background:var(--color-background);container-type:inline-size}
 @media(max-width:479px){.scroll-track{width:100%;--screen-height:max(580px,100svh)}}
 /* The two source stars are separate. Each uses the same authored gradients and
@@ -134,15 +134,15 @@ background-blend-mode:exclusion,difference,normal;}
 .scroll-hint{margin:0;color:var(--color-text);opacity:.48;font-size:11px;text-align:center}
 .question{display:grid}
 .question span{grid-area:1/1}
-.screen{--shape-progress:0;--numeral-progress:0;--filler-progress:0}
-.color-question,.color-panel:not(.shape-panel):not(.font-panel):not(.filler-panel){opacity:calc(1 - var(--shape-progress))}
-.trajectory-controls:not(.numeral-controls){opacity:calc(1 - var(--shape-progress) + var(--filler-progress))}
+.screen{--shape-progress:0;--numeral-progress:0;--filler-progress:0;--ink-progress:0}
+.color-question,.color-panel:not(.shape-panel):not(.font-panel):not(.ink-panel):not(.filler-panel){opacity:calc(1 - var(--shape-progress))}
+.trajectory-controls{opacity:calc(1 - var(--shape-progress) + var(--filler-progress))}
 .shape-question,.shape-panel{opacity:calc(var(--shape-progress) * (1 - var(--numeral-progress)))}
-.font-question,.font-panel,.numeral-controls{opacity:calc(var(--numeral-progress) * (1 - var(--filler-progress)))}
+.font-question,.font-panel{opacity:calc(var(--numeral-progress) * max(0, 1 - 2 * var(--ink-progress)))}
+.ink-question,.ink-panel{opacity:calc(max(0, 2 * var(--ink-progress) - 1) * (1 - var(--filler-progress)))}
 .filler-question,.filler-panel{opacity:var(--filler-progress)}
 
-.numeral-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
-.font-panel{display:grid;align-content:center;gap:0;padding:0;overflow:visible}
+.font-panel,.ink-panel{display:grid;align-content:center;gap:0;padding:0;overflow:visible}
 .font-options{--slot:86px;padding-block:5px}
 .font-option{height:60px;grid-template-rows:1fr auto}
 .font-sample{width:36px;height:36px;background-size:800% 400%;background-position:57.142857% 66.666667%}
@@ -153,6 +153,7 @@ background-blend-mode:exclusion,difference,normal;}
 .ink-option .picker-face{width:22px;aspect-ratio:1;border-radius:50%;background:var(--ink-swatch);box-shadow:inset 0 0 0 1px #ffffff35}
 .ink-option[data-selected=true] .picker-face{box-shadow:0 0 0 2px var(--color-background),0 0 0 3.5px var(--color-accent)}
 .font-scroll{cursor:default}
+.screen[data-stage=numerals][data-ink-step=true] .font-scroll{overflow-x:hidden;touch-action:pan-y}
 .shape-panel{padding-inline:0;align-content:center}
 .shape-options{--slot:120px;padding-block:12px}
 .shape-option{height:52px;font-size:16px}
@@ -187,7 +188,7 @@ background-blend-mode:exclusion,difference,normal;}
 </head>
 <body>
 <div class="scroll-track">
-<div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" id="numerals" aria-hidden="true"></div><div class="scroll-stop" id="filler" aria-hidden="true"></div>
+<div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" id="numerals" aria-hidden="true"></div><div class="scroll-stop" id="ink" aria-hidden="true"></div><div class="scroll-stop" id="filler" aria-hidden="true"></div>
 <main class="screen" data-body="red" data-stage="color" aria-label="Конструктор">
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
 <filter id="source-opacity" x="-150%" y="-150%" width="400%" height="400%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="4.3"/></feComponentTransfer></filter>
@@ -195,7 +196,6 @@ background-blend-mode:exclusion,difference,normal;}
 <div class="star-stack upper" aria-hidden="true" hidden></div>
 <div class="star-stack lower" aria-hidden="true" hidden></div>
 <nav class="trajectory-controls" aria-label="Варианты траектории (отладка)" hidden inert aria-hidden="true"></nav>
-<nav class="trajectory-controls numeral-controls" aria-label="Композиции цифр" inert aria-hidden="true"></nav>
 <section class="scene" aria-label="Семь кубиков на общей пространственной траектории">
 <svg class="dice-lines" viewBox="60.8976 91.2563 214 214" aria-hidden="true" style="display:none">
 <ellipse cx="132.119" cy="184.01" rx="88.8333" ry="0.42" transform="rotate(-68.2874 132.119 184.01)" fill="#D9D9D9"/>
@@ -209,11 +209,13 @@ background-blend-mode:exclusion,difference,normal;}
 <div class="shape-scroll" role="group" aria-label="Галерея форм D4. Листайте горизонтально" inert aria-hidden="true" tabindex="0"><span aria-hidden="true"></span><span aria-hidden="true"></span></div>
 <div class="shape-scroll font-scroll" role="group" aria-label="Листайте горизонтально для смены шрифта, нажмите на кубик для увеличения" inert aria-hidden="true" tabindex="0"></div>
 </section>
-<h1 class="question" id="question"><span class="color-question">Какого цвета будут кубики?</span><span class="shape-question" aria-hidden="true">Какой формы будет D4?</span><span class="font-question" aria-hidden="true">Каким шрифтом будут цифры?</span><span class="filler-question" aria-hidden="true">Какой наполнитель будет внутри?</span></h1>
+<h1 class="question" id="question"><span class="color-question">Какого цвета будут кубики?</span><span class="shape-question" aria-hidden="true">Какой формы будет D4?</span><span class="font-question" aria-hidden="true">Каким шрифтом будут цифры?</span><span class="ink-question" aria-hidden="true">Какого цвета будут цифры?</span><span class="filler-question" aria-hidden="true">Какой наполнитель будет внутри?</span></h1>
 <section class="color-panel" data-surface-hidden="true" aria-labelledby="question"><div class="colors picker-track" role="listbox" aria-label="Цвет корпуса, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div><div class="palette-pagination" aria-hidden="true"></div></section>
 <section class="color-panel shape-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true"><div class="shape-options picker-track" role="listbox" aria-label="Форма D4" aria-orientation="horizontal" tabindex="0"></div><div class="palette-pagination shape-pagination" aria-hidden="true"></div></section>
 <section class="color-panel font-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
 <div class="font-options picker-track" role="listbox" aria-label="Шрифт цифр" aria-orientation="horizontal" tabindex="0"></div>
+</section>
+<section class="color-panel ink-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
 <div class="ink-options picker-track" role="listbox" aria-label="Цвет цифр" aria-orientation="horizontal" tabindex="0"></div>
 </section>
 <section class="color-panel filler-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
@@ -224,7 +226,7 @@ background-blend-mode:exclusion,difference,normal;}
 </main>
 </div>
 <script type="module">
-import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, constructorFocusProgress, constructorDiePose, NUMERAL_ORBITS, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta } from "/source/diceMotion.js";
+import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta } from "/source/diceMotion.js";
 import { bodyColors, numeralColors, fillers as allFillers, createSetDraft, priceForSet, formatSetPrice, fillerReferences, fillerPreviewImage } from "/source/setPrototype.js";
 // Preserve legacy glitter configurations; current choices distinguish four stocks.
 const fillers=allFillers.filter(item=>item.id!=='glitter');
@@ -261,16 +263,9 @@ const slots=[
  {shape:'d4',model:'d4-3',shapeModel:'d4-3',label:'D4 Pyramid',variant:'pyramid'}
 ];
 const dice=slots.map(die=>({...die}));
-const requestedOrbit=new URLSearchParams(location.search).get('orbit');
-let numeralMode=NUMERAL_ORBITS.find(p=>p.id===requestedOrbit)?.id??NUMERAL_ORBITS[0].id,focusIndex=5,activeFont='nova-flat',activeInk='gold';
+let focusIndex=5,activeFont='nova-flat',activeInk='gold';
 const orbitSlots=[0,1,2,3,4,-1,5];
 const fonts=[['nova-flat','Nova Flat'],['avqest','AvQest'],['renata-cat','Renata CAT'],['gothica','Gothica']];
-function chooseOrbit(id){
- if(!NUMERAL_ORBITS.some(p=>p.id===id)||id===numeralMode)return;
- window.beginNumeralChange?.();numeralMode=id;
- for(const b of document.querySelectorAll('[data-numeral-mode]'))b.setAttribute('aria-pressed',String(b.dataset.numeralMode===id));
- window.updateConstructor?.();
-}
 function chooseFocus(index){
  if(index===7)index=0;
  if(index===focusIndex||index<0||index>=7)return;
@@ -286,12 +281,12 @@ function refreshFallback(){
  dice.forEach((die,i)=>{
  const slot=i===7?0:i;
  const pose=constructorDiePose(fallbackFlow.sample(slot,offset).pose,i,scrollState);
- const review=numeralStagePose(pose,i,scrollState,numeralOrbitPose(numeralMode,orbitSlots[slot],0));
+ const review=numeralStagePose(pose,i,scrollState,numeralOrbitPose(orbitSlots[slot],0));
  const group=fallbackFlow.sample(slot,fallbackFlow.focusOffset(focusIndex)).pose;
  setFallback(die,fillerStagePose(review,group,i,scrollState));
  });
 }
-const pathControls=document.querySelector('.trajectory-controls:not(.numeral-controls)');
+const pathControls=document.querySelector('.trajectory-controls');
 const debugPaths=new URLSearchParams(location.search).get('debug')==='1';
 pathControls.hidden=!debugPaths;
 function setFallback(die,pose){
@@ -313,10 +308,6 @@ function setPath(id){
 }
 for(const {id,label} of PATHS){
  const button=document.createElement('button');button.type='button';button.dataset.path=id;button.textContent=label;button.addEventListener('click',()=>setPath(id));pathControls.append(button);
-}
-const numeralControls=document.querySelector('.numeral-controls');
-for(const {id,label} of NUMERAL_ORBITS){
- const b=document.createElement('button');b.type='button';b.dataset.numeralMode=id;b.textContent=label;b.setAttribute('aria-pressed',String(id===numeralMode));b.onclick=()=>chooseOrbit(id);numeralControls.append(b);
 }
 let selected=palette.find(item=>item[0]==='red');
 for(const die of dice){
@@ -463,7 +454,7 @@ colorPicker=createPicker(scroller,palette.map(item=>({id:item[0],name:item[1],it
  onSelect(entry){selectColor(entry.item)}
 });
 selectColor(selected);
-const colorPanel=document.querySelector('.color-panel:not(.shape-panel):not(.font-panel):not(.filler-panel)'),shapePanel=document.querySelector('.shape-panel'),fontPanel=document.querySelector('.font-panel'),fillerPanel=document.querySelector('.filler-panel');
+const colorPanel=document.querySelector('.color-panel:not(.shape-panel):not(.font-panel):not(.ink-panel):not(.filler-panel)'),shapePanel=document.querySelector('.shape-panel'),fontPanel=document.querySelector('.font-panel'),inkPanel=document.querySelector('.ink-panel'),fillerPanel=document.querySelector('.filler-panel');
 const shapeOptions=document.querySelector('.shape-options');
 const shapeScroll=document.querySelector('.shape-scroll:not(.font-scroll)'),fontScroll=document.querySelector('.font-scroll');
 const fontOptions=document.querySelector('.font-options'),inkOptions=document.querySelector('.ink-options');
@@ -492,25 +483,25 @@ const fontPicker=createPicker(fontOptions,fonts.map(([id,name])=>({id,name})),{
  onSelect(item,i){chooseFont(i)}
 });
 const inkPicker=createPicker(inkOptions,numeralColors,{
- kind:'ink',active:()=>visualScroll===2,
+ kind:'ink',active:()=>visualScroll===3,
  content(b,item){b.style.setProperty('--ink-swatch',item.paint);face(b);label(b,item.name)},
  onSelect(item){activeInk=item.id;document.documentElement.dataset.setInk=activeInk;window.updateInk?.(activeInk)}
 });
 fontScroll.addEventListener('scroll',()=>{if(visualScroll===2)chooseFont(Math.round(fontScroll.scrollLeft/fontRange()*(fonts.length-1)),false)},{passive:true});
 fontScroll.addEventListener('keydown',event=>{
- if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();
+ if(visualScroll!==2||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();
  chooseFont(event.key==='Home'?0:event.key==='End'?fonts.length-1:fontIndex+(event.key==='ArrowRight'?1:-1));
 });
 new ResizeObserver(()=>fontScroll.scrollTo({left:fontRange()*fontIndex/(fonts.length-1),behavior:'instant'})).observe(fontScroll);
 let fontPointer=null;
 fontScroll.addEventListener('pointerdown',event=>{
- if(visualScroll!==2||event.button!==0)return;
+ if((visualScroll!==2&&visualScroll!==3)||event.button!==0)return;
  fontPointer={id:event.pointerId,x:event.clientX,y:event.clientY,left:fontScroll.scrollLeft,moved:false,mouse:event.pointerType==='mouse'};
 });
 fontScroll.addEventListener('pointermove',event=>{
  const d=fontPointer;if(!d||event.pointerId!==d.id)return;
  if(Math.hypot(event.clientX-d.x,event.clientY-d.y)>7)d.moved=true;
- if(d.mouse&&d.moved&&Math.abs(event.clientX-d.x)>Math.abs(event.clientY-d.y)){
+ if(visualScroll===2&&d.mouse&&d.moved&&Math.abs(event.clientX-d.x)>Math.abs(event.clientY-d.y)){
   if(!fontScroll.hasPointerCapture(d.id)){fontScroll.setPointerCapture(d.id);fontScroll.classList.add('is-dragging')}
   event.preventDefault();fontScroll.scrollLeft=d.left-(event.clientX-d.x);
  }
@@ -520,7 +511,7 @@ function finishFontPointer(event){
  fontPointer=null;fontScroll.classList.remove('is-dragging');
  if(fontScroll.hasPointerCapture(d.id))fontScroll.releasePointerCapture(d.id);
  if(event.type==='pointerup'&&!d.moved&&Math.hypot(event.clientX-d.x,event.clientY-d.y)<8)window.pickNumeralDie?.(event.clientX,event.clientY);
- else if(d.mouse&&d.moved)chooseFont(Math.round(fontScroll.scrollLeft/fontRange()*(fonts.length-1)));
+ else if(visualScroll===2&&d.mouse&&d.moved)chooseFont(Math.round(fontScroll.scrollLeft/fontRange()*(fonts.length-1)));
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture'])fontScroll.addEventListener(name,finishFontPointer);
 screen.dataset.focusDie='d20';screen.dataset.font=activeFont;
@@ -584,10 +575,10 @@ function selectFiller(index){
   fillerCurrent.append(document.createTextNode(' · '),a);
  }
  document.querySelector('.price').textContent=formatSetPrice(priceForSet(configuration()));
- if(previous!==fillerIndex&&visualScroll===3)window.beginFillerReview?.();
+ if(previous!==fillerIndex&&visualScroll===4)window.beginFillerReview?.();
 }
 const fillerPicker=createPicker(fillerScroll,fillers,{
- kind:'filler',active:()=>visualScroll===3,dots:fillerDots,
+ kind:'filler',active:()=>visualScroll===4,dots:fillerDots,
  content(b,item){
   const img=document.createElement('img');img.className='filler-photo';img.src=fillerPreviewImage(item.id);img.alt='';img.draggable=false;
   face(b).append(img);label(b,item.name,'filler-label');
@@ -644,21 +635,23 @@ function applyScroll(value){
  }
  visualScroll=value;scrollState=constructorScrollAt(value,horizontal);
  const {stage,transition,numeralTransition,fillerTransition,shape}=scrollState;
- screen.dataset.stage=stage;screen.dataset.shape=shape;
+ screen.dataset.inkStep=String(value>=2.5&&value<3.5);screen.dataset.stage=stage;screen.dataset.shape=shape;
  screen.style.setProperty('--shape-progress',String(transition));
  screen.style.setProperty('--numeral-progress',String(numeralTransition));
  screen.style.setProperty('--filler-progress',String(fillerTransition));
- const isShape=stage==='shape',isFont=stage==='numerals',isFiller=stage==='filler';
- for(const [element,hidden] of [[colorPanel,stage!=='color'],[shapePanel,value!==1],[pathControls,!debugPaths||(value!==0&&value!==3)],[shapeScroll,value!==1],[fontPanel,value!==2],[fontScroll,value!==2],[numeralControls,value!==2],[fillerPanel,value!==3]]){
+ const isShape=stage==='shape',isFont=stage==='numerals'&&value<2.5,isInk=stage==='numerals'&&value>=2.5,isFiller=stage==='filler';
+ screen.style.setProperty('--ink-progress',String(Math.max(0,Math.min(1,value-2))));
+ for(const [element,hidden] of [[colorPanel,stage!=='color'],[shapePanel,value!==1],[pathControls,!debugPaths||(value!==0&&value!==4)],[shapeScroll,value!==1],[fontPanel,value!==2],[inkPanel,value!==3],[fontScroll,value!==2&&value!==3],[fillerPanel,value!==4]]){
   element.inert=hidden;element.setAttribute('aria-hidden',String(hidden));
  }
  document.querySelector('.color-question').setAttribute('aria-hidden',String(stage!=='color'));
  document.querySelector('.shape-question').setAttribute('aria-hidden',String(!isShape));
  document.querySelector('.font-question').setAttribute('aria-hidden',String(!isFont));
+ document.querySelector('.ink-question').setAttribute('aria-hidden',String(!isInk));
  document.querySelector('.filler-question').setAttribute('aria-hidden',String(!isFiller));
- document.querySelector('.scroll-hint').textContent=isFiller?'Листайте наполнители':isFont?'Листайте шрифты · нажмите на кубик':isShape?'Листайте кубики влево или вправо':'Прокрутите вниз';
+ document.querySelector('.scroll-hint').textContent=isFiller?'Листайте наполнители':isInk?'Листайте цвета цифр · нажмите на кубик':isFont?'Листайте шрифты · нажмите на кубик':isShape?'Листайте кубики влево или вправо':'Прокрутите вниз';
  sceneEl.tabIndex=value===0?0:-1;
- sceneEl.setAttribute('aria-label',isFont?'Крупный кубик с цифрами и шесть спутников':isShape?'Две формы D4 на пространственной окружности':value===0?'Семь кубиков. Нажмите на кубик или выберите стрелками влево и вправо для увеличения':'Семь кубиков на общей пространственной траектории');
+ sceneEl.setAttribute('aria-label',(isFont||isInk)?'Крупный кубик с цифрами и шесть спутников':isShape?'Две формы D4 на пространственной окружности':value===0?'Семь кубиков. Нажмите на кубик или выберите стрелками влево и вправо для увеличения':'Семь кубиков на общей пространственной траектории');
  if(window.updateConstructor)window.updateConstructor();else refreshFallback();
 }
 const stopElements=Array.from(document.querySelectorAll('.scroll-stop'));
@@ -707,7 +700,7 @@ bindWheelStep(shapeOptions,dir=>shapePicker.step(dir));
 bindWheelStep(shapeScroll,dir=>{if(visualScroll===1)selectShape(dir>0?1:0)});
 bindWheelStep(fontOptions,dir=>fontPicker.step(dir));
 bindWheelStep(inkOptions,dir=>inkPicker.step(dir));
-bindWheelStep(fontScroll,dir=>{if(visualScroll===2)chooseFont(fontIndex+dir)});
+bindWheelStep(fontScroll,dir=>{if(visualScroll===2)chooseFont(fontIndex+dir);else if(visualScroll===3)inkPicker.step(dir)});
 bindWheelStep(fillerScroll,dir=>fillerPicker.step(dir));
 bindWheelStep(window,dir=>scrollToStage(Math.round(scrollTarget)+dir));
 window.addEventListener('wheel',routeWheel,{capture:true,passive:false});
@@ -728,7 +721,7 @@ window.addEventListener('scrollend',settleVertical);
 if(!('onscrollend' in window)){let timer;window.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(settleVertical,200)},{passive:true})}
 window.addEventListener('resize',readScroll,{passive:true});
 paletteMotion.addEventListener('change',readScroll);
-window.preview={dice,palette,get selected(){return selected},selectColor,get path(){return path},setPath,reflectPath,setFallback,get scrollState(){return scrollState},get numeralMode(){return numeralMode},get focusIndex(){return focusIndex},orbitSlots,chooseFocus,chooseOrbit,get font(){return activeFont},get ink(){return activeInk},get filler(){return fillers[fillerIndex].id},get fillerLayout(){return 'carousel'},get configuration(){return configuration()}};
+window.preview={dice,palette,get selected(){return selected},selectColor,get path(){return path},setPath,reflectPath,setFallback,get scrollState(){return scrollState},get focusIndex(){return focusIndex},orbitSlots,chooseFocus,get font(){return activeFont},get ink(){return activeInk},get filler(){return fillers[fillerIndex].id},get fillerLayout(){return 'carousel'},get configuration(){return configuration()}};
 applyScroll(0);readScroll();
 </script>
 <script type="module">
@@ -737,7 +730,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { loadCastDie, loadNumerals } from '/source/castDice.js';
 import { colorRimLight } from '/source/rimLight.js';
 import { frameSetModel } from '/source/setPreview.js';
-import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, blendDicePose, facePreviewOrder, facePreviewAt, numeralSwapPose, fillerStagePose } from '/source/diceMotion.js';
+import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, facePreviewOrder, facePreviewAt, numeralSwapPose, fillerStagePose } from '/source/diceMotion.js';
 const {dice}=window.preview,sceneEl=document.querySelector('.scene');
 let renderer;
 try{
@@ -784,7 +777,7 @@ if(renderer){
    const slot=i===7?0:i;
    const sample=flow.sample(slot,offset);
    const base=constructorDiePose(sample.pose,i,state);
-   const target=numeralOrbitPose(window.preview.numeralMode,window.preview.orbitSlots[slot],numeralTime);
+   const target=numeralOrbitPose(window.preview.orbitSlots[slot],numeralTime);
    let pose=numeralStagePose(base,i,state,target);
    let quaternion=new THREE.Quaternion().fromArray(sample.quaternion);
    const isFocus=slot===window.preview.focusIndex&&pose.visible;
@@ -796,7 +789,7 @@ if(renderer){
     const focusExchange=swap.nextFocus!==undefined;
     const affected=focusExchange?(slot===swap.oldFocus||slot===swap.nextFocus):!isFocus;
     if(affected){
-     pose={...(focusExchange?numeralSwapPose(swap.poses[i],pose,eased):blendDicePose(swap.poses[i],pose,eased)),visible:true};
+     pose={...(focusExchange?numeralSwapPose(swap.poses[i],pose,eased):pose),visible:true};
      if(focusExchange&&swap.quats[i])quaternion=swap.quats[i].clone().slerp(quaternion,eased);
     }
    }

@@ -1,17 +1,21 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PATHS, createDiceMotion, constructorScrollAt, constructorDiePose, shapeGalleryPose, constructorFocusProgress, NUMERAL_ORBITS, numeralOrbitPose, numeralStagePose, facePreviewOrder, facePreviewAt, numeralSwapPose, fillerStagePose} from '../src/lib/diceMotion.ts';
+import {PATHS, createDiceMotion, constructorScrollAt, constructorDiePose, shapeGalleryPose, constructorFocusProgress, numeralOrbitPose, numeralStagePose, facePreviewOrder, facePreviewAt, numeralSwapPose, fillerStagePose} from '../src/lib/diceMotion.ts';
 
 test('vertical stages and horizontal shape selection are independent',()=>{
  assert.deepEqual(constructorScrollAt(0),{stage:'color',transition:0,numeralTransition:0,fillerTransition:0,turn:0,shape:'crystal'});
  assert.deepEqual(constructorScrollAt(1),{stage:'shape',transition:1,numeralTransition:0,fillerTransition:0,turn:0,shape:'crystal'});
  assert.equal(constructorScrollAt(2).stage,'numerals');
  assert.equal(constructorScrollAt(2).numeralTransition,1);
- assert.equal(constructorScrollAt(3).stage,'filler');
- assert.equal(constructorScrollAt(3).fillerTransition,1);
- assert.deepEqual(constructorScrollAt(4),constructorScrollAt(3));
- assert.equal(constructorScrollAt(2.5).fillerTransition,.5);
+ assert.equal(constructorScrollAt(3).stage,'numerals');
+ assert.deepEqual(constructorScrollAt(2),constructorScrollAt(2.5));
+ assert.deepEqual(constructorScrollAt(2),constructorScrollAt(3));
+ assert.equal(constructorScrollAt(3).fillerTransition,0);
+ assert.equal(constructorScrollAt(4).stage,'filler');
+ assert.equal(constructorScrollAt(4).fillerTransition,1);
+ assert.deepEqual(constructorScrollAt(5),constructorScrollAt(4));
+ assert.equal(constructorScrollAt(3.5).fillerTransition,.5);
  assert.deepEqual(constructorScrollAt(-1),constructorScrollAt(0));
  assert.deepEqual(constructorScrollAt(1,1),{stage:'shape',transition:1,numeralTransition:0,fillerTransition:0,turn:Math.PI,shape:'pyramid'});
  assert.equal(constructorScrollAt(1,.5).turn,Math.PI/2);
@@ -64,10 +68,10 @@ test('group-to-gallery transition keeps all visible spheres in the scene',()=>{
     const state=constructorScrollAt(j/100);
     const offset=flow.focusOffset(0)*constructorFocusProgress(state);
     const poses=Array.from({length:8},(_,i)=>constructorDiePose(flow.sample(i===7?0:i,offset).pose,i,state)).filter(p=>p.visible);
-    for(const a of poses)assert.ok((Math.max(Math.abs(a.x),Math.abs(a.y))+a.radius)*3/(3-a.z-a.radius)<.5,id);
+    for(const a of poses)assert.ok((Math.max(Math.abs(a.x),Math.abs(a.y))+a.radius)*3/(3-a.z-a.radius)<.5);
     for(let i=0;i<poses.length;i++)for(let j=0;j<i;j++){
      const a=poses[i],b=poses[j];
-     assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.radius+b.radius,id);
+     assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.radius+b.radius);
     }
    }
   }
@@ -93,17 +97,16 @@ test('the chosen Pyramid survives the return to Color and stays selected on reen
 });
 
 
-test('three numeral compositions keep the focus and six satellites inside the scene',()=>{
- assert.equal(NUMERAL_ORBITS.length,3);
- for(const {id} of NUMERAL_ORBITS){
+test('the numeral orbit keeps the focus and six satellites inside the scene',()=>{
+ {
   for(let t=0;t<120000;t+=137){
-   const poses=Array.from({length:7},(_,i)=>numeralOrbitPose(id,i-1,t));
+   const poses=Array.from({length:7},(_,i)=>numeralOrbitPose(i-1,t));
    assert.ok(poses[0].screenRadius>.35);
-   for(const a of poses)assert.ok((Math.max(Math.abs(a.x),Math.abs(a.y))+a.radius)*3/(3-a.z-a.radius)<.5,id);
+   for(const a of poses)assert.ok((Math.max(Math.abs(a.x),Math.abs(a.y))+a.radius)*3/(3-a.z-a.radius)<.5);
    for(let i=1;i<7;i++){
     const a=poses[i];assert.ok(a.z<poses[0].z && a.radius<.05);
     for(let j=0;j<i;j++){
-     const b=poses[j];assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.radius+b.radius,id);
+     const b=poses[j];assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.radius+b.radius);
     }
    }
   }
@@ -125,7 +128,7 @@ test('face preview visits every real face, then pauses before turning again',()=
 test('numeral stage retains the chosen D4, restores all seven and keeps the other D4 hidden',()=>{
  for(const horizontal of [0,1]){
   const state=constructorScrollAt(2,horizontal),flow=createDiceMotion('ribbon',x=>x);
-  const a=Array.from({length:8},(_,i)=>numeralStagePose(constructorDiePose(flow.sample(i===7?0:i).pose,i,state),i,state,numeralOrbitPose('orbit',i===5?-1:i===6?5:i===7?0:i,0)));
+  const a=Array.from({length:8},(_,i)=>numeralStagePose(constructorDiePose(flow.sample(i===7?0:i).pose,i,state),i,state,numeralOrbitPose(i===5?-1:i===6?5:i===7?0:i,0)));
   assert.equal(a.filter(p=>p.visible).length,7);
   assert.equal(a[horizontal?0:7].visible,false);
   assert.ok(a[5].screenRadius>.35);
@@ -134,12 +137,12 @@ test('numeral stage retains the chosen D4, restores all seven and keeps the othe
 
 
 test('focus exchange travels around the other die rather than through it',()=>{
- for(const {id} of NUMERAL_ORBITS)for(let slot=0;slot<6;slot++)for(let time=0;time<32000;time+=1600){
-  const hero=numeralOrbitPose(id,-1,time),satellite=numeralOrbitPose(id,slot,time);
+ for(let slot=0;slot<6;slot++)for(let time=0;time<32000;time+=1600){
+  const hero=numeralOrbitPose(-1,time),satellite=numeralOrbitPose(slot,time);
   for(let i=0;i<=100;i++){
    const p=i/100,a=numeralSwapPose(hero,satellite,p),b=numeralSwapPose(satellite,hero,p);
-   assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.radius+b.radius,id);
-   for(const q of [a,b])assert.ok((Math.max(Math.abs(q.x),Math.abs(q.y))+q.radius)*3/(3-q.z-q.radius)<.5,id);
+   assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.radius+b.radius);
+   for(const q of [a,b])assert.ok((Math.max(Math.abs(q.x),Math.abs(q.y))+q.radius)*3/(3-q.z-q.radius)<.5);
   }
  }
 });
@@ -157,8 +160,8 @@ test('the actual D20 cycles through all twenty neighboring faces, including the 
 });
 
 
-test('filler restores the original group and selected D4 from all numeral compositions',()=>{
- for(const {id:path} of PATHS)for(const {id:orbit} of NUMERAL_ORBITS)for(const horizontal of [0,1]){
+test('filler restores the original group and selected D4 from the numeral orbit',()=>{
+ for(const {id:path} of PATHS)for(const horizontal of [0,1]){
   const flow=createDiceMotion(path,x=>x);
   for(let n=0;n<12;n++){
    flow.advance(28000/12);
@@ -166,11 +169,11 @@ test('filler restores the original group and selected D4 from all numeral compos
     const slotIds=[0,1,2,3,4,5,6].filter(i=>i!==focus);
     const group=Array.from({length:8},(_,i)=>flow.sample(i===7?0:i,flow.focusOffset(focus)).pose);
     for(let j=0;j<=20;j++){
-     const state=constructorScrollAt(2+j/20,horizontal);
+     const state=constructorScrollAt(3+j/20,horizontal);
      const poses=group.map((g,i)=>{
       const slot=i===7?0:i;
       const base=constructorDiePose(g,i,state);
-      const review=numeralStagePose(base,i,state,numeralOrbitPose(orbit,slot===focus?-1:slotIds.indexOf(slot),n*2100));
+      const review=numeralStagePose(base,i,state,numeralOrbitPose(slot===focus?-1:slotIds.indexOf(slot),n*2100));
       const pose=fillerStagePose(review,g,i,state);
       if(j===0)assert.deepEqual(pose,review);
       if(j===20)assert.deepEqual(pose,{...g,visible:i!==(horizontal?0:7)});
@@ -178,7 +181,7 @@ test('filler restores the original group and selected D4 from all numeral compos
      });
      assert.equal(poses.filter(p=>p.visible).length,7);
      for(const a of poses.filter(p=>p.visible))
-      assert.ok((Math.max(Math.abs(a.x),Math.abs(a.y))+a.radius)*3/(3-a.z-a.radius)<.5,path+' '+orbit);
+      assert.ok((Math.max(Math.abs(a.x),Math.abs(a.y))+a.radius)*3/(3-a.z-a.radius)<.5,path);
     }
    }
   }

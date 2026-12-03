@@ -350,7 +350,7 @@ export function constructorScrollAt(progress: number, horizontal=0){
   const transition=smooth(progress);
   const turn=Math.PI*clamp01(horizontal);
   const numeralTransition=smooth(progress-1);
-  const fillerTransition=smooth(progress-2);
+  const fillerTransition=smooth(progress-3);
   return {
     stage: fillerTransition>=.5 ? 'filler' : numeralTransition>=.5 ? 'numerals' : transition<.5 ? 'color' : 'shape',
     transition, numeralTransition, fillerTransition, turn,
@@ -406,22 +406,11 @@ export function constructorDiePose(group: DicePose,index: number,state: Construc
 }
 
 
-/** Numeral review compositions: the hero is invariant, the six satellite orbits differ. */
-export const NUMERAL_ORBITS = [
-  {id:'orbit',label:'Орбита'},
-  {id:'double',label:'Две орбиты'},
-  {id:'asteroids',label:'Астероиды'},
-] as const;
-export type NumeralOrbitId=typeof NUMERAL_ORBITS[number]['id'];
-
-export function numeralOrbitPose(mode: NumeralOrbitId, slot: number, elapsedMs: number): DicePose {
+/** The approved numeral orbit, with one hero and six satellites. */
+export function numeralOrbitPose(slot: number, elapsedMs: number): DicePose {
   if(slot===-1)return projectedPose(0,0,1.3,.215,0);
-  const a=elapsedMs*TAU/32000*(mode==='asteroids'?.76+slot*.081:1)+slot*TAU/6;
-  const tilt=mode==='orbit'?.12:mode==='double'?(slot%2?.6:-.6):[-.3,.52,-.65,.18,.7,-.15][slot];
-  const rx=mode==='asteroids'?.407+slot%3*.009:.425;
-  const ry=mode==='double'?.335:mode==='asteroids'?.34+slot%3*.025:.39;
-  const x=rx*Math.cos(a),y=ry*Math.sin(a);
-  const z=mode==='asteroids'?-.75+slot*.25+.07*Math.sin(a):mode==='double'?(slot%2?.24:-.3)+.12*Math.sin(a):.18*Math.sin(a);
+  const a=elapsedMs*TAU/32000+slot*TAU/6;
+  const tilt=.12, x=.425*Math.cos(a),y=.39*Math.sin(a),z=.18*Math.sin(a);
   const factor=(CAMERA_DISTANCE-z)/CAMERA_DISTANCE;
   return projectedPose((x*Math.cos(tilt)-y*Math.sin(tilt))*factor,(x*Math.sin(tilt)+y*Math.cos(tilt))*factor,z,.035+.005*(z+1)/2,a);
 }
