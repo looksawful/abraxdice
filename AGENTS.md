@@ -13,6 +13,20 @@
 - После изменения кода выполни `npm test`, `npm run typecheck`, `npm run build` и проверь затронутые страницы в браузере. Непроверенное отмечай явно.
 - История решений, QA и передача работ: [Issue #5](https://github.com/looksawful/abraxdice-internal/issues/5) и связанная задача Asana. Дополняй существующие записи, не создавай журналы исследований в README/AGENTS/docs.
 
+## Agent skills
+
+### Issue tracker
+
+Задачи ведутся в GitHub Issues репозитория `looksawful/abraxdice-internal`. См. [правила работы с трекером](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+Роли triage сопоставлены с метками внутреннего трекера. См. [сопоставление меток](docs/agents/triage-labels.md).
+
+### Domain docs
+
+Используй единый предметный контекст из корневого `CONTEXT.md`. См. [правила работы с предметной моделью](docs/agents/domain.md).
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

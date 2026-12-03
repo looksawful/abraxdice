@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PATHS, createDiceMotion, constructorScrollAt, constructorDiePose, shapeGalleryPose, constructorFocusProgress, numeralOrbitPose, numeralStagePose, facePreviewOrder, facePreviewAt, numeralSwapPose, fillerStagePose} from '../src/lib/diceMotion.ts';
+import {CAMERA_HALF_SPAN, CAMERA_DISTANCE, PATHS, createDiceMotion, constructorScrollAt, constructorDiePose, shapeGalleryPose, constructorFocusProgress, numeralOrbitPose, numeralStagePose, facePreviewOrder, facePreviewAt, numeralSwapPose, fillerStagePose} from '../src/lib/diceMotion.ts';
 
 test('vertical stages and horizontal shape selection are independent',()=>{
  assert.deepEqual(constructorScrollAt(0),{stage:'color',transition:0,numeralTransition:0,fillerTransition:0,turn:0,shape:'crystal'});
@@ -37,7 +37,7 @@ test('both D4 variants travel on opposite points of a real tilted circle',()=>{
  assert.deepEqual(shapeGalleryPose(Math.PI,0),shapeGalleryPose(0,1));
 });
 
-test('the same D4 flows from any path into the gallery; other six disappear and scroll is reversible',()=>{
+test('the same D4 flows from any path into the gallery; other six park outside the frame at finite scale',()=>{
  for(const {id} of PATHS){
   const flow=createDiceMotion(id,x=>x);
   for(const dt of [0,500,4500,21000]){
@@ -49,7 +49,11 @@ test('the same D4 flows from any path into the gallery; other six disappear and 
    assert.deepEqual(constructorDiePose(initial.pose,0,constructorScrollAt(0)),{...initial.pose,visible:true});
    const front=constructorDiePose(focused.pose,0,constructorScrollAt(1));
    assert.deepEqual(front,{...shapeGalleryPose(0,0),visible:true});
-   for(let i=1;i<7;i++)assert.equal(constructorDiePose(flow.sample(i,offset).pose,i,constructorScrollAt(1)).visible,false);
+   for(let i=1;i<7;i++){
+    const parked=constructorDiePose(flow.sample(i,offset).pose,i,constructorScrollAt(1));
+    assert.ok(parked.radius>=.025,'parked cube retains nonzero scale');
+    assert.ok(outsideFrame(parked),'parked cube clears the entire canvas');
+   }
    const q=flow.sample(0).quaternion;
    flow.advance(100,false);
    assert.deepEqual(flow.sample(0).pose,initial.pose);
@@ -59,7 +63,7 @@ test('the same D4 flows from any path into the gallery; other six disappear and 
 });
 
 
-test('group-to-gallery transition keeps all visible spheres in the scene',()=>{
+test('group-to-gallery transition retains finite radii and separates visible spheres',()=>{
  for(const {id} of PATHS){
   const flow=createDiceMotion(id,x=>x);
   for(let n=0;n<72;n++){
@@ -68,10 +72,10 @@ test('group-to-gallery transition keeps all visible spheres in the scene',()=>{
     const state=constructorScrollAt(j/100);
     const offset=flow.focusOffset(0)*constructorFocusProgress(state);
     const poses=Array.from({length:8},(_,i)=>constructorDiePose(flow.sample(i===7?0:i,offset).pose,i,state)).filter(p=>p.visible);
-    for(const a of poses)assert.ok((Math.max(Math.abs(a.x),Math.abs(a.y))+a.radius)*3/(3-a.z-a.radius)<.5);
+    for(const a of poses)assert.ok(a.radius>=.025);
     for(let i=0;i<poses.length;i++)for(let j=0;j<i;j++){
      const a=poses[i],b=poses[j];
-     assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.radius+b.radius);
+     if(!outsideFrame(a)&&!outsideFrame(b))assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.radius+b.radius,JSON.stringify({path:id,step:j,a,b}));
     }
    }
   }
@@ -91,7 +95,7 @@ test('the chosen Pyramid survives the return to Color and stays selected on reen
   const poses=Array.from({length:8},(_,i)=>constructorDiePose(flow.sample(i===7?0:i,offset).pose,i,state)).filter(p=>p.visible);
   for(let i=0;i<poses.length;i++)for(let k=0;k<i;k++){
    const a=poses[i],b=poses[k];
-   assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.radius+b.radius);
+   if(!outsideFrame(a)&&!outsideFrame(b))assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>a.radius+b.radius);
   }
  }
 });
@@ -185,5 +189,91 @@ test('filler restores the original group and selected D4 from the numeral orbit'
     }
    }
   }
+ }
+});
+
+// Conservative frustum test including the nearest/farthest points of the bounding sphere.
+function outsideFrame(p){
+ return (Math.max(Math.abs(p.x),Math.abs(p.y))-p.radius)*CAMERA_DISTANCE/(CAMERA_DISTANCE-p.z+p.radius)>CAMERA_HALF_SPAN;
+}
+test('both D4 variants remain visible in Shape; all other slots park, then return continuously',()=>{
+ for(const {id} of PATHS)for(const h of [0,1]){
+  const flow=createDiceMotion(id,x=>x);flow.advance(500);
+  const at=(p,turn=h)=>{const s=constructorScrollAt(p,turn,false),offset=flow.focusOffset(0)*constructorFocusProgress(s);return Array.from({length:8},(_,i)=>numeralStagePose(constructorDiePose(flow.sample(i===7?0:i,offset).pose,i,s),i,s,numeralOrbitPose(i===5?-1:i===6?5:i===7?0:i,0)))};
+  const shape=at(1);
+  for(const i of [0,7])assert.ok(shape[i].visible&&!outsideFrame(shape[i]));
+  for(let i=1;i<7;i++)assert.ok(shape[i].radius>=.025&&outsideFrame(shape[i]));
+  for(const edge of [1,2]){
+   const a=at(edge-.00001),b=at(edge),c=at(edge+.00001);
+   for(let i=0;i<8;i++)for(const [x,y] of [[a[i],b[i]],[b[i],c[i]]]){
+    assert.ok(Math.hypot(x.x-y.x,x.y-y.y,x.z-y.z)<.001,'no teleport at stage boundary');
+    assert.ok(Math.abs(x.radius-y.radius)<.001,'no radius jump');
+   }
+  }
+  assert.equal(at(2).filter(p=>p.visible&&!outsideFrame(p)).length,7);
+  for(let i=0;i<=100;i++){const poses=at(1+i/100);for(let a=0;a<8;a++)for(let b=0;b<a;b++){
+   const x=poses[a],y=poses[b];if(!x.visible||!y.visible||outsideFrame(x)||outsideFrame(y))continue;
+   assert.ok(Math.hypot(x.x-y.x,x.y-y.y,x.z-y.z)>x.radius+y.radius,JSON.stringify({id,h,p:1+i/100,a,b,x,y}));
+  }}
+ }
+});
+
+test('parked slots reenter without visible sphere intersections for every possible numeral focus',()=>{
+ for(const {id} of PATHS)for(const h of [0,1])for(let n=0;n<12;n++)for(let focus=0;focus<7;focus++){
+  const flow=createDiceMotion(id,x=>x);flow.advance(28000*n/12);
+  const slots=[0,1,2,3,4,5,6].filter(i=>i!==focus);
+  for(let j=0;j<=100;j++){
+   const state=constructorScrollAt(1+j/100,h,false);
+   const poses=Array.from({length:8},(_,i)=>{const slot=i===7?0:i;return numeralStagePose(constructorDiePose(flow.sample(slot,flow.focusOffset(0)).pose,i,state),i,state,numeralOrbitPose(slot===focus?-1:slots.indexOf(slot),n*2300));});
+   for(let a=0;a<8;a++)for(let b=0;b<a;b++){
+    const x=poses[a],y=poses[b];if(!x.visible||!y.visible||outsideFrame(x)||outsideFrame(y))continue;
+    assert.ok(Math.hypot(x.x-y.x,x.y-y.y,x.z-y.z)>x.radius+y.radius,JSON.stringify({id,h,n,focus,j,a,b}));
+   }
+  }
+ }
+});
+
+import {createStageMotion, STAGE_DURATION_MS} from '../src/lib/diceMotion.ts';
+
+test('stage timing budgets the visible travel after offscreen parking, not just total duration',()=>{
+ const size=390,dt=4,visible=p=>p.visible&&Math.abs(p.screenX)<=.5+p.screenRadius&&Math.abs(p.screenY)<=.5+p.screenRadius;
+ for(const start of [0,1]){
+  let maxSpeed=0,minHeroTime=Infinity;
+  for(const {id} of PATHS)for(const phase of [0,.45,1.1,2.7,4.4,5.9])for(const h of [0,1]){
+   const f=createDiceMotion(id,x=>x);f.advance(phase*28000/(2*Math.PI));
+   const off=f.focusOffset(0),motion=createStageMotion(start);motion.request(start+1);
+   let last=null,heroTime=0;
+   for(let t=0;t<=STAGE_DURATION_MS[start];t+=dt){
+    const s=constructorScrollAt(motion.progress,h,false);
+    const poses=Array.from({length:8},(_,i)=>{const slot=i===7?0:i;const b=constructorDiePose(f.sample(slot,off*constructorFocusProgress(s)).pose,i,s);return numeralStagePose(b,i,s,numeralOrbitPose(slot===5?-1:[0,1,2,3,4,6].indexOf(slot),0))});
+    if(last)for(let i=0;i<8;i++){
+     const a=last[i],b=poses[i];if(!visible(a)||!visible(b))continue;
+     const speed=Math.hypot(a.screenX-b.screenX,a.screenY-b.screenY)*size*1000/dt;
+     maxSpeed=Math.max(maxSpeed,speed);if(i===5&&speed>50)heroTime+=dt;
+    }
+    last=poses;motion.advance(dt);
+   }
+   minHeroTime=Math.min(minHeroTime,heroTime);
+  }
+  assert.ok(maxSpeed<=(start===0?2650:1600),JSON.stringify({start,maxSpeed}));
+  if(start===1)assert.ok(minHeroTime>=450,JSON.stringify({minHeroTime}));
+ }
+});
+test('paced stage clock is reversible and preserves physical velocity on interruption',()=>{
+ for(const start of [0,1]){
+  const T=STAGE_DURATION_MS[start],a=createStageMotion(start),b=createStageMotion(start+1);
+  a.request(start+1);b.request(start);
+  for(let n=0;n<=100;n++){
+   const ref=createStageMotion(start);ref.request(start+1);ref.advance(T*(1-n/100));
+   assert.ok(Math.abs(b.progress-ref.progress)<1e-8);
+   assert.ok(a.progress>=start&&a.progress<=start+1);
+   a.advance(T/100);b.advance(T/100);
+  }
+  const motion=createStageMotion(start);motion.request(start+1);motion.advance(T*.55);
+  const p=motion.progress,v=motion.velocity;motion.request(start);
+  assert.equal(motion.progress,p);assert.equal(motion.velocity,v);
+  motion.advance(1);assert.ok(Math.abs((motion.progress-p)-v)<.0001);
+  motion.advance(T+500);assert.equal(motion.progress,start);assert.equal(motion.velocity,0);
+  motion.seek(start+.72);assert.ok(Math.abs(motion.progress-start-.72)<1e-9);
  }
 });

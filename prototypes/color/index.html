@@ -11,11 +11,11 @@ body{margin:0;min-height:100svh;font-family:var(--ff-body);color:var(--color-tex
 button{font:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}
 html{scroll-snap-type:y mandatory}
-.scroll-track{position:relative;margin-inline:auto;width:min(100%,390px);--screen-height:max(580px,min(844px,100svh));height:calc(100dvh + 4 * var(--screen-height))}
+.scroll-track{position:relative;margin-inline:auto;--screen-width:min(100%,390px);--screen-height:min(844px,100svh);width:var(--screen-width);height:calc(100dvh + 4 * var(--screen-height))}
 .scroll-stop{position:absolute;inset-inline:0;height:1px;pointer-events:none;scroll-snap-align:start}
 .scroll-stop:nth-child(1){top:0}.scroll-stop:nth-child(2){top:var(--screen-height)}.scroll-stop:nth-child(3){top:calc(2 * var(--screen-height))}.scroll-stop:nth-child(4){top:calc(3 * var(--screen-height))}.scroll-stop:nth-child(5){top:calc(4 * var(--screen-height))}
-.screen{position:sticky;top:max(0px,calc((100svh - var(--screen-height))/2));isolation:isolate;width:100%;height:var(--screen-height);overflow:hidden;background:var(--color-background);container-type:inline-size}
-@media(max-width:479px){.scroll-track{width:100%;--screen-height:max(580px,100svh)}}
+.screen{position:fixed;inset:calc((100svh - var(--screen-height))/2) 0 auto;margin-inline:auto;inline-size:var(--screen-width);block-size:var(--screen-height);display:grid;grid-template:auto minmax(0,1fr) auto / minmax(0,1fr);isolation:isolate;overflow:clip;background:var(--color-background);container-type:inline-size}
+@media(max-width:479px){.scroll-track{--screen-width:100%;--screen-height:100svh}}
 /* The two source stars are separate. Each uses the same authored gradients and
    polygon. Interpolated masks crossfade adjacent Gaussian blur levels in
    screen coordinates, so both stars grow softer towards the bottom. */
@@ -29,7 +29,8 @@ html{scroll-snap-type:y mandatory}
 background:linear-gradient(180deg,#FF0004 33.03%,#FFC400 100%),linear-gradient(15.01deg,#000000 5.41%,#0000FF 18.79%,#000000 32.16%,#000000 45.54%,#00FF00 58.92%,#000000 72.3%,#000000 85.67%,#FF0000 94.59%),conic-gradient(from 180deg at 50% 50%,#00A2FF 0deg,#000000 36deg,#000000 90deg,#00FF00 144deg,#000000 198deg,#000000 252deg,#0000FF 306deg,#00A1FF 360deg);
 background-blend-mode:exclusion,difference,normal;}
 .lower .star-art{transform:rotate(180deg)}
-.scene{position:absolute;top:39.1%;left:50%;width:min(100%,46.1svh);aspect-ratio:1;transform:translate(-50%,-50%);isolation:isolate}
+.scene-viewport{display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;container-type:size;overflow:clip}
+.scene{position:relative;inline-size:clamp(320px,min(100cqi,100cqb),390px);aspect-ratio:1;isolation:isolate}
 .dice-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:-1;transform:scale(1.38);transform-origin:center;mask-image:linear-gradient(to bottom,#000 0%,#000 85%,transparent 94%)}
 .die{position:absolute;transform:translate(-50%,-50%);width:var(--size);height:var(--size);pointer-events:none}
 .die img{width:100%;height:100%;object-fit:contain}
@@ -43,8 +44,9 @@ background-blend-mode:exclusion,difference,normal;}
 .shape-scroll::-webkit-scrollbar{display:none}
 .shape-scroll>span{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
 .shape-scroll.is-dragging{scroll-snap-type:none;cursor:grabbing}
-.question{position:absolute;inset:65.15% 4% auto;margin:0;text-align:center;font-size:clamp(16px,4.7cqw,19px);font-weight:400;line-height:1.25;letter-spacing:var(--tracking-heading);text-wrap:balance}
-.color-panel{position:absolute;inset:70% 4.2% auto;min-height:100px;height:12%;display:grid;align-content:center;gap:0;padding:4px 0;border:0;border-radius:var(--radius-md)}
+.question{margin:max(14px,env(safe-area-inset-top)) 4% 0;min-block-size:52px;display:grid;overflow:clip;background:var(--color-surface);border:var(--border-default);border-radius:var(--radius-md);text-align:center;font-size:clamp(16px,4.7cqw,19px);font-weight:400;line-height:1.25;letter-spacing:var(--tracking-heading);text-wrap:balance}
+.picker-viewport{display:grid;overflow:clip;padding-block:6px max(10px,env(safe-area-inset-bottom))}
+.color-panel{grid-area:1/1;min-width:0;display:grid;align-content:center;gap:0;padding:4px 0;border:0;border-radius:var(--radius-md)}
 /* Liquid Glass: Jestei Pool ContentSection.module.scss, 88bc3eb5.
    Reused optical styles; layout/radius remain Abraxdice ColorPicker. */
 .color-panel{overflow:hidden;
@@ -111,7 +113,7 @@ background-blend-mode:exclusion,difference,normal;}
 .picker-track[data-looping=true]{mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent)}
 .picker-track.is-dragging{scroll-snap-type:none;cursor:grabbing}
 .picker-item{flex:0 0 var(--slot);width:var(--slot);min-width:0;scroll-snap-align:center;scroll-snap-stop:normal;display:grid;place-items:center;gap:2px;cursor:pointer;user-select:none;color:inherit}
-.picker-face{display:block;transform-origin:center;transition:none;pointer-events:none}
+.picker-face{display:block;scale:var(--picker-scale,1);transform-origin:center;transition:none;pointer-events:none}
 .picker-label{font-size:10px;line-height:1.15;text-align:center;opacity:.55;pointer-events:none}
 .picker-item[data-selected=true] .picker-label{opacity:1}
 .color-token{flex:0 0 var(--slot);width:var(--slot);height:68px;display:grid;place-items:center;scroll-snap-align:center;scroll-snap-stop:normal;padding:0;border:0;background:transparent;color:inherit;border-radius:var(--radius-sm)}
@@ -123,24 +125,10 @@ background-blend-mode:exclusion,difference,normal;}
 @media(prefers-reduced-motion:no-preference){
  .color-token .picker-face{transition:box-shadow .24s}
  .palette-pagination span{transition:width .18s ease,opacity .18s ease}
- @supports (animation-timeline: view(inline)){
-  .picker-face{animation:palette-center-focus linear both;animation-timeline:view(inline)}
- }
 }
-@keyframes palette-center-focus{from,to{scale:.76}30%,70%{scale:.93}50%{scale:1.2}}
-.actions{position:absolute;inset:auto 8% max(4.3%,env(safe-area-inset-bottom)) 8%;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.price{font-size:clamp(22px,6.1cqw,24px);font-weight:500;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--color-accent)}
-.actions{justify-content:center;flex-direction:column;gap:6px}
-.scroll-hint{margin:0;color:var(--color-text);opacity:.48;font-size:11px;text-align:center}
-.question{display:grid}
-.question span{grid-area:1/1}
-.screen{--shape-progress:0;--numeral-progress:0;--filler-progress:0;--ink-progress:0}
-.color-question,.color-panel:not(.shape-panel):not(.font-panel):not(.ink-panel):not(.filler-panel){opacity:calc(1 - var(--shape-progress))}
-.trajectory-controls{opacity:calc(1 - var(--shape-progress) + var(--filler-progress))}
-.shape-question,.shape-panel{opacity:calc(var(--shape-progress) * (1 - var(--numeral-progress)))}
-.font-question,.font-panel{opacity:calc(var(--numeral-progress) * max(0, 1 - 2 * var(--ink-progress)))}
-.ink-question,.ink-panel{opacity:calc(max(0, 2 * var(--ink-progress) - 1) * (1 - var(--filler-progress)))}
-.filler-question,.filler-panel{opacity:var(--filler-progress)}
+.color-panel:not(.filler-panel){margin-inline:4.2%}
+.question span{grid-area:1/1;display:grid;place-items:center;padding:10px 12px;min-width:0}
+.question span[aria-hidden=true],.color-panel[inert]{opacity:0}
 
 .font-panel,.ink-panel{display:grid;align-content:center;gap:0;padding:0;overflow:visible}
 .font-options{--slot:86px;padding-block:5px}
@@ -153,6 +141,10 @@ background-blend-mode:exclusion,difference,normal;}
 .ink-option .picker-face{width:22px;aspect-ratio:1;border-radius:50%;background:var(--ink-swatch);box-shadow:inset 0 0 0 1px #ffffff35}
 .ink-option[data-selected=true] .picker-face{box-shadow:0 0 0 2px var(--color-background),0 0 0 3.5px var(--color-accent)}
 .font-scroll{cursor:default}
+.numeral-hero-drag{position:absolute;z-index:3;left:50%;top:50%;width:68%;aspect-ratio:1;transform:translate(-50%,-50%);clip-path:circle(50%);touch-action:none;cursor:grab}
+.numeral-hero-drag[hidden]{display:none}
+.numeral-hero-drag:active{cursor:grabbing}
+.screen[data-stage=color] .scene,.screen[data-stage=filler] .scene{touch-action:pan-y}
 .screen[data-stage=numerals][data-ink-step=true] .font-scroll{overflow-x:hidden;touch-action:pan-y}
 .shape-panel{padding-inline:0;align-content:center}
 .shape-options{--slot:120px;padding-block:12px}
@@ -161,16 +153,26 @@ background-blend-mode:exclusion,difference,normal;}
 .shape-option[data-selected=true] .picker-face{opacity:1}
 .die[hidden]{display:none}
 [inert]{pointer-events:none}
-@media(max-height:650px){.scene{top:38%;width:min(100%,45svh)}.question{top:64%;font-size:15px}.color-panel{top:69%;height:15%;min-height:84px;padding:0}.color-token{height:56px}.color-token .picker-face{width:36px}.actions{bottom:2.5%}}
+@media(max-height:650px){.question{font-size:15px}.color-token{height:56px}.color-token .picker-face{width:36px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .color-panel[data-surface-hidden="true"]{background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0}.color-panel[data-surface-hidden="true"]::before,.color-panel[data-surface-hidden="true"]::after{display:none}
 /* Temporary comparison control, not part of the production UI. */
-.trajectory-controls{position:absolute;top:3%;inset-inline:4%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;z-index:3}
+.trajectory-controls{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 58px);inset-inline:4%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;z-index:3}
+.trajectory-controls[inert]{visibility:hidden}
 .trajectory-controls[hidden]{display:none}
 .trajectory-controls button{min-height:44px;padding:4px 2px;background:transparent;color:var(--color-text);border:0;border-bottom:1px solid #ffffff20;font-size:clamp(10px,3cqw,12px);opacity:.55}
 .trajectory-controls button[aria-pressed=true]{border-bottom-color:var(--color-accent);opacity:1}
+.motion-debug{position:absolute;z-index:5;inset:auto 4% 1rem;background:var(--color-surface);border:var(--border-default);border-radius:var(--radius-sm);padding:8px;max-height:70%;overflow:auto;font-size:12px}
+.motion-debug[hidden]{display:none}
+.motion-debug summary{cursor:pointer}
+.motion-debug label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block:6px}
+.motion-debug input[type=number]{width:76px}
+.motion-debug input[type=range]{width:48%}
+.motion-debug button,.motion-debug input,.motion-debug select{font:inherit;color:inherit;background:var(--color-background);border:var(--border-default);border-radius:4px;padding:3px}
+.motion-debug output{display:block;font-variant-numeric:tabular-nums;white-space:pre-line}
+.motion-debug svg{display:block;width:100%;height:48px}
 /* Approved circular filler carousel, using the same center-focus picker. */
-.filler-panel{inset:69.5% 0 auto;min-height:0;height:auto;gap:3px;padding:0;overflow:visible}
+.filler-panel{gap:3px;padding:0;overflow:visible}
 .filler-options{--slot:clamp(60px,min(24cqw,9.5svh),100px);--card-h:var(--slot);padding-block:5px}
 .filler-option{position:relative;grid-template-rows:var(--card-h) 23px;gap:3px}
 .filler-option .picker-face{width:83.3333%;height:calc(var(--card-h) * .833333);display:grid;place-items:center}
@@ -181,7 +183,22 @@ background-blend-mode:exclusion,difference,normal;}
 .filler-pagination span{width:4px;height:4px;border-radius:4px;background:#ffffff35}
 .filler-pagination span[data-active=true]{width:16px;background:var(--color-accent)}
 .filler-current a{color:inherit;text-underline-offset:2px}.filler-current{margin:0;text-align:center;font-size:10px;line-height:1.3;color:var(--color-text);opacity:.64;min-height:13px}
-@media(max-height:650px){.font-options{padding-block:2px}.font-option{height:48px}.font-sample{width:29px;height:29px}.ink-options{padding-block:2px}.ink-option{height:34px}.ink-option .picker-face{width:18px}.filler-options{padding-block:3px;--slot:60px}.filler-panel{top:69%;gap:2px}.filler-current{font-size:9px}}
+@media(max-height:650px){.font-options{padding-block:2px}.font-option{height:48px}.font-sample{width:29px;height:29px}.ink-options{padding-block:2px}.ink-option{height:34px}.ink-option .picker-face{width:18px}.filler-options{padding-block:3px;--slot:60px}.filler-panel{gap:2px}.filler-current{font-size:9px}}
+
+.question,.picker-viewport{position:relative}
+.question .inspect-heading{position:absolute;inset:0;display:grid;grid-template-columns:1fr 44px;align-items:center;padding:0 4px 0 16px}
+.inspect-heading[hidden],.inspect-info[hidden]{display:none}
+.inspect-heading button,.inspect-info button{min-width:44px;min-height:44px;border:0;background:transparent;color:inherit;font:inherit}
+.inspect-heading b{font-weight:500;justify-self:center}
+.inspect-info{position:absolute;inset:0;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;padding:3px 4%;gap:3px;touch-action:none}
+.inspect-info p{margin:2px 0;font-size:clamp(10px,3cqw,12px);line-height:1.3}
+.inspect-info .inspect-meta{opacity:.55}
+.screen[data-inspect]:not([data-inspect=group]){touch-action:none}
+.screen[data-inspect]:not([data-inspect=group]) .scene{cursor:grab;touch-action:none}
+.screen[data-inspect]:not([data-inspect=group]) .question>span:not(.inspect-heading),
+.screen[data-inspect]:not([data-inspect=group]) .color-panel{visibility:hidden}
+.screen[data-inspect]:not([data-inspect=group]) .trajectory-controls{visibility:hidden}
+.screen[data-stage=filler] .scene{cursor:pointer}
 </style>
 <script src="/gsap.js"></script>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
@@ -195,7 +212,9 @@ background-blend-mode:exclusion,difference,normal;}
 </defs></svg>
 <div class="star-stack upper" aria-hidden="true" hidden></div>
 <div class="star-stack lower" aria-hidden="true" hidden></div>
+<h1 class="question" id="question"><span class="color-question">Какого цвета будут кубики?</span><span class="shape-question" aria-hidden="true">Какой формы будет D4?</span><span class="font-question" aria-hidden="true">Каким шрифтом будут цифры?</span><span class="ink-question" aria-hidden="true">Какого цвета будут цифры?</span><span class="filler-question" aria-hidden="true">Какой наполнитель будет внутри?</span><span class="inspect-heading" hidden><b data-inspect-title></b><button type="button" aria-label="Закрыть изучение кубика" data-inspect-close>×</button></span></h1>
 <nav class="trajectory-controls" aria-label="Варианты траектории (отладка)" hidden inert aria-hidden="true"></nav>
+<div class="scene-viewport">
 <section class="scene" aria-label="Семь кубиков на общей пространственной траектории">
 <svg class="dice-lines" viewBox="60.8976 91.2563 214 214" aria-hidden="true" style="display:none">
 <ellipse cx="132.119" cy="184.01" rx="88.8333" ry="0.42" transform="rotate(-68.2874 132.119 184.01)" fill="#D9D9D9"/>
@@ -208,8 +227,10 @@ background-blend-mode:exclusion,difference,normal;}
 </svg>
 <div class="shape-scroll" role="group" aria-label="Галерея форм D4. Листайте горизонтально" inert aria-hidden="true" tabindex="0"><span aria-hidden="true"></span><span aria-hidden="true"></span></div>
 <div class="shape-scroll font-scroll" role="group" aria-label="Листайте горизонтально для смены шрифта, нажмите на кубик для увеличения" inert aria-hidden="true" tabindex="0"></div>
+<div class="numeral-hero-drag" hidden aria-hidden="true"></div>
 </section>
-<h1 class="question" id="question"><span class="color-question">Какого цвета будут кубики?</span><span class="shape-question" aria-hidden="true">Какой формы будет D4?</span><span class="font-question" aria-hidden="true">Каким шрифтом будут цифры?</span><span class="ink-question" aria-hidden="true">Какого цвета будут цифры?</span><span class="filler-question" aria-hidden="true">Какой наполнитель будет внутри?</span></h1>
+</div>
+<div class="picker-viewport">
 <section class="color-panel" data-surface-hidden="true" aria-labelledby="question"><div class="colors picker-track" role="listbox" aria-label="Цвет корпуса, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div><div class="palette-pagination" aria-hidden="true"></div></section>
 <section class="color-panel shape-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true"><div class="shape-options picker-track" role="listbox" aria-label="Форма D4" aria-orientation="horizontal" tabindex="0"></div><div class="palette-pagination shape-pagination" aria-hidden="true"></div></section>
 <section class="color-panel font-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
@@ -222,12 +243,30 @@ background-blend-mode:exclusion,difference,normal;}
 <div class="filler-options picker-track" data-layout="carousel" role="listbox" aria-label="Наполнитель, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div>
 <div class="filler-pagination" aria-hidden="true"></div><p class="filler-current" aria-live="polite"></p>
 </section>
-<footer class="actions"><span class="price">700 ₽</span><p class="scroll-hint">Прокрутите вниз</p></footer>
+<div class="inspect-info" hidden aria-live="polite">
+ <button type="button" data-inspect-prev aria-label="Предыдущий кубик">‹</button>
+ <div><p data-inspect-description></p><p data-inspect-meta class="inspect-meta"></p></div>
+ <button type="button" data-inspect-next aria-label="Следующий кубик">›</button>
+</div>
+</div>
+<details class="motion-debug" hidden>
+ <summary>Motion diagnostics</summary>
+ <label>Color ↔ Shape (ms)<input type="number" min="200" max="5000" step="50" data-motion-duration="0"></label>
+ <label>Shape ↔ Font (ms)<input type="number" min="200" max="5000" step="50" data-motion-duration="1"></label>
+ <label>Ink ↔ Filler (ms)<input type="number" min="200" max="5000" step="50" data-motion-duration="3"></label>
+ <label>Curve<select data-motion-ease><option value="quintic">Quintic</option><option value="sine">Sine</option></select></label>
+ <label>Playback rate<input type="range" min=".25" max="2" step=".25" value="1" data-motion-rate></label>
+ <button type="button" data-motion-pause>Pause</button> <button type="button" data-motion-step>+1 frame</button>
+ <label>Canvas progress<input type="range" min="0" max="4" step=".001" value="0" data-motion-seek></label>
+ <output data-motion-stats></output>
+ <svg viewBox="0 0 300 48" aria-label="Velocity and acceleration over time"><path d="M0 24H300" stroke="currentColor" opacity=".3"/><polyline data-motion-velocity fill="none" stroke="#77b8ef"/><polyline data-motion-acceleration fill="none" stroke="#c79b61"/></svg>
+ <small>Blue: velocity · Gold: acceleration</small>
+</details>
 </main>
 </div>
 <script type="module">
-import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta } from "/source/diceMotion.js";
-import { bodyColors, numeralColors, fillers as allFillers, createSetDraft, priceForSet, formatSetPrice, fillerReferences, fillerPreviewImage } from "/source/setPrototype.js";
+import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, createStageMotion, pickerFocusScale, createInspectTap, inspectNeighbor, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta } from "/source/diceMotion.js";
+import { bodyColors, numeralColors, fillers as allFillers, createSetDraft, fillerReferences, fillerPreviewImage } from "/source/setPrototype.js";
 // Preserve legacy glitter configurations; current choices distinguish four stocks.
 const fillers=allFillers.filter(item=>item.id!=='glitter');
 const palette=bodyColors.map(c=>[c.id,c.name,c.previewSwatch,c.shell,c.thumbnail]);
@@ -317,20 +356,73 @@ for(const die of dice){
 setPath(path);
 const scroller=document.querySelector('.colors'),paletteMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let visualScroll=0,scrollTarget=0,scrollRaf=0,scrollLast=0,horizontal=0,shapeDrag=null;
-const nativeFocus=CSS.supports('animation-timeline: view(inline)');
+const sceneMotion=createStageMotion(0);
+let canvasClock=false,scenePaused=false,sceneRate=1,sceneStep=0;
+let inspectPhase='group',inspectIndex=null,inspectStage=0,inspectWheelUntil=0;
+screen.dataset.inspect=inspectPhase;
+const sceneReady=()=>!sceneMotion.moving&&!scenePaused&&sceneMotion.progress===Math.round(visualScroll);
+const groupReady=()=>sceneReady()&&(visualScroll===0||visualScroll===4)&&inspectPhase==='group';
+const inspectTap=createInspectTap();
+const inspectDetails={
+ d4:['D4 · Четыре значения','Небольшой урон, например кинжал.'],
+ d6:['D6 · Куб','Урон и характеристики персонажа.'],
+ d8:['D8 · Октаэдр','Урон оружия и некоторые заклинания.'],
+ d10:['D10 · Десять значений','Урон; вместе с D% — процентный бросок.'],
+ d12:['D12 · Додекаэдр','Урон тяжёлого оружия, например секиры.'],
+ d20:['D20 · Икосаэдр','Атаки, проверки навыков и спасброски.'],
+ 'd%':['D% · Десятки','В паре с D10 определяет результат 1–100.']
+};
+const inspectHeading=document.querySelector('.inspect-heading'),inspectInfo=document.querySelector('.inspect-info');
+function showInspect(index,phase){
+ inspectIndex=index;inspectPhase=phase;screen.dataset.inspect=phase;
+ const active=phase!=='group';inspectHeading.hidden=inspectInfo.hidden=!active;
+ inspectInfo.inert=phase!=='inspect';
+ window.gsap.killTweensOf(inspectInfo);
+ if(phase==='inspect'&&!paletteMotion.matches)window.gsap.fromTo(inspectInfo,{opacity:0},{opacity:1,duration:.35,ease:'sine.out'});
+ else window.gsap.set(inspectInfo,{opacity:phase==='inspect'?1:0});
+ if(active&&index!==null){
+  const [name,description]=inspectDetails[dice[index].shape];
+  const title=dice[index].shape==='d4'?'D4 · '+(scrollState.shape==='pyramid'?'Пирамида':'Кристалл'):name;
+  document.querySelector('[data-inspect-title]').textContent=title;
+  document.querySelector('[data-inspect-description]').textContent=description;
+  document.querySelector('[data-inspect-meta]').textContent=(index+1)+' / 7';
+ }
+ reflectControls(visualScroll);
+}
+function openInspect(index){
+ if(index==null||(!groupReady()&&inspectPhase==='group')||inspectPhase==='exiting')return;
+ if(inspectPhase==='group')inspectStage=visualScroll;
+ if(!window.canInspect?.()||(inspectPhase!=='group'&&inspectIndex===(index===7?0:index)))return;
+ showInspect(index===7?0:index,'entering');
+ window.beginInspect(index===7?0:index);
+}
+function closeInspect(){
+ if(inspectPhase==='group'||inspectPhase==='exiting')return;
+ inspectWheelUntil=performance.now()+280;
+ showInspect(inspectIndex,'exiting');
+ window.endInspect?.();
+}
+function stepInspect(direction){
+ if(inspectIndex===null||inspectPhase==='exiting'||inspectPhase==='group')return;
+ openInspect(inspectNeighbor(inspectIndex,direction));
+}
+function inspectFinished(phase){
+ showInspect(phase==='group'?null:inspectIndex,phase);
+ if(phase==='group')sceneEl.focus({preventScroll:true});
+}
 // The five pickers share the original palette's scroll-driven focus and loop.
 function createPicker(root,items,{kind,initial=0,content,onSelect,active,dots}){
  let index=initial,looping=false,drag=null,frame=0,timer=0,width=0,suppressClick=false;
+ let focusItems=[];
  const tokens=()=>Array.from(root.querySelectorAll('.picker-item'));
  const middle=i=>root.querySelector('[data-copy="1"] [data-index="'+i+'"]');
  const position=b=>b.offsetLeft+b.offsetWidth/2-root.clientWidth/2;
  const nearest=()=>{const x=root.scrollLeft;return tokens().reduce((best,b)=>!best||Math.abs(position(b)-x)<Math.abs(position(best)-x)?b:best,null)};
  function focus(){
-  if(nativeFocus)return;
-  for(const b of tokens()){
-   const d=Math.min(1,Math.abs(position(b)-root.scrollLeft)/((root.clientWidth+b.offsetWidth)/2));
-   b.firstElementChild.style.scale=paletteMotion.matches?'':String(d<=.4?1.2-.27*d/.4:.93-.17*(d-.4)/.6);
-  }
+  const center=root.scrollLeft+root.clientWidth/2,w=root.clientWidth;
+  // Read layout first, then write scale; no per-event tween or competing CSS timeline.
+  const scales=focusItems.map(({item,face})=>pickerFocusScale(item.offsetLeft+item.offsetWidth/2-center,(w+face.offsetWidth)/2,paletteMotion.matches));
+  focusItems.forEach(({set},i)=>set(scales[i]));
  }
  function mark(){
   for(const b of tokens()){
@@ -346,7 +438,10 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,dots}){
   index=i;mark();if(notify)onSelect(items[i],i);
  }
  function center(b,animate=false){
-  if(b)root.scrollTo({left:position(b),behavior:animate&&!paletteMotion.matches?'smooth':'instant'});
+  if(!b)return;
+  const smooth=animate&&!paletteMotion.matches;
+  root.scrollTo({left:position(b),behavior:smooth?'smooth':'instant'});
+  if(!smooth)focus(); // Rebase geometry and scale atomically at the loop seam.
  }
  function update(){
   frame=0;focus();
@@ -363,9 +458,9 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,dots}){
  }
  function sync(i){
   if(i===index)return;
-  commit(i,false);center(middle(i));focus();
+  commit(i,false);center(middle(i));
  }
- function recenter(){center(middle(index));focus()}
+ function recenter(){center(middle(index))}
  function go(i,animate=true){
   i=looping?(i+items.length)%items.length:Math.max(0,Math.min(items.length-1,i));
   const b=nearest(),all=tokens();
@@ -396,7 +491,9 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,dots}){
    });
    fragment.append(strip);
   }
-  root.replaceChildren(fragment);mark();recenter();width=root.clientWidth;
+  root.replaceChildren(fragment);
+  focusItems=tokens().map(item=>{const face=item.firstElementChild;return {item,face,set:window.gsap.quickSetter(face,'--picker-scale')}});
+  mark();recenter();width=root.clientWidth;
  }
  if(dots){dots.replaceChildren(...items.map(()=>document.createElement('span')))}
  root.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(update);clearTimeout(timer);timer=setTimeout(settle,180)},{passive:true});
@@ -493,6 +590,33 @@ fontScroll.addEventListener('keydown',event=>{
  chooseFont(event.key==='Home'?0:event.key==='End'?fonts.length-1:fontIndex+(event.key==='ArrowRight'?1:-1));
 });
 new ResizeObserver(()=>fontScroll.scrollTo({left:fontRange()*fontIndex/(fonts.length-1),behavior:'instant'})).observe(fontScroll);
+const heroDrag=document.querySelector('.numeral-hero-drag');
+let heroPointer=null;
+heroDrag.addEventListener('pointerdown',event=>{
+ if(event.button!==0||!sceneReady()||inspectPhase!=='group')return;
+ heroPointer={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,moved:false,hero:window.isNumeralHero?.(event.clientX,event.clientY)};
+ heroDrag.setPointerCapture(event.pointerId);
+});
+heroDrag.addEventListener('pointermove',event=>{
+ const d=heroPointer;if(!d||event.pointerId!==d.id)return;
+ if(!d.moved&&Math.hypot(event.clientX-d.x,event.clientY-d.y)>7){
+  d.moved=true;if(d.hero)d.hero=!!window.startNumeralRotation?.();
+ }
+ if(d.hero&&d.moved)window.rotateNumeral?.(event.clientX-d.lastX,event.clientY-d.lastY);
+ d.lastX=event.clientX;d.lastY=event.clientY;
+});
+function finishHeroPointer(event){
+ const d=heroPointer;if(!d||event.pointerId!==d.id)return;
+ heroPointer=null;if(heroDrag.hasPointerCapture(d.id))heroDrag.releasePointerCapture(d.id);
+ if(d.hero&&d.moved)window.finishNumeralRotation?.();
+ else if(event.type==='pointerup'){
+  const dx=event.clientX-d.x,dy=event.clientY-d.y;
+  if(!d.moved)window.pickNumeralDie?.(event.clientX,event.clientY);
+  else if(Math.abs(dy)>36&&Math.abs(dy)>Math.abs(dx))scrollToStage(Math.round(scrollTarget)+(dy<0?1:-1));
+  else if(Math.abs(dx)>36){const dir=dx<0?1:-1;if(visualScroll===2)chooseFont(fontIndex+dir);else inkPicker.step(dir)}
+ }
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])heroDrag.addEventListener(type,finishHeroPointer);
 let fontPointer=null;
 fontScroll.addEventListener('pointerdown',event=>{
  if((visualScroll!==2&&visualScroll!==3)||event.button!==0)return;
@@ -518,11 +642,18 @@ screen.dataset.focusDie='d20';screen.dataset.font=activeFont;
 // The moving Color scene uses the same visible-mesh hit test as Numerals.
 let colorPointer=null,colorFocusIndex=5;
 function chooseColorFocus(index){
- if(visualScroll!==0||index==null)return;
+ if(!groupReady()||index==null)return;
  const slot=index===7?0:index;
  colorFocusIndex=slot;screen.dataset.colorFocusDie=dice[slot].shape;
- if(window.focusColorDie)window.focusColorDie(slot);
+ if(window.focusGroupDie)window.focusGroupDie(slot,visualScroll===4);
  else{fallbackFlow.focusDie(slot,true);refreshFallback()}
+}
+function stepGroup(dir){
+ if(!groupReady())return;
+ const slot=window.stepGroupDie?window.stepGroupDie(dir,visualScroll===4):fallbackFlow.stepGroup(dir,visualScroll===4?fallbackFlow.focusOffset(focusIndex):0,true);
+ if(slot==null||slot<0)return;
+ colorFocusIndex=slot;screen.dataset.colorFocusDie=dice[slot].shape;
+ if(!window.stepGroupDie)refreshFallback();
 }
 function colorHit(x,y){
  const hit=window.pickRenderedDie?.(x,y);
@@ -539,21 +670,70 @@ function colorHit(x,y){
  return nearest;
 }
 sceneEl.addEventListener('pointerdown',event=>{
- if(visualScroll===0&&event.button===0)colorPointer={id:event.pointerId,x:event.clientX,y:event.clientY,index:colorHit(event.clientX,event.clientY),moved:false};
+ if(groupReady()&&event.button===0)colorPointer={id:event.pointerId,x:event.clientX,y:event.clientY,index:colorHit(event.clientX,event.clientY),moved:false};
 });
 sceneEl.addEventListener('pointermove',event=>{
- if(colorPointer?.id===event.pointerId&&Math.hypot(event.clientX-colorPointer.x,event.clientY-colorPointer.y)>7)colorPointer.moved=true;
+ const d=colorPointer;if(!d||d.id!==event.pointerId)return;
+ const dx=event.clientX-d.x,dy=event.clientY-d.y;
+ if(Math.hypot(dx,dy)>7)d.moved=true;
+ if(d.moved&&Math.abs(dx)>Math.abs(dy)&&!sceneEl.hasPointerCapture(d.id))sceneEl.setPointerCapture(d.id);
 });
 function finishColorPointer(event){
  const d=colorPointer;if(!d||d.id!==event.pointerId)return;
  colorPointer=null;
- if(event.type==='pointerup'&&!d.moved&&Math.hypot(event.clientX-d.x,event.clientY-d.y)<8)chooseColorFocus(d.index);
+ if(sceneEl.hasPointerCapture(d.id))sceneEl.releasePointerCapture(d.id);
+ if(event.type==='pointerup'&&d.moved){
+  const dx=event.clientX-d.x,dy=event.clientY-d.y;
+  if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy))stepGroup(dx<0?1:-1);
+  return;
+ }
+ if(event.type==='pointerup'&&!d.moved&&Math.hypot(event.clientX-d.x,event.clientY-d.y)<8){
+  const action=inspectTap(d.index,performance.now(),d.x,d.y);
+  if(action?.kind==='focus')chooseColorFocus(action.index);
+  if(action?.kind==='inspect')openInspect(action.index);
+ }
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture','pointerleave'])sceneEl.addEventListener(name,finishColorPointer);
 sceneEl.addEventListener('keydown',event=>{
- if(visualScroll!==0||event.target!==sceneEl||!['ArrowLeft','ArrowRight'].includes(event.key))return;
- event.preventDefault();chooseColorFocus((colorFocusIndex+(event.key==='ArrowRight'?1:6))%7);
+ if(event.target!==sceneEl)return;
+ if(inspectPhase!=='group'){
+  if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();stepInspect(event.key==='ArrowRight'?1:-1)}
+  return;
+ }
+ if(!groupReady())return;
+ if(event.key==='Enter'||event.key===' '){event.preventDefault();openInspect(colorFocusIndex);return}
+ if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+ event.preventDefault();stepGroup(event.key==='ArrowRight'?1:-1);
 });
+document.querySelector('[data-inspect-close]').addEventListener('click',closeInspect);
+document.querySelector('[data-inspect-prev]').addEventListener('click',()=>stepInspect(-1));
+document.querySelector('[data-inspect-next]').addEventListener('click',()=>stepInspect(1));
+window.addEventListener('keydown',event=>{if(event.key==='Escape'&&inspectPhase!=='group'){event.preventDefault();closeInspect()}});
+let inspectPointer=null;
+screen.addEventListener('pointerdown',event=>{
+ if(inspectPhase==='group'||inspectPhase==='exiting'||event.button!==0||event.target.closest('button,.motion-debug'))return;
+ const hero=sceneEl.contains(event.target)&&window.inspectHeroHit?.(event.clientX,event.clientY);
+ inspectPointer={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,hero,moved:false};
+ screen.setPointerCapture(event.pointerId);
+ if(hero)window.startInspectRotation?.();
+});
+screen.addEventListener('pointermove',event=>{
+ const d=inspectPointer;if(!d||event.pointerId!==d.id)return;
+ if(Math.hypot(event.clientX-d.x,event.clientY-d.y)>7)d.moved=true;
+ if(d.hero&&d.moved)window.rotateInspect?.(event.clientX-d.lastX,event.clientY-d.lastY);
+ d.lastX=event.clientX;d.lastY=event.clientY;
+});
+function finishInspectPointer(event){
+ const d=inspectPointer;if(!d||event.pointerId!==d.id)return;
+ inspectPointer=null;if(screen.hasPointerCapture(d.id))screen.releasePointerCapture(d.id);
+ if(d.hero)window.finishInspectRotation?.();
+ else if(event.type==='pointerup'&&d.moved){
+  const dx=event.clientX-d.x,dy=event.clientY-d.y;
+  if(Math.abs(dy)>36&&Math.abs(dy)>Math.abs(dx))closeInspect();
+  else if(Math.abs(dx)>36)stepInspect(dx<0?1:-1);
+ }
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])screen.addEventListener(type,finishInspectPointer);
 const fillerScroll=document.querySelector('.filler-options'),fillerDots=document.querySelector('.filler-pagination'),fillerCurrent=document.querySelector('.filler-current');
 let fillerIndex=0;
 screen.dataset.fillerLayout='carousel';
@@ -574,8 +754,7 @@ function selectFiller(index){
   a.textContent='Источник';a.title=item.id==='glow'?'Ссылка на бело-фиолетовый пигмент; в наличии заявлен синий':'Материал у поставщика';
   fillerCurrent.append(document.createTextNode(' · '),a);
  }
- document.querySelector('.price').textContent=formatSetPrice(priceForSet(configuration()));
- if(previous!==fillerIndex&&visualScroll===4)window.beginFillerReview?.();
+ if(previous!==fillerIndex&&visualScroll===4&&inspectPhase==='group')window.beginFillerReview?.();
 }
 const fillerPicker=createPicker(fillerScroll,fillers,{
  kind:'filler',active:()=>visualScroll===4,dots:fillerDots,
@@ -628,31 +807,59 @@ shapeScroll.addEventListener('keydown',event=>{
  event.preventDefault();selectShape(event.key==='ArrowRight'||event.key==='End'?1:0);
 });
 new ResizeObserver(()=>selectShape(Math.round(horizontal),true)).observe(shapeScroll);
+// Independent, seekable animations. Neither region controls the other or the canvas.
+function slideTimeline(items,axis){
+ const timeline=window.gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});
+ window.gsap.set(items,{[axis]:i=>i?100:0,opacity:i=>i?0:1});
+ for(let i=0;i<items.length-1;i++){
+  timeline.fromTo(items[i],{[axis]:0,opacity:1},{[axis]:-100,opacity:0,immediateRender:false},i);
+  timeline.fromTo(items[i+1],{[axis]:100,opacity:0},{[axis]:0,opacity:1,immediateRender:false},i);
+ }
+ return timeline;
+}
+const questionSlides=slideTimeline([...document.querySelectorAll('.question > span:not(.inspect-heading)')],'xPercent');
+const pickerSlides=slideTimeline([colorPanel,shapePanel,fontPanel,inkPanel,fillerPanel],'yPercent');
 function applyScroll(value){
  if(value!==1&&visualScroll===1){
   horizontal=shapeTarget??Math.round(horizontal);
   selectShape(horizontal,true);shapePicker.sync(horizontal);
  }
- visualScroll=value;scrollState=constructorScrollAt(value,horizontal);
- const {stage,transition,numeralTransition,fillerTransition,shape}=scrollState;
+ visualScroll=value;
+ const {stage,shape}=constructorScrollAt(value,horizontal);
+ scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);
  screen.dataset.inkStep=String(value>=2.5&&value<3.5);screen.dataset.stage=stage;screen.dataset.shape=shape;
- screen.style.setProperty('--shape-progress',String(transition));
- screen.style.setProperty('--numeral-progress',String(numeralTransition));
- screen.style.setProperty('--filler-progress',String(fillerTransition));
+ questionSlides.time(value);
+ pickerSlides.time(value);
+ reflectControls(value,stage);
+ if(!canvasClock){if(!scenePaused)sceneMotion.request(Math.round(scrollTarget),true);scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);reflectControls(value,stage);if(window.updateConstructor)window.updateConstructor();else refreshFallback()}
+}
+function reflectControls(value,stage=constructorScrollAt(value,horizontal).stage){
  const isShape=stage==='shape',isFont=stage==='numerals'&&value<2.5,isInk=stage==='numerals'&&value>=2.5,isFiller=stage==='filler';
- screen.style.setProperty('--ink-progress',String(Math.max(0,Math.min(1,value-2))));
- for(const [element,hidden] of [[colorPanel,stage!=='color'],[shapePanel,value!==1],[pathControls,!debugPaths||(value!==0&&value!==4)],[shapeScroll,value!==1],[fontPanel,value!==2],[inkPanel,value!==3],[fontScroll,value!==2&&value!==3],[fillerPanel,value!==4]]){
-  element.inert=hidden;element.setAttribute('aria-hidden',String(hidden));
+ for(const [element,hidden] of [[colorPanel,value!==0],[shapePanel,value!==1],[pathControls,!debugPaths||(value!==0&&value!==4)],[shapeScroll,value!==1],[fontPanel,value!==2],[inkPanel,value!==3],[fontScroll,value!==2&&value!==3],[fillerPanel,value!==4]]){
+  const disabled=hidden||inspectPhase!=='group'||(!sceneReady()&&element!==pathControls);
+  if(element.inert!==disabled)element.inert=disabled;
+  if(element.getAttribute('aria-hidden')!==String(disabled))element.setAttribute('aria-hidden',String(disabled));
  }
  document.querySelector('.color-question').setAttribute('aria-hidden',String(stage!=='color'));
  document.querySelector('.shape-question').setAttribute('aria-hidden',String(!isShape));
  document.querySelector('.font-question').setAttribute('aria-hidden',String(!isFont));
  document.querySelector('.ink-question').setAttribute('aria-hidden',String(!isInk));
  document.querySelector('.filler-question').setAttribute('aria-hidden',String(!isFiller));
- document.querySelector('.scroll-hint').textContent=isFiller?'Листайте наполнители':isInk?'Листайте цвета цифр · нажмите на кубик':isFont?'Листайте шрифты · нажмите на кубик':isShape?'Листайте кубики влево или вправо':'Прокрутите вниз';
- sceneEl.tabIndex=value===0?0:-1;
- sceneEl.setAttribute('aria-label',(isFont||isInk)?'Крупный кубик с цифрами и шесть спутников':isShape?'Две формы D4 на пространственной окружности':value===0?'Семь кубиков. Нажмите на кубик или выберите стрелками влево и вправо для увеличения':'Семь кубиков на общей пространственной траектории');
- if(window.updateConstructor)window.updateConstructor();else refreshFallback();
+ if(inspectPhase!=='group')for(const q of document.querySelectorAll('.question > span:not(.inspect-heading)'))q.setAttribute('aria-hidden','true');
+ heroDrag.hidden=!(inspectPhase==='group'&&sceneReady()&&(value===2||value===3));
+ sceneEl.tabIndex=value===0||value===4?0:-1;
+ sceneEl.setAttribute('aria-label',inspectPhase!=='group'?'Изучение кубика. Стрелки переключают кубик, Escape закрывает режим':(isFont||isInk)?'Крупный кубик с цифрами и шесть спутников':isShape?'Две формы D4 на пространственной окружности':value===0?'Семь кубиков. Нажмите на кубик или выберите стрелками влево и вправо для увеличения':'Семь кубиков на общей пространственной траектории');
+}
+// Only the render clock advances the canvas; the panels keep their own scroll timelines.
+function advanceScene(delta,frameMs=delta){
+ const wasReady=sceneReady();
+ const motionDelta=scenePaused?sceneStep:delta*sceneRate;
+ sceneStep=0;
+ sceneMotion.advance(motionDelta);
+ scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);
+ if(wasReady!==sceneReady())reflectControls(visualScroll);
+ if(debugPaths)updateMotionDebug(frameMs);
+ return {state:scrollState,delta:motionDelta};
 }
 const stopElements=Array.from(document.querySelectorAll('.scroll-stop'));
 function snapStops(){
@@ -666,6 +873,7 @@ function scrollToStage(index,immediate=false){
  window.scrollTo({top:target,behavior:immediate||paletteMotion.matches?'instant':'smooth'});
 }
 function settleVertical(){
+ if(getComputedStyle(document.documentElement).scrollSnapType==="none")return;
  const progress=scrollProgressAt(scrollY,snapStops());
  if(!Number.isInteger(progress))scrollToStage(Math.round(progress));
 }
@@ -677,17 +885,27 @@ function bindWheelStep(element,step){
 }
 function routeWheel(event){
  if(event.defaultPrevented||event.ctrlKey)return;
+ const now=performance.now();
+ if(inspectPhase!=='group'||now<inspectWheelUntil){
+  event.preventDefault();
+  if(inspectPhase==='group'||inspectPhase==='exiting'){inspectWheelUntil=now+180;return}
+  if(now<inspectWheelUntil){inspectWheelUntil=now+180;return}
+  inspectWheelUntil=now+250;
+  const dx=horizontalWheelDelta(event.deltaX,event.deltaY,event.deltaMode,event.shiftKey,event.ctrlKey,innerWidth);
+  if(dx)stepInspect(Math.sign(dx));else if(event.deltaY)closeInspect();
+  return;
+ }
  // Use the surface currently under the pointer, not a previous wheel target
  // that Chromium may retain while a scroll-snap transition is finishing.
  const hit=document.elementFromPoint(event.clientX,event.clientY)||event.target;
- const gallery=[scroller,shapeOptions,shapeScroll,fontOptions,inkOptions,fontScroll,fillerScroll].find(el=>el.contains(hit)&&!el.closest('[inert]'));
+ const gallery=heroDrag.contains(hit)&&!heroDrag.hidden?fontScroll:[scroller,shapeOptions,shapeScroll,fontOptions,inkOptions,fontScroll,fillerScroll].find(el=>el.contains(hit)&&!el.closest('[inert]'))??(groupReady()&&sceneEl.contains(hit)?sceneEl:null);
  const dx=horizontalWheelDelta(event.deltaX,event.deltaY,event.deltaMode,event.shiftKey,event.ctrlKey,gallery?.clientWidth||innerWidth);
  const element=dx?gallery:window;
  if(!element)return;
  const delta=dx||(!event.shiftKey&&Math.abs(event.deltaY)>=Math.abs(event.deltaX)?event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1):0);
  if(!delta)return;
  event.preventDefault();
- const track=wheelTracks.get(element),now=performance.now();
+ const track=wheelTracks.get(element);
  if(!track.last||now-track.last>180){track.used=false;track.total=0}
  track.last=now;
  if(track.used)return;
@@ -695,6 +913,7 @@ function routeWheel(event){
  if(Math.abs(track.total)<12)return;
  track.used=true;track.step(Math.sign(track.total));
 }
+bindWheelStep(sceneEl,dir=>stepGroup(dir));
 bindWheelStep(scroller,dir=>colorPicker.step(dir));
 bindWheelStep(shapeOptions,dir=>shapePicker.step(dir));
 bindWheelStep(shapeScroll,dir=>{if(visualScroll===1)selectShape(dir>0?1:0)});
@@ -712,7 +931,13 @@ function tickScroll(time){
  if(visualScroll!==scrollTarget)scrollRaf=requestAnimationFrame(tickScroll);else scrollLast=0;
 }
 function readScroll(){
+ if(inspectPhase!=='group'){
+  const target=snapStops()[inspectStage];
+  if(Math.abs(scrollY-target)>2){closeInspect();window.scrollTo({top:target,behavior:'instant'})}
+  return;
+ }
  scrollTarget=scrollProgressAt(scrollY,snapStops());
+ if(!scenePaused)sceneMotion.request(Math.round(scrollTarget),paletteMotion.matches||!canvasClock);
  if(paletteMotion.matches){cancelAnimationFrame(scrollRaf);scrollRaf=0;scrollLast=0;applyScroll(Math.round(scrollTarget));return}
  if(!scrollRaf&&visualScroll!==scrollTarget)scrollRaf=requestAnimationFrame(tickScroll);
 }
@@ -721,7 +946,47 @@ window.addEventListener('scrollend',settleVertical);
 if(!('onscrollend' in window)){let timer;window.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(settleVertical,200)},{passive:true})}
 window.addEventListener('resize',readScroll,{passive:true});
 paletteMotion.addEventListener('change',readScroll);
-window.preview={dice,palette,get selected(){return selected},selectColor,get path(){return path},setPath,reflectPath,setFallback,get scrollState(){return scrollState},get focusIndex(){return focusIndex},orbitSlots,chooseFocus,get font(){return activeFont},get ink(){return activeInk},get filler(){return fillers[fillerIndex].id},get fillerLayout(){return 'carousel'},get configuration(){return configuration()}};
+const motionDebug=document.querySelector('.motion-debug');
+motionDebug.hidden=!debugPaths;
+const debugHistory=[];
+let debugLast=0;
+function updateMotionDebug(frameMs){
+ if(!motionDebug.open||performance.now()-debugLast<80)return;
+ debugLast=performance.now();
+ const p=sceneMotion.progress,v=sceneMotion.velocity*1000,a=sceneMotion.acceleration*1000000;
+ const seek=motionDebug.querySelector('[data-motion-seek]');
+ if(document.activeElement!==seek)seek.value=String(p);
+ motionDebug.querySelector('[data-motion-stats]').textContent='p '+p.toFixed(3)+' → '+sceneMotion.target.toFixed(3)+' · '+(frameMs>0?(1000/frameMs).toFixed(0):'–')+' FPS / '+frameMs.toFixed(1)+' ms\nv '+v.toFixed(2)+' stage/s · a '+a.toFixed(2)+' stage/s²';
+ debugHistory.push([v,a]);if(debugHistory.length>60)debugHistory.shift();
+ for(const [key,i] of [['velocity',0],['acceleration',1]]){
+  const max=Math.max(.001,...debugHistory.map(x=>Math.abs(x[i])));
+  motionDebug.querySelector('[data-motion-'+key+']').setAttribute('points',debugHistory.map((x,j)=>[j*300/59,24-22*x[i]/max].join(',')).join(' '));
+ }
+}
+if(debugPaths){
+ const pause=motionDebug.querySelector('[data-motion-pause]');
+ function setPaused(value){
+  scenePaused=value;pause.textContent=value?'Resume':'Pause';
+  if(!value){sceneMotion.request(Math.round(scrollTarget),paletteMotion.matches||!canvasClock);if(!canvasClock){scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);window.updateConstructor?.()}}
+  reflectControls(visualScroll);
+ }
+ pause.addEventListener('click',()=>setPaused(!scenePaused));
+ motionDebug.querySelector('[data-motion-step]').addEventListener('click',()=>{setPaused(true);sceneStep=1000/60*sceneRate;if(!canvasClock){advanceScene(0);window.updateConstructor?.()}});
+ motionDebug.querySelector('[data-motion-seek]').addEventListener('input',event=>{
+  setPaused(true);sceneMotion.seek(Number(event.target.value));sceneMotion.request(Math.round(scrollTarget));
+  scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);
+  if(!canvasClock)window.updateConstructor?.();
+ });
+ motionDebug.querySelector('[data-motion-rate]').addEventListener('input',event=>sceneRate=Number(event.target.value));
+ motionDebug.querySelector('[data-motion-ease]').addEventListener('change',event=>sceneMotion.easing=event.target.value);
+ for(const input of motionDebug.querySelectorAll('[data-motion-duration]')){
+ input.value=String(sceneMotion.durations[Number(input.dataset.motionDuration)]);
+ input.addEventListener('change',()=>{
+  const value=Math.max(200,Math.min(5000,Number(input.value)||sceneMotion.durations[Number(input.dataset.motionDuration)]));
+  sceneMotion.durations[Number(input.dataset.motionDuration)]=value;input.value=String(value);
+ });}
+}
+window.preview={dice,palette,get selected(){return selected},selectColor,get path(){return path},setPath,reflectPath,setFallback,get scrollState(){return scrollState},advanceScene,setCanvasClock(active){canvasClock=active;if(!active&&!scenePaused){sceneMotion.request(Math.round(scrollTarget),true);scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);reflectControls(visualScroll)}},get sceneMoving(){return sceneMotion.moving},get sceneProgress(){return sceneMotion.progress},get motionPaused(){return scenePaused},get groupDirection(){return window.readGroupDirection?.()??fallbackFlow.direction},get groupVelocity(){return window.readGroupVelocity?.()??fallbackFlow.velocity},get inspectPhase(){return inspectPhase},get inspectIndex(){return inspectIndex},inspectFinished,get focusIndex(){return focusIndex},orbitSlots,chooseFocus,get font(){return activeFont},get ink(){return activeInk},get filler(){return fillers[fillerIndex].id},get fillerLayout(){return 'carousel'},get configuration(){return configuration()}};
 applyScroll(0);readScroll();
 </script>
 <script type="module">
@@ -730,7 +995,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { loadCastDie, loadNumerals } from '/source/castDice.js';
 import { colorRimLight } from '/source/rimLight.js';
 import { frameSetModel } from '/source/setPreview.js';
-import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, facePreviewOrder, facePreviewAt, numeralSwapPose, fillerStagePose } from '/source/diceMotion.js';
+import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, facePreviewOrder, facePreviewAt, numeralSwapPose, fillerStagePose, blendDicePose } from '/source/diceMotion.js';
 const {dice}=window.preview,sceneEl=document.querySelector('.scene');
 let renderer;
 try{
@@ -750,7 +1015,155 @@ if(renderer){
  world.add(new THREE.HemisphereLight(0xffffff,0xb9b2ad,environment ? .95 : 1.6));
  let lost=false,activeShell=window.preview.selected[3],paintedShell=activeShell,paint=null,frame=0,last=0,loaded=false;
  const flow=createDiceMotion(window.preview.path,window.gsap.parseEase("sine.inOut"),{cyclePaths:true});
- let numeralTime=0,faceTime=0,swap=null,fontRevision=0,disposed=false,fillerOffset=null;
+ let numeralTime=0,faceTime=0,swap=null,fontRevision=0,disposed=false,fillerOffset=null,shapeOffset=null,manualFace=null;
+ // Inspection is local to the same scene. A seekable GSAP clock is advanced by the render loop.
+ const INSPECT={enter:900,exchange:700,exit:900,brake:500,dim:.18,idle:1200,faceTurn:700};
+ let inspection=null;
+ const physicalIndex=slot=>slot===0&&window.preview.scrollState.shape==='pyramid'?7:slot;
+ const inspectSnapshots=()=>dice.map(d=>({pose:d.lastPose,quat:d.object?.quaternion.clone(),dim:d.inspectDim??1}));
+ function nearestFace(die,quaternion){
+  const order=die.faceOrder??[];
+  if(!order.length)return [];
+  const nearest=order.reduce((a,b)=>Math.abs(die.faceQuats[b].dot(quaternion))>Math.abs(die.faceQuats[a].dot(quaternion))?b:a);
+  const i=order.indexOf(nearest);
+  return [...order.slice(i),...order.slice(0,i)];
+ }
+ function inspectLeg(phase,slot,duration,first=false){
+  const from=inspectSnapshots(),previousSlot=inspection?.slot??null,die=dice[physicalIndex(slot)],q=die.object?.quaternion.clone()??new THREE.Quaternion();
+  const clock={mix:0};
+  inspection?.tween.kill();
+  inspection={phase,slot,previousSlot,from,clock,elapsed:0,duration,first,order:nearestFace(die,q),faceTime:0,rotation:q,manual:false,idle:0,resume:null,
+   tween:window.gsap.to(clock,{mix:1,duration:duration/1000,ease:'sine.inOut',paused:true})};
+ }
+ function finishInspectLeg(){
+  if(!inspection)return;
+  if(inspection.phase==='exiting'){
+   inspection.tween.kill();inspection=null;flow.resumeOrbit();
+   window.preview.inspectFinished('group');
+  }else if(inspection.phase==='entering'){
+   inspection.phase='inspect';inspection.first=false;inspection.faceTime=0;
+   window.preview.inspectFinished('inspect');
+  }
+ }
+ function advanceInspect(delta){
+  const r=inspection;if(!r)return;
+  if(r.phase!=='inspect'){
+   r.elapsed=Math.min(r.duration,r.elapsed+delta);r.tween.time(r.elapsed/1000);
+   if(r.elapsed>=r.duration)finishInspectLeg();
+   return;
+  }
+  if(r.manual||motion.matches)return;
+  if(r.idle>0){r.idle=Math.max(0,r.idle-delta);return}
+  if(r.resume){r.resume.elapsed+=delta;if(r.resume.elapsed>=INSPECT.faceTurn){r.resume=null;r.faceTime=0}return}
+  r.faceTime+=delta;
+ }
+ function inspectRotation(r,die){
+  if(r.manual||r.idle>0)return r.rotation.clone();
+  if(!r.order.length)return r.rotation.clone();
+  if(r.resume)return r.resume.from.clone().slerp(die.faceQuats[r.order[0]],window.gsap.parseEase('sine.inOut')(Math.min(1,r.resume.elapsed/INSPECT.faceTurn)));
+  const f=facePreviewAt(r.faceTime,r.order);
+  return die.faceQuats[f.from].clone().slerp(die.faceQuats[f.to],f.mix);
+ }
+ function applyInspection(die,i,pose,quaternion){
+  const r=inspection;
+  let dim=1;
+  if(r&&pose.visible){
+   const hero=i===physicalIndex(r.slot),exiting=r.phase==='exiting',from=r.from[i];
+   let target=pose,targetQ=quaternion,targetDim=1;
+   if(!exiting){
+    if(hero){
+     const sceneBox=sceneEl.getBoundingClientRect(),viewBox=sceneEl.parentElement.getBoundingClientRect();
+     const fit=Math.min(1,viewBox.height/Math.max(1,sceneBox.height*.88));
+     const z=1.1,radius=.255*fit;
+     target={...pose,x:0,y:0,z,radius,screenX:0,screenY:0,screenRadius:radius/(1-z/CAMERA_DISTANCE),visible:true};
+     targetQ=inspectRotation(r,die);
+    }else{
+     // A frozen logical slot on the rear ring, not the original foreground pose.
+     // Seven fixed positions avoid shuffling the other five on each exchange.
+     const rear=numeralOrbitPose((i===7?0:i)*6/7,0),z=-.6,factor=1-z/CAMERA_DISTANCE,radius=.045;
+     target={...rear,x:rear.screenX*factor,y:-rear.screenY*factor,z,radius,screenRadius:radius/factor,visible:true};
+     targetDim=INSPECT.dim;
+    }
+   }
+   let mix=r.phase==='inspect'?1:r.clock.mix;
+   if(r.phase==='entering'&&!r.first&&r.previousSlot!==r.slot){
+    const local=hero?Math.max(0,(mix-.35)/.65):i===physicalIndex(r.previousSlot)?Math.min(1,mix/.65):mix;
+    mix=local*local*(3-2*local);
+   }
+   if(from?.pose&&from.quat){
+    pose={...blendDicePose(from.pose,target,mix),visible:true};
+    quaternion=from.quat.clone().slerp(targetQ,mix);
+    dim=from.dim+(targetDim-from.dim)*mix;
+   }else{pose=target;quaternion=targetQ;dim=targetDim}
+   if(hero&&!exiting&&r.phase==='inspect'&&!r.manual&&r.idle===0)r.rotation=quaternion.clone();
+  }
+  if(die.inspectDim!==dim){
+   die.inspectDim=dim;die.cast?.setInspectionDim(dim);
+   die.el.style.opacity=String(dim);
+  }
+  return {pose,quaternion};
+ }
+ window.canInspect=()=>loaded&&!lost&&dice.every(d=>d.cast);
+ window.beginInspect=slot=>{
+  const first=!inspection;
+  inspectLeg('entering',slot,first?INSPECT.enter:INSPECT.exchange,first);
+  if(motion.matches||document.hidden){advanceInspect(inspection.duration);positionFlow(true);render()}
+ };
+ window.endInspect=()=>{
+  if(!inspection){window.preview.inspectFinished('group');return}
+  inspectLeg('exiting',inspection.slot,INSPECT.exit);
+  if(motion.matches||lost||document.hidden){advanceInspect(inspection.duration);positionFlow(true);render()}
+ };
+ window.inspectHeroHit=(x,y)=>inspection&&window.pickRenderedDie(x,y)===physicalIndex(inspection.slot);
+ window.startInspectRotation=()=>{
+  if(inspection?.phase!=='inspect')return;
+  inspection.rotation=dice[physicalIndex(inspection.slot)].object.quaternion.clone();
+  inspection.manual=true;inspection.resume=null;
+ };
+ const yawAxis=new THREE.Vector3(0,1,0),pitchAxis=new THREE.Vector3(1,0,0);
+ function rotateLocal(q,dx,dy){
+  q.premultiply(new THREE.Quaternion().setFromAxisAngle(yawAxis,dx*.012))
+   .premultiply(new THREE.Quaternion().setFromAxisAngle(pitchAxis,dy*.012)).normalize();
+ }
+ const numeralHero=()=>dice[physicalIndex(window.preview.focusIndex)];
+ window.isNumeralHero=(x,y)=>window.pickRenderedDie(x,y)===physicalIndex(window.preview.focusIndex);
+ window.startNumeralRotation=()=>{
+  const state=window.preview.scrollState,die=numeralHero();
+  if(state.numeralTransition!==1||state.fillerTransition!==0||!die?.object||swap?.nextFocus!==undefined)return false;
+  manualFace={die,rotation:die.object.quaternion.clone(),active:true,idle:0,resume:0,order:die.faceOrder};
+  return true;
+ };
+ window.rotateNumeral=(dx,dy)=>{
+  if(!manualFace?.active)return;
+  rotateLocal(manualFace.rotation,dx,dy);
+  if(motion.matches){positionFlow(true);render()}
+ };
+ window.finishNumeralRotation=()=>{
+  if(!manualFace?.active)return;
+  const r=manualFace;r.active=false;r.idle=motion.matches?Infinity:INSPECT.idle;r.resume=0;
+  r.order=nearestFace(r.die,r.rotation);faceTime=0;
+ };
+ function advanceNumeralFace(delta){
+  const r=manualFace;
+  if(!r){faceTime+=delta;return}
+  if(r.active||motion.matches)return;
+  if(r.idle>0){r.idle=Math.max(0,r.idle-delta);return}
+  if(r.resume<INSPECT.faceTurn){r.resume=Math.min(INSPECT.faceTurn,r.resume+delta);return}
+  faceTime+=delta;
+ }
+ window.rotateInspect=(dx,dy)=>{
+  if(!inspection?.manual)return;
+  rotateLocal(inspection.rotation,dx,dy);
+  if(motion.matches){positionFlow(true);render()}
+ };
+ window.finishInspectRotation=()=>{
+  if(!inspection?.manual)return;
+  inspection.manual=false;
+  if(motion.matches){inspection.idle=Infinity;return}
+  const die=dice[physicalIndex(inspection.slot)];
+  inspection.order=nearestFace(die,inspection.rotation);
+  inspection.idle=INSPECT.idle;inspection.resume={from:inspection.rotation.clone(),elapsed:0};
+ };
  function frameQuaternion(frame){
   const n=new THREE.Vector3(...frame.normal).normalize(),u=new THREE.Vector3(...frame.up);
   u.addScaledVector(n,-u.dot(n)).normalize();
@@ -759,18 +1172,24 @@ if(renderer){
  }
  function faceQuaternion(die){
   if(!die.faceOrder?.length)return null;
-  const {from,to,mix}=facePreviewAt(faceTime,die.faceOrder);
+  const r=manualFace?.die===die?manualFace:null;
+  if(r&&(r.active||r.idle>0))return r.rotation.clone();
+  if(r&&r.resume<INSPECT.faceTurn)return r.rotation.clone().slerp(die.faceQuats[r.order[0]],window.gsap.parseEase('sine.inOut')(r.resume/INSPECT.faceTurn));
+  const {from,to,mix}=facePreviewAt(faceTime,r?.order??die.faceOrder);
   return die.faceQuats[from].clone().slerp(die.faceQuats[to],mix);
  }
  window.beginNumeralChange=(nextFocus)=>{
   swap={elapsed:0,oldFocus:window.preview.focusIndex,nextFocus,poses:dice.map(d=>d.lastPose),quats:dice.map(d=>d.object?.quaternion.clone())};
-  if(nextFocus!==undefined)faceTime=0;
+  if(nextFocus!==undefined){faceTime=0;manualFace=null;}
  };
  function positionFlow(syncFallback=false){
   const state=window.preview.scrollState;
   if(state.fillerTransition>0&&fillerOffset===null)fillerOffset=flow.focusOffset(window.preview.focusIndex);
   if(state.fillerTransition===0)fillerOffset=null;
-  const offset=flow.focusOffset(0)*constructorFocusProgress(state);
+  const wrapped=flow.focusOffset(0);
+  if(state.transition===0||state.transition===1||shapeOffset===null)shapeOffset=wrapped;
+  else shapeOffset+=Math.atan2(Math.sin(wrapped-shapeOffset),Math.cos(wrapped-shapeOffset));
+  const offset=shapeOffset*constructorFocusProgress(state);
   const p=swap?Math.min(1,swap.elapsed/1000):1;
   const eased=p*p*(3-2*p);
   dice.forEach((die,i)=>{
@@ -798,6 +1217,7 @@ if(renderer){
     pose=fillerStagePose(pose,group.pose,i,state);
     quaternion.slerp(new THREE.Quaternion().fromArray(group.quaternion),state.fillerTransition);
    }
+   ({pose,quaternion}=applyInspection(die,i,pose,quaternion));
    die.lastPose=pose;
    if(die.object){
     die.object.visible=pose.visible;
@@ -809,7 +1229,7 @@ if(renderer){
   });
   const primary=dice[window.preview.focusIndex===0&&state.shape==='pyramid'?7:window.preview.focusIndex];
   if(state.stage==='numerals'&&primary?.faceOrder?.length){
-   const f=facePreviewAt(faceTime,primary.faceOrder);
+   const f=facePreviewAt(faceTime,manualFace?.die===primary?manualFace.order:primary.faceOrder);
    document.documentElement.dataset.face=primary.cast.faceFrames[f.mix>.5?f.to:f.from].label;
   }
  }
@@ -823,13 +1243,21 @@ if(renderer){
  const render=()=>{if(!lost&&!document.hidden)renderer.render(world,camera)};
  window.updateConstructor=()=>{
   const state=window.preview.scrollState;
-  if(state.transition!==0&&state.fillerTransition!==1)flow.cancelFocus();
   if(motion.matches||lost)swap=null;
   positionFlow(true);if(!loaded||motion.matches||lost)render();
  };
- window.focusColorDie=index=>{
-  flow.focusDie(index,!loaded||motion.matches||lost||document.hidden);
+ window.focusGroupDie=(index,filler=false)=>{
+  flow.focusDie(index,!loaded||motion.matches||lost||document.hidden,filler?(fillerOffset??0):0);
+  if(filler)document.querySelector('.screen').dataset.fillerFocusDie=dice[index].shape;
   positionFlow(true);render();
+ };
+ window.focusColorDie=index=>window.focusGroupDie(index);
+ window.readGroupDirection=()=>flow.direction;
+ window.readGroupVelocity=()=>flow.velocity;
+ window.stepGroupDie=(dir,filler=false)=>{
+  const index=flow.stepGroup(dir,filler?(fillerOffset??0):0,!loaded||motion.matches||lost||document.hidden);
+  if(filler)document.querySelector('.screen').dataset.fillerFocusDie=dice[index].shape;
+  positionFlow(true);render();return index;
  };
  window.beginFillerReview=()=>{
   const index=flow.reviewFiller(fillerOffset??0,!loaded||motion.matches||lost||document.hidden);
@@ -885,18 +1313,35 @@ if(renderer){
  document.documentElement.dataset.paintShell=paintedShell;
  function schedule(){
   if(frame)cancelAnimationFrame(frame);frame=0;
+  if(!motion.matches&&manualFace?.idle===Infinity)manualFace.idle=INSPECT.idle;
   if(motion.matches||lost){
+   if(inspection&&inspection.phase!=='inspect')advanceInspect(inspection.duration);
+   if(lost&&inspection){inspection.tween.kill();inspection=null;window.preview.inspectFinished('group')}
    flow.cancelFocus();flow.request(window.preview.path,true);syncMorphState();positionFlow(true);
   }
   if((motion.matches||lost||document.hidden)&&(paint||paintedShell!==activeShell))commitPaint(activeShell);
-  if(!lost&&!motion.matches&&!document.hidden&&loaded){last=0;frame=requestAnimationFrame(animate)}else render();
+  const active=!lost&&!motion.matches&&!document.hidden&&loaded;
+  window.preview.setCanvasClock(active);
+  if(active){last=0;frame=requestAnimationFrame(animate)}else{positionFlow(true);render()}
  }
- function animate(time){frame=0;if(lost||motion.matches||document.hidden||!loaded)return;frame=requestAnimationFrame(animate);if(last&&time-last<33)return;const delta=last?Math.min(time-last,100):0;last=time;const state=window.preview.scrollState;
- flow.advance(delta,state.transition===0||state.fillerTransition===1);
- if(state.numeralTransition>0&&state.fillerTransition<1)numeralTime+=delta;
+ function animate(time){frame=0;if(lost||motion.matches||document.hidden||!loaded)return;frame=requestAnimationFrame(animate);
+ const frameMs=last?time-last:0;last=time;
+ const {state,delta}=window.preview.advanceScene(Math.min(frameMs,100),frameMs);
+ const orbitWeight=Math.max(1-state.transition,state.fillerTransition);
+ if(inspection){
+  const r=inspection;
+  if(r.first&&r.phase==='entering'){
+   const brake=Math.min(1,r.elapsed/INSPECT.brake);
+   flow.advance(delta*(1-window.gsap.parseEase('sine.inOut')(brake)),orbitWeight);
+  }
+  advanceInspect(delta);
+ }else flow.advance(delta,orbitWeight);
+ if(state.numeralTransition>0&&state.fillerTransition<1)numeralTime+=delta*flow.direction;
  if(swap){swap.elapsed+=delta;if(swap.elapsed>=1000)swap=null}
- if((!swap||swap.nextFocus===undefined)&&state.numeralTransition===1&&state.fillerTransition<1)faceTime+=delta;
- if(state.numeralTransition===0){faceTime=0;swap=null}
+ if((!swap||swap.nextFocus===undefined)&&state.numeralTransition===1&&state.fillerTransition<1)advanceNumeralFace(delta);
+ if((state.numeralTransition!==1||state.fillerTransition!==0)&&manualFace?.active)window.finishNumeralRotation();
+ if(state.numeralTransition===0){faceTime=0;swap=null;manualFace=null}
+ if(state.fillerTransition===1&&manualFace){manualFace=null;faceTime=0}
  syncMorphState();positionFlow();advancePaint(time);render()}
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;positionFlow(true);renderer.domElement.hidden=true;for(const die of dice)die.el.classList.remove('ready');document.documentElement.dataset.graphics='fallback';schedule()});
  renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;renderer.domElement.hidden=false;for(const die of dice)if(die.cast)die.el.classList.add('ready');document.documentElement.dataset.graphics='cast';schedule()});

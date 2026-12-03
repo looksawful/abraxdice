@@ -279,9 +279,23 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
     scene.add(numeral);
   });
 
+  // Inspection dims the existing shader output; no material replacement or blur pass.
+  const inspectDim={value:1};
+  if(animated)for(const material of [surface,gold,engravedGold]){
+    if(!material)continue;
+    const compile=material.onBeforeCompile.bind(material);
+    const cacheKey=material.customProgramCacheKey();
+    material.onBeforeCompile=(shader,renderer)=>{
+      compile(shader,renderer);
+      shader.uniforms.uInspectDim=inspectDim;
+      shader.fragmentShader='uniform float uInspectDim;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight *= uInspectDim;\n#include <opaque_fragment>');
+    };
+    material.customProgramCacheKey=()=>cacheKey+':inspection-dim';
+  }
   return {
     scene,
     normals,
+    setInspectionDim(value:number){inspectDim.value=Math.max(0,Math.min(1,value))},
     faceFrames: markings.map(({normal,up,label})=>({normal,up,label})),
     effects,
     paintProgress: paint.uPaintFlow,

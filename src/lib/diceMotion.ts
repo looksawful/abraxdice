@@ -27,7 +27,7 @@ type PathDefinition = {
 
 export const DICE_COUNT = 7;
 export const FOCUS_INDEX = 5; // D20 starts in front in the canonical set order.
-export const DEFAULT_PATH: DicePathId = 'eight';
+export const DEFAULT_PATH: DicePathId = 'ribbon';
 const DEPTH_AMPLITUDE = 1.4;
 const FOCUS_EXPONENT = 16;
 const BASE_RADIUS = .052;
@@ -166,8 +166,16 @@ const FILLER_TURN_MS=2200;
 const RESUME_MS=750;
 const SPIN_RAMP_MS=320;
 
+export type OrbitDirection = 1|-1;
+export function phaseArc(from:number,to:number,direction?:OrbitDirection){
+ const delta=((to-from)%TAU+TAU)%TAU;
+ if(delta<1e-9||TAU-delta<1e-9)return 0;
+ if(direction===1)return delta;
+ if(direction===-1)return delta-TAU;
+ return delta>Math.PI?delta-TAU:delta;
+}
 type GroupFocus = {
-  kind: 'color'|'filler'; index: number; from: number; to: number; velocity: number;
+  kind: 'color'|'filler'; index: number; from: number; to: number; velocity: number; direction?: OrbitDirection;
   travel: number; approach: number; elapsed: number;
 };
 
@@ -183,44 +191,64 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
   let phase=0,cycleTime=0;
   const spinTimes=Array<number>(DICE_COUNT).fill(0),spinRates=Array<number>(DICE_COUNT).fill(1);
   const spinYaw=Array<number>(DICE_COUNT).fill(0);
-  let velocity=ORBIT_SPEED,resumeTime=RESUME_MS;
+  let direction:OrbitDirection=1,velocity=ORBIT_SPEED,resumeTime=RESUME_MS,resumeFrom=0;
+  let brake:{from:number;velocity:number;duration:number;elapsed:number;centered:boolean}|null=null;
   let focus: GroupFocus|null=null;
   function focusOffset(index: number,offset=0){
     const t=phase+offset+(index-FOCUS_INDEX)*TAU/DICE_COUNT;
-    return ((-t+Math.PI)%TAU+TAU)%TAU-Math.PI;
+    return phaseArc(t,0);
   }
-  // An autonomous review never rewinds the orbit; signed offsets remain
-  // available for the reversible, scroll-driven scene transitions.
-  function forwardFocusOffset(index: number,offset=0){
-    const distance=focusOffset(index,offset);
-    return Math.abs(distance)<1e-9?0:distance<0?distance+TAU:distance;
+  function directedOffset(index:number,offset=0,dir=direction){
+    return phaseArc(phase+offset+(index-FOCUS_INDEX)*TAU/DICE_COUNT,0,dir);
   }
   function yawAt(index: number){
     const turn=focus?.kind==='filler'&&focus.index===index?smooth((focus.elapsed-focus.approach)/FILLER_TURN_MS):0;
     return spinYaw[index]+TAU*turn;
   }
-  function releaseFocus(){
+  function preserveYaw(){
     if(focus?.kind==='filler'&&focus.elapsed<focus.approach+FILLER_TURN_MS){
       // An interrupted turn leaves the die in its actual orientation.
       spinYaw[focus.index]=yawAt(focus.index)%TAU;
     }
-    focus=null;velocity=0;resumeTime=0;
   }
-  function beginFocus(kind: GroupFocus['kind'],index: number,immediate=false,offset=0){
+  function releaseFocus(preserve=true){preserveYaw();focus=null;brake=null;resumeFrom=preserve?velocity:0;velocity=resumeFrom;resumeTime=0;}
+  function approach(r:GroupFocus){
+    const distance=r.to-phase,sign=Math.sign(distance),length=Math.abs(distance);
+    const speed=Math.max(0,sign*velocity);
+    r.from=phase;r.velocity=sign*speed;r.approach=700+450*length;
+    r.travel=length===0?0:speed>0?Math.min(r.approach,3*length/speed):r.approach;r.elapsed=0;
+  }
+  function beginFocus(kind: GroupFocus['kind'],index: number,immediate=false,offset=0,dir?:OrbitDirection){
     if(!Number.isInteger(index)||index<0||index>=DICE_COUNT)return;
-    const distance=forwardFocusOffset(index,offset),to=phase+distance;
-    if(immediate){phase=to;releaseFocus();return}
-    if(focus?.kind===kind&&focus.index===index){
+    let distance=dir?directedOffset(index,offset,dir):kind==='filler'?directedOffset(index,offset):focusOffset(index,offset);
+    if(!dir&&kind==='color'&&Math.abs(Math.abs(distance)-Math.PI)<1e-9)distance=Math.PI*(Math.sign(velocity)||direction);
+    const to=phase+distance;
+    if(immediate){preserveYaw();focus=null;brake=null;phase=to;velocity=0;resumeFrom=0;resumeTime=0;return}
+    if(!dir&&focus?.kind===kind&&focus.index===index){
       if(kind==='color'&&focus.elapsed>=focus.approach)focus.elapsed=focus.approach;
       return;
     }
-    if(focus?.kind==='filler')releaseFocus();
-    // Keep the incoming velocity, but shorten travel if the next front point
-    // is too close to brake within the usual approach. For a monotone cubic,
-    // the first control point must remain between the start and the target.
-    const approach=700+450*distance;
-    const travel=distance===0?0:velocity>0?Math.min(approach,3*distance/velocity):approach;
-    focus={kind,index,from:phase,to,velocity,travel,approach,elapsed:0};
+    preserveYaw();brake=null;
+    focus={kind,index,from:phase,to,velocity,direction:dir,travel:0,approach:700+450*Math.abs(distance),elapsed:0};
+    if(Math.abs(velocity)>1e-12&&(distance*velocity<=0)){
+      // Preserve instantaneous velocity, then turn from rest toward the same unwrapped target.
+      brake={from:phase,velocity,duration:250,elapsed:0,centered:distance===0};
+    }else approach(focus);
+  }
+  function stepGroup(dir:OrbitDirection,offset=0,immediate=false){
+    const previous=direction;
+    if(dir!==direction){direction=dir;cycleTime=0;}
+    let index=-1;
+    if(focus?.direction===dir&&previous===dir)index=(focus.index-dir+DICE_COUNT)%DICE_COUNT;
+    else {
+      let best=Infinity;
+      for(let i=0;i<DICE_COUNT;i++){
+        const d=Math.abs(directedOffset(i,offset,dir));
+        if(d>1e-9&&d<best){best=d;index=i}
+      }
+    }
+    beginFocus('color',index,immediate,offset,dir);
+    return index;
   }
   /** The filler hero brakes its own spin; the other six keep their rhythm. */
   function advanceSpins(delta: number,frozen=-1){
@@ -234,6 +262,17 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
   }
   function advanceFocus(delta: number){
     if(!focus)return delta;
+    if(brake){
+      const b=brake,step=Math.min(delta,b.duration-b.elapsed);
+      advanceSpins(step,focus.kind==='filler'?focus.index:-1);b.elapsed+=step;
+      const u=b.elapsed/b.duration;
+      phase=b.from+b.velocity*b.duration*(u-u**3+.5*u**4);
+      velocity=b.velocity*(1-smooth(u));
+      if(b.elapsed<b.duration)return 0;
+      brake=null;velocity=0;approach(focus);
+      if(b.centered){focus.approach=focus.travel=700-b.duration;}
+      return advanceFocus(delta-step);
+    }
     const r=focus,end=r.approach+(r.kind==='color'?COLOR_HOLD_MS:FILLER_TURN_MS);
     const step=Math.min(delta,end-r.elapsed);
     advanceSpins(step,r.kind==='filler'?r.index:-1);
@@ -241,8 +280,9 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
     if(r.elapsed>=r.travel){phase=r.to;velocity=0}
     else{
       const t=r.elapsed/r.travel,distance=r.to-r.from;
-      const lead=Math.min(distance,r.velocity*r.travel/3);
-      phase=Math.min(r.to,Math.max(phase,r.from+distance*smooth(t)+3*lead*t*(1-t)**2));
+      const direction=Math.sign(distance);
+      const lead=direction*Math.min(Math.abs(distance),Math.abs(r.velocity)*r.travel/3);
+      phase=r.from+distance*smooth(t)+3*lead*t*(1-t)**2;
       velocity=3*(lead*(1-t)**2+2*(distance-lead)*t*(1-t))/r.travel;
     }
     if(r.elapsed>=end)releaseFocus();
@@ -255,9 +295,27 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
     resumeTime+=step;
     const b=resumeTime/RESUME_MS;
     const travel=delta-step+RESUME_MS*(integral(b)-integral(a));
-    velocity=ORBIT_SPEED*smooth(b);
-    phase=(phase+travel*TAU/PERIOD_MS)%TAU;
-    advancePath(travel);
+    const target=direction*ORBIT_SPEED;
+    velocity=resumeFrom+(target-resumeFrom)*smooth(b);
+    if(resumeFrom===0){
+      // Keep the original +1 arithmetic and fingerprint exactly.
+      phase=(phase+direction*travel*TAU/PERIOD_MS)%TAU;
+      advancePath(travel);
+    }else{
+      const displacement=(u:number)=>RESUME_MS*(resumeFrom*u+(target-resumeFrom)*integral(u));
+      const d=displacement(b)-displacement(a),free=(delta-step)*target;
+      let length=Math.abs(d);
+      const va=resumeFrom+(target-resumeFrom)*smooth(a);
+      if(va*velocity<0){
+        let lo=a,hi=b;
+        for(let i=0;i<32;i++){const m=(lo+hi)/2;if((resumeFrom+(target-resumeFrom)*smooth(m))*va>0)lo=m;else hi=m}
+        const split=displacement((lo+hi)/2);
+        length=Math.abs(split-displacement(a))+Math.abs(displacement(b)-split);
+      }
+      phase=(phase+d+free)%TAU;
+      advancePath((length+Math.abs(free))/ORBIT_SPEED);
+      if(b===1)resumeFrom=0;
+    }
     advanceSpins(delta);
   }
   function advancePath(delta: number) {
@@ -276,21 +334,24 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
     }
   }
   return {
+    get direction(){return direction},
+    get velocity(){return velocity},
+    stepGroup,
     get current(){return morph.current},
     get target(){return morph.target},
     get transitioning(){return morph.transitioning},
     request(id: DicePathId, immediate=false){
       cycleTime=0;morph.request(id,immediate);
     },
-    /** Click-to-inspect without changing the current path or slot order. */
-    focusDie(index: number,immediate=false){beginFocus('color',index,immediate)},
+    /** Inspect a selected die by the shortest arc of the current path. */
+    focusDie(index: number,immediate=false,offset=0){beginFocus('color',index,immediate,offset)},
     /** Select the next die to reach the front; never return to one that passed it. */
     reviewFiller(offset=0,immediate=false){
       let index=focus?.kind==='filler'?focus.index:FOCUS_INDEX;
       if(focus?.kind!=='filler'){
-        let distance=forwardFocusOffset(index,offset);
+        let distance=Math.abs(directedOffset(index,offset));
         for(let i=0;i<DICE_COUNT;i++){
-          const candidate=forwardFocusOffset(i,offset);
+          const candidate=Math.abs(directedOffset(i,offset));
           if(candidate<distance){index=i;distance=candidate}
         }
       }
@@ -298,13 +359,17 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
       return index;
     },
     cancelFocus(){if(focus)releaseFocus()},
-    advance(delta: number, orbit=true){
-      if(orbit){
+    resumeOrbit(){releaseFocus(false)},
+    advance(delta: number, orbit:boolean|number=true){
+      const weight=typeof orbit==='boolean'?Number(orbit):clamp01(orbit);
+      if(weight===1){
         const remaining=advanceFocus(delta);
         if(remaining>0)advanceFree(remaining);
       }else{
         if(focus)releaseFocus();
-        advanceSpins(delta);
+        // Fade orbital speed across stages, without slowing independent spins.
+        if(weight>0)advanceFree(delta*weight);
+        advanceSpins(delta*(1-weight));
       }
     },
     /** Signed offset for reversible scroll choreography, not autonomous focus. */
@@ -346,11 +411,124 @@ export function horizontalWheelDelta(dx:number,dy:number,mode:number,shift:boole
   return horizontal*(mode===1?16:mode===2?pageWidth:1);
 }
 
-export function constructorScrollAt(progress: number, horizontal=0){
-  const transition=smooth(progress);
+// A separate clock for the 3D stage, not for the panels or the input scroll.
+export const STAGE_DURATION_MS = [1750,2200,300,1100] as const;
+// Timing is separate from spatial choreography. Knots describe clock time
+// versus geometric progress, with extra time for the visible reentry/growth.
+// A monotone C1 map preserves the same path in reverse and during retargets.
+const quintic=(t:number)=>t*t*t*(10-15*t+6*t*t);
+function paceProfile(knots:readonly (readonly [number,number])[]){
+  const points=knots.map(([t,p])=>[quintic(t),p] as const);
+  const secants=points.slice(1).map(([q,p],i)=>(p-points[i][1])/(q-points[i][0]));
+  const slopes=points.map((_,i)=>i===0||i===points.length-1?1:2*secants[i-1]*secants[i]/(secants[i-1]+secants[i]));
+  return {points,slopes};
+}
+const STAGE_PACE=[
+  paceProfile([[0,0],[.20,.18],[.50,.45],[.82,.8],[1,1]]),
+  paceProfile([[0,0],[.20,.44],[.35,.60],[.72,.84],[.92,.96],[1,1]]),
+  null,null
+] as const;
+function stagePace(clock:number){
+  const stage=Math.min(3,Math.max(0,Math.floor(clock))),profile=STAGE_PACE[stage];
+  if(!profile)return {value:clock,rate:1,curvature:0};
+  const {points,slopes}=profile,q=clock-stage;
+  let i=0;while(i<points.length-2&&q>points[i+1][0])i++;
+  const [a,p]=points[i],[b,r]=points[i+1],h=b-a,u=(q-a)/h;
+  const c=h*slopes[i],d=3*(r-p)-2*c-h*slopes[i+1],e=2*(p-r)+c+h*slopes[i+1];
+  return {value:stage+p+u*(c+u*(d+u*e)),rate:(c+u*(2*d+3*u*e))/h,curvature:(2*d+6*u*e)/(h*h)};
+}
+function stageClock(progress:number){
+  if(Number.isInteger(progress)||progress>=2)return progress;
+  let lo=Math.floor(progress),hi=lo+1;
+  for(let i=0;i<48;i++){const m=(lo+hi)/2;if(stagePace(m).value<progress)lo=m;else hi=m}
+  return (lo+hi)/2;
+}
+const stageClamp=(p:number)=>Math.max(0,Math.min(4,p));
+const bezier=(points:readonly number[],t:number):number=>{
+  const work=[...points];
+  for(let n=work.length-1;n>0;n--)for(let i=0;i<n;i++)work[i]+=(work[i+1]-work[i])*t;
+  return work[0];
+};
+/** Quintic from rest; retarget from the current position and velocity.
+ * Bounded Bezier control points prevent overshoot beyond the stage domain. */
+export function createStageMotion(initial=0){
+  let progress=stageClock(stageClamp(initial)),target=progress,velocity=0,acceleration=0;
+  let leg:{points:number[];elapsed:number;duration:number;from:number;to:number;sine:boolean;braking?:boolean}|null=null;
+  const durations:number[]=[...STAGE_DURATION_MS];
+  let easing:'quintic'|'sine'='quintic';
+  function seek(value:number){
+    progress=target=stageClock(stageClamp(value));velocity=acceleration=0;leg=null;
+  }
+  function request(value:number,immediate=false){
+    value=stageClamp(value);
+    if(immediate){seek(value);return}
+    value=stageClock(value);
+    if(value===target)return;
+    target=value;plan();
+  }
+  function plan(){
+    if(Math.abs(target-progress)<1e-9&&Math.abs(velocity)<1e-9){seek(stagePace(target).value);return}
+    // A skipped stage still crosses each authored timing segment at its own pace.
+    const waypoint=target>progress?Math.min(target,Math.floor(progress+1e-10)+1):Math.max(target,Math.ceil(progress-1e-10)-1);
+    const lo=Math.min(progress,waypoint),hi=Math.max(progress,waypoint);
+    const duration=Math.max(200,durations.reduce((sum,ms,i)=>sum+ms*Math.max(0,Math.min(hi,i+1)-Math.max(lo,i)),0));
+    const lead=velocity*duration/5;
+    // Brake locally before reversing or when momentum would overshoot a nearer target.
+    // Never compress the duration of a long return merely to keep its control points in bounds.
+    if(Math.abs(velocity)>1e-9&&((waypoint-progress)*velocity<=0||Math.abs(2*lead)>Math.abs(waypoint-progress))){
+      const room=velocity>0?4-progress:progress;
+      const distance=(waypoint-progress)*velocity>0?Math.min(room,Math.abs(waypoint-progress)):room;
+      const brake=Math.min(300,2*distance/Math.abs(velocity));
+      if(brake<=1e-6){velocity=acceleration=0;plan();return}
+      const stop=stageClamp(progress+velocity*brake/2),step=velocity*brake/5;
+      leg={points:[progress,progress+step,progress+2*step,stop,stop,stop],
+        from:progress,to:stop,elapsed:0,duration:brake,sine:false,braking:true};
+    }else{
+      leg={points:[progress,progress+lead,progress+2*lead,waypoint,waypoint,waypoint],
+        from:progress,to:waypoint,elapsed:0,duration,sine:easing==='sine'&&Math.abs(velocity)<1e-9};
+    }
+    acceleration=0;
+  }
+  function advance(delta:number){
+    if(!leg)return stagePace(progress).value;
+    const r=leg,remaining=Math.max(0,delta)-(r.duration-r.elapsed);
+    r.elapsed=Math.min(r.duration,r.elapsed+Math.max(0,delta));
+    if(r.elapsed===r.duration){
+      if(r.braking||r.to!==target){progress=r.to;velocity=acceleration=0;leg=null;plan();if(remaining>0)return advance(remaining)}
+      else seek(stagePace(r.to).value);
+      return stagePace(progress).value;
+    }
+    const t=r.elapsed/r.duration;
+    if(r.sine){
+      const d=r.to-r.from;
+      progress=r.from+d*(1-Math.cos(Math.PI*t))/2;
+      velocity=d*Math.PI*Math.sin(Math.PI*t)/(2*r.duration);
+      acceleration=d*Math.PI**2*Math.cos(Math.PI*t)/(2*r.duration**2);
+    }else{
+      const v=r.points.slice(1).map((p,i)=>5*(p-r.points[i])/r.duration);
+      const a=v.slice(1).map((p,i)=>4*(p-v[i])/r.duration);
+      progress=stageClamp(bezier(r.points,t));velocity=bezier(v,t);acceleration=bezier(a,t);
+    }
+    return stagePace(progress).value;
+  }
+  return {get progress(){return stagePace(progress).value},get target(){return stagePace(target).value},get velocity(){return stagePace(progress).rate*velocity},
+    get acceleration(){const pace=stagePace(progress);return pace.rate*acceleration+pace.curvature*velocity*velocity},get moving(){return leg!==null},durations,
+    get easing(){return easing},set easing(value:'quintic'|'sine'){easing=value},
+    request,advance,seek};
+}
+/** Original center-focus profile, shared by every picker and browser. */
+export function pickerFocusScale(offset:number,halfRange:number,reduced=false){
+  if(reduced)return 1;
+  const d=clamp01(Math.abs(offset)/Math.max(1,halfRange));
+  return d<=.4?1.2-.27*d/.4:.93-.17*(d-.4)/.6;
+}
+
+export function constructorScrollAt(progress: number, horizontal=0, eased=true){
+  const shapeProgress=eased?smooth:clamp01;
+  const transition=shapeProgress(progress);
   const turn=Math.PI*clamp01(horizontal);
-  const numeralTransition=smooth(progress-1);
-  const fillerTransition=smooth(progress-3);
+  const numeralTransition=shapeProgress(progress-1);
+  const fillerTransition=shapeProgress(progress-3);
   return {
     stage: fillerTransition>=.5 ? 'filler' : numeralTransition>=.5 ? 'numerals' : transition<.5 ? 'color' : 'shape',
     transition, numeralTransition, fillerTransition, turn,
@@ -377,34 +555,34 @@ export function shapeGalleryPose(turn: number, variant: 0|1): DicePose {
     .7+r*Math.cos(tilt)*c,.052+.161*((1+c)/2)**8,t);
 }
 
-/** Same D4 object survives both scenes. Other group objects retire into depth. */
-export function constructorDiePose(group: DicePose,index: number,state: ConstructorScroll){
-  const p=state.transition;
-  // The chosen physical form survives when returning to the group.
-  // Both variants use their own fixed identities on the gallery circle.
-  const primary=state.shape==='pyramid'?DICE_COUNT:0;
-  if(index===0||index===DICE_COUNT){
-    const target=shapeGalleryPose(state.turn,index===0?0:1);
-    if(p===1)return {...target,visible:true};
-    if(index!==primary){
-      const appear=smooth((p-.64)/.36);
-      return {...projectedPose(target.x,target.y,target.z,target.radius*appear,target.t),visible:appear>0};
-    }
-  }
-  if(p===0)return {...group,visible:true};
-  if(index!==primary){
-    const retire=smooth(p/.76);
-    return {...projectedPose(group.x,group.y,group.z-.45*retire,group.radius*(1-retire),group.t),
-      visible:retire<1};
-  }
-  const target=shapeGalleryPose(state.turn,index===0?0:1);
-  const mix=smooth((p-.60)/.40);
-  if(mix===0)return {...group,visible:true};
-  const lerp=(a: number,b: number)=>a+(b-a)*mix;
-  return {...projectedPose(lerp(group.x,target.x),lerp(group.y,target.y),lerp(group.z,target.z),
-    lerp(group.radius,target.radius),group.t),visible:true};
+/** Full bounding sphere outside the square camera frustum. */
+export function outsideFrame(p:DicePose){
+ return (Math.max(Math.abs(p.x),Math.abs(p.y))-p.radius)*CAMERA_DISTANCE/(CAMERA_DISTANCE-p.z+p.radius)>CAMERA_HALF_SPAN;
+}
+const visiblePose=(p:DicePose)=>({...p,visible:!outsideFrame(p)});
+// Finite-scale offscreen parking. The six-slot group keeps its identity and relative geometry.
+function parkedGroup(group:DicePose){
+ return projectedPose(group.x+2.6,group.y,group.z-.45,group.radius,group.t);
+}
+function parkedVariant(gallery:DicePose){
+ return projectedPose(gallery.x,1.15,gallery.z-.25,gallery.radius,gallery.t);
 }
 
+/** Same selected D4 survives; six other objects travel out of frame. */
+export function constructorDiePose(group: DicePose,index: number,state: ConstructorScroll){
+ const p=state.transition,primary=state.shape==='pyramid'?DICE_COUNT:0;
+ if(index===0||index===DICE_COUNT){
+  const target=shapeGalleryPose(state.turn,index===0?0:1);
+  if(p===1)return {...target,visible:true};
+  if(index!==primary)return visiblePose(blendDicePose(parkedVariant(target),target,smooth((p-.64)/.36)));
+  if(p===0)return {...group,visible:true};
+  return visiblePose(blendDicePose(group,target,smooth((p-.60)/.40)));
+ }
+ if(p===0)return {...group,visible:true};
+ const retire=smooth((p-.40)/.48),depth=smooth((p-.30)/.45);
+ const parked=parkedGroup(group);
+ return visiblePose(projectedPose(group.x+(parked.x-group.x)*retire,group.y,group.z+(parked.z-group.z)*depth,group.radius,group.t));
+}
 
 /** The approved numeral orbit, with one hero and six satellites. */
 export function numeralOrbitPose(slot: number, elapsedMs: number): DicePose {
@@ -422,13 +600,29 @@ export function blendDicePose(a: DicePose,b: DicePose,p: number): DicePose {
 }
 
 export function numeralStagePose(base: DicePose & {visible:boolean},index:number,state:ConstructorScroll,target:DicePose){
-  const p=state.numeralTransition;
-  if(p===0)return base;
-  const inactive=state.shape==='pyramid'?0:DICE_COUNT;
-  if(index===inactive)return {...projectedPose(base.x,base.y,base.z-.3*p,base.radius*(1-p),base.t),visible:p<1&&base.visible};
-  if(p===1)return {...target,visible:true};
-  const source=base.visible?base:projectedPose(target.x,target.y,target.z-.35,0,target.t);
-  return {...blendDicePose(source,target,p),visible:true};
+ const p=state.numeralTransition;
+ if(p===0)return base;
+ const inactive=state.shape==='pyramid'?0:DICE_COUNT;
+ if(index===inactive)return visiblePose(blendDicePose(base,parkedVariant(base),smooth(p/.44)));
+ if(p===1)return {...target,visible:true};
+ if(index===0||index===DICE_COUNT){
+  // Clear the gallery hero before another die enters the center.
+  if(target.z>1)return visiblePose(blendDicePose(base,target,smooth(p/.75)));
+  const move=smooth((p-.12)/.52),scale=smooth(p/.32);
+  const a=blendDicePose(base,target,move);
+  return visiblePose(projectedPose(a.x,a.y,a.z,base.radius+(target.radius-base.radius)*scale,a.t));
+ }
+ // Travel around the exterior before reentering along the destination's radial lane.
+ const theta=Math.atan2(target.y,target.x),startAngle=Math.atan2(base.y,base.x);
+ const angle=startAngle+Math.atan2(Math.sin(theta-startAngle),Math.cos(theta-startAngle))*smooth((p-.12)/.32);
+ const parkRadius=1.55,parkZ=-.35;
+ const lane=projectedPose(parkRadius*Math.cos(angle),parkRadius*Math.sin(angle),parkZ,.035,base.t);
+ const from=blendDicePose(base,lane,smooth(p/.12));
+ const hero=target.z>1;
+ const arrive=smooth((p-.44)/(hero?.42:.56));
+ const entry=blendDicePose(from,projectedPose(target.x,target.y,hero?parkZ:target.z,target.radius> .1?.035:target.radius,target.t),arrive);
+ const finish=hero?smooth((p-.86)/.14):0;
+ return visiblePose(blendDicePose(entry,target,finish));
 }
 
 /** Visit every face along neighboring normals, including the loop seam.
@@ -494,4 +688,21 @@ export function fillerStagePose(review: DicePose & {visible:boolean}, group: Dic
   // Retire the oversized face preview early; grow the returning group focus late.
   const scaleProgress=review.radius>group.radius?smooth(p/.65):smooth((p-.35)/.65);
   return {...projectedPose(mixed.x,mixed.y,mixed.z,review.radius+(group.radius-review.radius)*scaleProgress,mixed.t),visible:true};
+}
+
+// Double-tap is explicit and never delays the initial single-tap focus.
+export function createInspectTap(){
+ let last:{index:number;time:number;x:number;y:number}|null=null;
+ return (index:number|null,time:number,x:number,y:number)=>{
+  const slot=index===7?0:index;
+  const previous=last;
+  if(previous&&time>=previous.time&&time-previous.time<=320&&Math.hypot(x-previous.x,y-previous.y)<=32&&(slot===previous.index||slot===null)){
+   last=null;return {kind:'inspect' as const,index:previous.index};
+  }
+  last=slot===null?null:{index:slot,time,x,y};
+  return slot===null?null:{kind:'focus' as const,index:slot};
+ };
+}
+export function inspectNeighbor(index:number,direction:number){
+ return ((index===7?0:index)+Math.sign(direction)+DICE_COUNT)%DICE_COUNT;
 }

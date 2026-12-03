@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PATHS, TAU, PERIOD_MS, poseAt, spinAt, morphPoseAt, createPathMorph, MORPH_MS, morphDuration, createDiceMotion } from '../src/lib/diceMotion.ts';
+import { DEFAULT_PATH, PATHS, TAU, PERIOD_MS, poseAt, spinAt, morphPoseAt, createPathMorph, MORPH_MS, morphDuration, createDiceMotion } from '../src/lib/diceMotion.ts';
 
 test('four closed paths give every die the same front-center position in turn', () => {
   assert.equal(PATHS.length, 4);
@@ -188,8 +188,8 @@ test('shared motion controller composes orbit, blend and independent spin on one
 });
 
 test('the constructor completes each closed path before morphing to the next in author order', () => {
-  const flow=createDiceMotion('eight',x=>x,{cyclePaths:true});
-  const order=['eight','tilted','ribbon','trefoil','eight'];
+  const flow=createDiceMotion(DEFAULT_PATH,x=>x,{cyclePaths:true});
+  const order=['ribbon','trefoil','eight','tilted','ribbon'];
   for(let i=0;i<order.length-1;i++){
     const from=order[i],to=order[i+1];
     flow.advance(PERIOD_MS-1);
@@ -205,10 +205,10 @@ test('the constructor completes each closed path before morphing to the next in 
     assert.equal(flow.transitioning,false);
   }
   flow.advance(PERIOD_MS-100);
-  flow.request('ribbon');
-  flow.advance(morphDuration('eight','ribbon'));
+  flow.request('eight');
+  flow.advance(morphDuration('ribbon','eight'));
   flow.advance(1000);
-  assert.equal(flow.current,'ribbon');
+  assert.equal(flow.current,'eight');
   assert.equal(flow.transitioning,false,'manual request starts a fresh cycle');
 });
 
@@ -326,17 +326,169 @@ test('Filler always reviews the next die, even just before the center and at the
   }
 });
 
-test('Color focus and rapid retargeting travel only forward, even if the selected die has just passed', () => {
+test('Color takes the shorter arc and retargets from the current pose on every path', () => {
   for(const {id} of PATHS){
     const flow=createDiceMotion(id,x=>x);
     flow.advance(1000);
-    flow.focusDie(5); // already passed the front; no reversal
-    for(let ms=0;ms<540;ms+=3)advanceForward(flow,3);
-    flow.focusDie(2);
-    for(let ms=0;ms<100;ms+=2)advanceForward(flow,2);
-    // Retarget arbitrarily during high-speed travel, including a very near target.
+    flow.focusDie(5);
+    const v=flow.velocity;assert.ok(v>0);
+    flow.advance(5);assert.ok(flow.velocity>0&&flow.velocity<v,'brake from actual velocity');
+    flow.advance(245);assert.ok(Math.abs(flow.velocity)<1e-10);
+    for(let ms=0;ms<150;ms+=5){
+      const before=flow.focusOffset(5);flow.advance(5);
+      assert.ok(flow.focusOffset(5)>before&&flow.focusOffset(5)<=0);
+    }
+    const beforeRetarget=flow.sample(5);
     flow.focusDie(4);
+    assert.deepEqual(flow.sample(5),beforeRetarget);
+    flow.advance(250);
     advanceUntilFront(flow,4);
     for(let ms=0;ms<3300;ms+=11)advanceForward(flow,11);
   }
+});
+
+test('Color brings D20 back to the center within 1.2 seconds including physical braking', () => {
+  for(const {id} of PATHS){
+    const flow=createDiceMotion(id,x=>x);
+    flow.advance(1000);
+    flow.focusDie(5);
+    flow.advance(1200);
+    assert.ok(Math.abs(flow.focusOffset(5))<1e-9,id);
+  }
+});
+
+import { createStageMotion, pickerFocusScale, STAGE_DURATION_MS } from '../src/lib/diceMotion.ts';
+
+test('stage motion has authored timing, smooth endpoints and no overshoot',()=>{
+ const motion=createStageMotion(0);
+ motion.request(1);
+ assert.equal(motion.progress,0);
+ motion.advance(STAGE_DURATION_MS[0]/4);
+ assert.ok(motion.progress>0&&motion.progress<.3);
+ motion.advance(STAGE_DURATION_MS[0]/4);assert.ok(Math.abs(motion.progress-.45)<1e-8);
+ motion.advance(STAGE_DURATION_MS[0]/2);assert.equal(motion.progress,1);assert.equal(motion.velocity,0);
+ motion.request(2);motion.advance(STAGE_DURATION_MS[1]);assert.equal(motion.progress,2);
+});
+test('retargeting a stage preserves position and velocity, then reverses without overshoot',()=>{
+ const motion=createStageMotion(0);motion.request(1);motion.advance(400);
+ const p=motion.progress,v=motion.velocity;
+ motion.request(0);assert.equal(motion.progress,p);assert.equal(motion.velocity,v);
+ motion.advance(16);assert.ok(motion.progress>p,'brakes before reversing');
+ for(let i=0;i<150;i++){motion.advance(16);assert.ok(motion.progress>=0&&motion.progress<=4);}
+ assert.equal(motion.progress,0);assert.equal(motion.velocity,0);
+ motion.request(4,true);assert.equal(motion.progress,4);assert.equal(motion.velocity,0);
+});
+test('picker focus preserves the original center and edge scale profile',()=>{
+ assert.equal(pickerFocusScale(0,200),1.2);
+ assert.ok(Math.abs(pickerFocusScale(80,200)-.93)<1e-9);
+ assert.equal(pickerFocusScale(200,200),.76);
+ assert.equal(pickerFocusScale(-200,200),.76);
+ assert.equal(pickerFocusScale(0,200,true),1);
+});
+
+test('partial stage orbit weight decelerates group while independent spin keeps real time',()=>{
+ const flow=createDiceMotion('ribbon',x=>x),half=createDiceMotion('ribbon',x=>x);
+ flow.advance(1000,.5);half.advance(500);
+ assert.ok(Math.abs(flow.sample(0).pose.t-half.sample(0).pose.t)<1e-9);
+ const q=flow.sample(0).quaternion,expected=spinAt(0,1000);
+ assert.ok(Math.abs(q.reduce((sum,v,i)=>sum+v*expected[i],0))>.999999);
+});
+
+test('near-edge reversal brakes locally instead of compressing a multi-stage return',()=>{
+ const motion=createStageMotion(3);
+ motion.request(4);motion.advance(1050);
+ const start=motion.progress,v=motion.velocity;
+ motion.request(0);assert.equal(motion.progress,start);assert.equal(motion.velocity,v);
+ for(let i=0;i<440;i++){
+  const p=motion.progress;motion.advance(16);
+  // Font/Ink is the same spatial scene; its short UI-only leg has no geometry change.
+  const geometry=p=>Math.min(p,2)+Math.max(0,p-3);
+  assert.ok(Math.abs(geometry(motion.progress)-geometry(p))<.06,'no fast multi-stage spatial jump at boundary');
+  assert.ok(motion.progress>=0&&motion.progress<=4);
+ }
+ assert.equal(motion.progress,0);
+});
+
+import { createInspectTap, inspectNeighbor } from '../src/lib/diceMotion.ts';
+
+test('inspection requires two nearby taps on the same moving target within the interval',()=>{
+ const tap=createInspectTap();
+ assert.deepEqual(tap(2,100,50,50),{kind:'focus',index:2});
+ assert.deepEqual(tap(2,300,65,56),{kind:'inspect',index:2});
+ assert.deepEqual(tap(4,500,40,40),{kind:'focus',index:4});
+ assert.deepEqual(tap(1,580,120,40),{kind:'focus',index:1});
+ assert.deepEqual(tap(null,680,122,40),{kind:'inspect',index:1});
+ assert.deepEqual(tap(3,1000,40,40),{kind:'focus',index:3});
+ assert.deepEqual(tap(3,1400,40,40),{kind:'focus',index:3});
+});
+test('inspection navigation wraps seven logical dice, never exposing the inactive D4',()=>{
+ assert.equal(inspectNeighbor(6,1),0);
+ assert.equal(inspectNeighbor(0,-1),6);
+ assert.equal(inspectNeighbor(7,1),1);
+});
+
+test('explicit group steps reverse velocity continuously, preserve local spin and keep direction after hold',()=>{
+ for(const {id} of PATHS){
+  const flow=createDiceMotion(id,x=>x),control=createDiceMotion(id,x=>x);
+  flow.advance(1000);control.advance(1000);
+  const before=flow.sample(5),v=flow.velocity;
+  assert.equal(flow.stepGroup(-1),5);
+  assert.equal(flow.direction,-1);assert.equal(flow.velocity,v);
+  assert.deepEqual(flow.sample(5),before);
+  flow.advance(10);control.advance(10);
+  assert.ok(flow.velocity>0,'reverse first brakes actual forward velocity');
+  assert.deepEqual(flow.sample(5).quaternion,control.sample(5).quaternion);
+  flow.advance(1600);assert.ok(Math.abs(flow.focusOffset(5))<1e-8);
+  flow.advance(4000);assert.ok(flow.velocity<0);
+  const phase=flow.sample(5).pose.t;flow.advance(100);
+  assert.ok(flow.sample(5).pose.t<phase);
+ }
+});
+test('directed group navigation follows phase order and wraps logical slots, preserving filler offset',()=>{
+ const flow=createDiceMotion('ribbon',x=>x);
+ flow.focusDie(0,true);
+ assert.equal(flow.stepGroup(1,0,true),6);
+ assert.equal(flow.stepGroup(-1,0,true),0);
+ const offset=flow.focusOffset(3);
+ assert.equal(flow.stepGroup(-1,offset,true),4);
+ assert.ok(Math.abs(flow.focusOffset(4,offset))<1e-8);
+ assert.equal(flow.direction,-1);
+ flow.advance(1000);
+ const expected=Array.from({length:7},(_,i)=>({i,d:(( -flow.focusOffset(i,offset)%TAU)+TAU)%TAU})).sort((a,b)=>a.d-b.d)[0].i;
+ assert.equal(flow.reviewFiller(offset,true),expected);
+});
+test('reverse orbit does not reverse morph clocks or the signed direction of local face spin',()=>{
+ const a=createDiceMotion('ribbon',x=>x),b=createDiceMotion('ribbon',x=>x);
+ a.stepGroup(-1,0,true);a.request('eight');b.request('eight');
+ for(let n=0;n<200;n++){a.advance(33);b.advance(33);assert.deepEqual(a.sample(2).quaternion,b.sample(2).quaternion)}
+ assert.equal(a.current,'eight');assert.equal(a.direction,-1);assert.ok(a.velocity<0);
+});
+
+test('cancelled focus retains actual velocity instead of snapping on a stage handoff',()=>{
+ const flow=createDiceMotion('ribbon',x=>x);
+ flow.advance(1000);flow.focusDie(5);flow.advance(400);
+ const v=flow.velocity,p=flow.sample(5).pose;
+ assert.ok(v<0);flow.cancelFocus();
+ assert.equal(flow.velocity,v);assert.deepEqual(flow.sample(5).pose,p);
+ flow.advance(5);assert.ok(flow.velocity<0);
+ flow.advance(1000);assert.ok(flow.velocity>0);assert.equal(flow.direction,1);
+});
+test('reversal resets only the partial stable path budget, not an active morph',()=>{
+ const flow=createDiceMotion('ribbon',x=>x,{cyclePaths:true});
+ flow.advance(PERIOD_MS-100);
+ flow.stepGroup(-1,0,true);flow.advance(1000);
+ assert.equal(flow.transitioning,false);
+ flow.request('eight');flow.advance(500);
+ flow.stepGroup(1,0,true);
+ assert.equal(flow.transitioning,true);assert.equal(flow.target,'eight');
+ flow.advance(3000);assert.equal(flow.current,'eight');
+});
+
+test('explicit navigation is based on actual phase after a tap, and pending slot during a same-direction gesture burst',()=>{
+ const flow=createDiceMotion('ribbon',x=>x);
+ flow.focusDie(6);
+ assert.equal(flow.stepGroup(1),4,'a tap must not enqueue a full lap or reselect the centered cube');
+ assert.equal(flow.stepGroup(1),3);
+ assert.equal(flow.stepGroup(1),2);
+ assert.equal(flow.stepGroup(-1),6,'reversal finds the first actual upcoming cube');
 });
