@@ -37,6 +37,8 @@ background-blend-mode:exclusion,difference,normal;}
 .screen[data-body=clear] .die img{filter:grayscale(1) brightness(2)}
 .scene canvas{position:absolute;left:-6%;top:-6%;display:block;width:112%;height:112%;pointer-events:none}
 .scene canvas[hidden]{display:none!important}
+.scene:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}
+.screen[data-stage=color] .scene{cursor:pointer}
 .shape-scroll{position:absolute;inset:0;z-index:2;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;cursor:grab;user-select:none}
 .shape-scroll::-webkit-scrollbar{display:none}
 .shape-scroll>span{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
@@ -134,10 +136,10 @@ background-blend-mode:exclusion,difference,normal;}
 .question span{grid-area:1/1}
 .screen{--shape-progress:0;--numeral-progress:0;--filler-progress:0}
 .color-question,.color-panel:not(.shape-panel):not(.font-panel):not(.filler-panel){opacity:calc(1 - var(--shape-progress))}
-.trajectory-controls:not(.numeral-controls):not(.filler-layout-controls){opacity:calc(1 - var(--shape-progress) + var(--filler-progress))}
+.trajectory-controls:not(.numeral-controls){opacity:calc(1 - var(--shape-progress) + var(--filler-progress))}
 .shape-question,.shape-panel{opacity:calc(var(--shape-progress) * (1 - var(--numeral-progress)))}
 .font-question,.font-panel,.numeral-controls{opacity:calc(var(--numeral-progress) * (1 - var(--filler-progress)))}
-.filler-question,.filler-panel,.filler-layout-controls{opacity:var(--filler-progress)}
+.filler-question,.filler-panel{opacity:var(--filler-progress)}
 
 .numeral-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
 .font-panel{display:grid;align-content:center;gap:0;padding:0;overflow:visible}
@@ -163,28 +165,22 @@ background-blend-mode:exclusion,difference,normal;}
 .color-panel[data-surface-hidden="true"]{background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0}.color-panel[data-surface-hidden="true"]::before,.color-panel[data-surface-hidden="true"]::after{display:none}
 /* Temporary comparison control, not part of the production UI. */
 .trajectory-controls{position:absolute;top:3%;inset-inline:4%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;z-index:3}
+.trajectory-controls[hidden]{display:none}
 .trajectory-controls button{min-height:44px;padding:4px 2px;background:transparent;color:var(--color-text);border:0;border-bottom:1px solid #ffffff20;font-size:clamp(10px,3cqw,12px);opacity:.55}
 .trajectory-controls button[aria-pressed=true]{border-bottom-color:var(--color-accent);opacity:1}
-/* Shared selection state, three visual treatments of the same scroll-snap gallery. */
-.filler-layout-controls{top:calc(3% + 44px);grid-template-columns:repeat(3,minmax(0,1fr))}
-.filler-layout-controls button{min-height:34px}
+/* Approved circular filler carousel, using the same center-focus picker. */
 .filler-panel{inset:69.5% 0 auto;min-height:0;height:auto;gap:3px;padding:0;overflow:visible}
-.filler-options{--slot:91px;--card-h:clamp(54px,9svh,78px);padding-block:5px}
+.filler-options{--slot:clamp(60px,min(24cqw,9.5svh),100px);--card-h:var(--slot);padding-block:5px}
 .filler-option{position:relative;grid-template-rows:var(--card-h) 23px;gap:3px}
 .filler-option .picker-face{width:83.3333%;height:calc(var(--card-h) * .833333);display:grid;place-items:center}
-.filler-photo{width:100%;height:100%;object-fit:cover;display:block;border:1px solid #ffffff20;border-radius:8px;pointer-events:none}
+.filler-photo{width:100%;height:100%;object-fit:cover;display:block;border:1px solid #ffffff20;border-radius:50%;pointer-events:none}
 .filler-option[data-selected=true] .filler-photo{border-color:var(--color-accent)}
 .filler-label{min-height:23px;display:grid;place-items:center;white-space:normal}
-.filler-options[data-layout=carousel]{--slot:clamp(60px,min(24cqw,9.5svh),100px);--card-h:var(--slot)}
-.filler-options[data-layout=carousel] .filler-photo{border-radius:50%}
-.filler-options[data-layout=panorama]{--slot:min(64cqw,240px);--card-h:clamp(70px,12svh,104px)}
-.filler-options[data-layout=panorama] .filler-option{grid-template-rows:var(--card-h)}
-.filler-options[data-layout=panorama] .filler-label{position:absolute;bottom:6px;left:8px;min-height:0;max-width:calc(100% - 16px);padding:4px 6px;border-radius:4px;color:#fff;background:#0009;text-align:left}
 .filler-pagination{display:flex;justify-content:center;gap:5px;align-items:center;min-height:5px}
 .filler-pagination span{width:4px;height:4px;border-radius:4px;background:#ffffff35}
 .filler-pagination span[data-active=true]{width:16px;background:var(--color-accent)}
 .filler-current a{color:inherit;text-underline-offset:2px}.filler-current{margin:0;text-align:center;font-size:10px;line-height:1.3;color:var(--color-text);opacity:.64;min-height:13px}
-@media(max-height:650px){.font-options{padding-block:2px}.font-option{height:48px}.font-sample{width:29px;height:29px}.ink-options{padding-block:2px}.ink-option{height:34px}.ink-option .picker-face{width:18px}.filler-options{padding-block:3px}.filler-options[data-layout=carousel]{--slot:60px}.filler-options[data-layout=panorama]{--card-h:64px}.filler-panel{top:69%;gap:2px}.filler-current{font-size:9px}}
+@media(max-height:650px){.font-options{padding-block:2px}.font-option{height:48px}.font-sample{width:29px;height:29px}.ink-options{padding-block:2px}.ink-option{height:34px}.ink-option .picker-face{width:18px}.filler-options{padding-block:3px;--slot:60px}.filler-panel{top:69%;gap:2px}.filler-current{font-size:9px}}
 </style>
 <script src="/gsap.js"></script>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
@@ -198,9 +194,8 @@ background-blend-mode:exclusion,difference,normal;}
 </defs></svg>
 <div class="star-stack upper" aria-hidden="true" hidden></div>
 <div class="star-stack lower" aria-hidden="true" hidden></div>
-<nav class="trajectory-controls" aria-label="Варианты траектории"></nav>
+<nav class="trajectory-controls" aria-label="Варианты траектории (отладка)" hidden inert aria-hidden="true"></nav>
 <nav class="trajectory-controls numeral-controls" aria-label="Композиции цифр" inert aria-hidden="true"></nav>
-<nav class="trajectory-controls filler-layout-controls" aria-label="Варианты галереи наполнителей" inert aria-hidden="true"></nav>
 <section class="scene" aria-label="Семь кубиков на общей пространственной траектории">
 <svg class="dice-lines" viewBox="60.8976 91.2563 214 214" aria-hidden="true" style="display:none">
 <ellipse cx="132.119" cy="184.01" rx="88.8333" ry="0.42" transform="rotate(-68.2874 132.119 184.01)" fill="#D9D9D9"/>
@@ -222,7 +217,7 @@ background-blend-mode:exclusion,difference,normal;}
 <div class="ink-options picker-track" role="listbox" aria-label="Цвет цифр" aria-orientation="horizontal" tabindex="0"></div>
 </section>
 <section class="color-panel filler-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
-<div class="filler-options picker-track" role="listbox" aria-label="Наполнитель, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div>
+<div class="filler-options picker-track" data-layout="carousel" role="listbox" aria-label="Наполнитель, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div>
 <div class="filler-pagination" aria-hidden="true"></div><p class="filler-current" aria-live="polite"></p>
 </section>
 <footer class="actions"><span class="price">700 ₽</span><p class="scroll-hint">Прокрутите вниз</p></footer>
@@ -296,17 +291,23 @@ function refreshFallback(){
  setFallback(die,fillerStagePose(review,group,i,scrollState));
  });
 }
-const pathControls=document.querySelector('.trajectory-controls:not(.numeral-controls):not(.filler-layout-controls)');
+const pathControls=document.querySelector('.trajectory-controls:not(.numeral-controls)');
+const debugPaths=new URLSearchParams(location.search).get('debug')==='1';
+pathControls.hidden=!debugPaths;
 function setFallback(die,pose){
+ die.lastPose=pose;
  die.el.style.left=(50+100*pose.screenX)+'%';
  die.el.style.top=(50+100*pose.screenY)+'%';
  die.el.style.setProperty('--size',(200*pose.screenRadius)+'%');
  die.el.hidden=pose.visible===false;
 }
-function setPath(id){
- if(!PATHS.some(p=>p.id===id))return;
+function reflectPath(id){
  path=id;document.documentElement.dataset.trajectory=id;
  for(const button of pathControls.children)button.setAttribute('aria-pressed',String(button.dataset.path===id));
+}
+function setPath(id){
+ if(!PATHS.some(p=>p.id===id))return;
+ reflectPath(id);
  if(window.updatePath)window.updatePath();
  else {fallbackFlow.request(path,true);refreshFallback()}
 }
@@ -523,10 +524,48 @@ function finishFontPointer(event){
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture'])fontScroll.addEventListener(name,finishFontPointer);
 screen.dataset.focusDie='d20';screen.dataset.font=activeFont;
-const fillerLayouts=[['cards','Фотокарточки'],['carousel','Карусель'],['panorama','Панорама']];
-const fillerControls=document.querySelector('.filler-layout-controls'),fillerScroll=document.querySelector('.filler-options'),fillerDots=document.querySelector('.filler-pagination'),fillerCurrent=document.querySelector('.filler-current');
-const requestedLayout=new URLSearchParams(location.search).get('filler');
-let fillerLayout=fillerLayouts.some(([id])=>id===requestedLayout)?requestedLayout:'cards',fillerIndex=0;
+// The moving Color scene uses the same visible-mesh hit test as Numerals.
+let colorPointer=null,colorFocusIndex=5;
+function chooseColorFocus(index){
+ if(visualScroll!==0||index==null)return;
+ const slot=index===7?0:index;
+ colorFocusIndex=slot;screen.dataset.colorFocusDie=dice[slot].shape;
+ if(window.focusColorDie)window.focusColorDie(slot);
+ else{fallbackFlow.focusDie(slot,true);refreshFallback()}
+}
+function colorHit(x,y){
+ const hit=window.pickRenderedDie?.(x,y);
+ if(hit!==undefined)return hit;
+ // Static image fallback when WebGL is unavailable.
+ let nearest=null,depth=-Infinity;
+ for(const [index,die] of dice.entries()){
+  if(die.el.hidden||!die.lastPose)continue;
+  const b=die.el.getBoundingClientRect();
+  if(b.width>0&&Math.hypot(x-b.x-b.width/2,y-b.y-b.height/2)<=b.width/2&&die.lastPose.z>depth){
+   nearest=index;depth=die.lastPose.z;
+  }
+ }
+ return nearest;
+}
+sceneEl.addEventListener('pointerdown',event=>{
+ if(visualScroll===0&&event.button===0)colorPointer={id:event.pointerId,x:event.clientX,y:event.clientY,index:colorHit(event.clientX,event.clientY),moved:false};
+});
+sceneEl.addEventListener('pointermove',event=>{
+ if(colorPointer?.id===event.pointerId&&Math.hypot(event.clientX-colorPointer.x,event.clientY-colorPointer.y)>7)colorPointer.moved=true;
+});
+function finishColorPointer(event){
+ const d=colorPointer;if(!d||d.id!==event.pointerId)return;
+ colorPointer=null;
+ if(event.type==='pointerup'&&!d.moved&&Math.hypot(event.clientX-d.x,event.clientY-d.y)<8)chooseColorFocus(d.index);
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture','pointerleave'])sceneEl.addEventListener(name,finishColorPointer);
+sceneEl.addEventListener('keydown',event=>{
+ if(visualScroll!==0||event.target!==sceneEl||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+ event.preventDefault();chooseColorFocus((colorFocusIndex+(event.key==='ArrowRight'?1:6))%7);
+});
+const fillerScroll=document.querySelector('.filler-options'),fillerDots=document.querySelector('.filler-pagination'),fillerCurrent=document.querySelector('.filler-current');
+let fillerIndex=0;
+screen.dataset.fillerLayout='carousel';
 function configuration(){
  const config=createSetDraft();
  config.forms.d4=scrollState.shape;
@@ -534,6 +573,7 @@ function configuration(){
  return config;
 }
 function selectFiller(index){
+ const previous=fillerIndex;
  fillerIndex=Math.max(0,Math.min(fillers.length-1,index));
  screen.dataset.filler=fillers[fillerIndex].id;
  const item=fillers[fillerIndex];
@@ -544,12 +584,7 @@ function selectFiller(index){
   fillerCurrent.append(document.createTextNode(' · '),a);
  }
  document.querySelector('.price').textContent=formatSetPrice(priceForSet(configuration()));
-}
-function chooseFillerLayout(id){
- if(!fillerLayouts.some(([key])=>key===id))return;
- fillerLayout=id;fillerScroll.dataset.layout=id;screen.dataset.fillerLayout=id;
- for(const b of fillerControls.children)b.setAttribute('aria-pressed',String(b.dataset.layout===id));
- fillerPicker.recenter();
+ if(previous!==fillerIndex&&visualScroll===3)window.beginFillerReview?.();
 }
 const fillerPicker=createPicker(fillerScroll,fillers,{
  kind:'filler',active:()=>visualScroll===3,dots:fillerDots,
@@ -559,10 +594,7 @@ const fillerPicker=createPicker(fillerScroll,fillers,{
  },
  onSelect(item,i){selectFiller(i)}
 });
-for(const [id,name] of fillerLayouts){
- const b=document.createElement('button');b.type='button';b.dataset.layout=id;b.textContent=name;b.onclick=()=>chooseFillerLayout(id);fillerControls.append(b);
-}
-chooseFillerLayout(fillerLayout);selectFiller(0);
+selectFiller(0);
 function horizontalRange(){return Math.max(1,shapeScroll.scrollWidth-shapeScroll.clientWidth)}
 function selectShape(value,immediate=false,fromPicker=false){
  shapeTarget=fromPicker?value:null;
@@ -617,7 +649,7 @@ function applyScroll(value){
  screen.style.setProperty('--numeral-progress',String(numeralTransition));
  screen.style.setProperty('--filler-progress',String(fillerTransition));
  const isShape=stage==='shape',isFont=stage==='numerals',isFiller=stage==='filler';
- for(const [element,hidden] of [[colorPanel,stage!=='color'],[shapePanel,value!==1],[pathControls,value!==0&&value!==3],[shapeScroll,value!==1],[fontPanel,value!==2],[fontScroll,value!==2],[numeralControls,value!==2],[fillerPanel,value!==3],[fillerControls,value!==3]]){
+ for(const [element,hidden] of [[colorPanel,stage!=='color'],[shapePanel,value!==1],[pathControls,!debugPaths||(value!==0&&value!==3)],[shapeScroll,value!==1],[fontPanel,value!==2],[fontScroll,value!==2],[numeralControls,value!==2],[fillerPanel,value!==3]]){
   element.inert=hidden;element.setAttribute('aria-hidden',String(hidden));
  }
  document.querySelector('.color-question').setAttribute('aria-hidden',String(stage!=='color'));
@@ -625,7 +657,8 @@ function applyScroll(value){
  document.querySelector('.font-question').setAttribute('aria-hidden',String(!isFont));
  document.querySelector('.filler-question').setAttribute('aria-hidden',String(!isFiller));
  document.querySelector('.scroll-hint').textContent=isFiller?'Листайте наполнители':isFont?'Листайте шрифты · нажмите на кубик':isShape?'Листайте кубики влево или вправо':'Прокрутите вниз';
- sceneEl.setAttribute('aria-label',isFont?'Крупный кубик с цифрами и шесть спутников':isShape?'Две формы D4 на пространственной окружности':'Семь кубиков на общей пространственной траектории');
+ sceneEl.tabIndex=value===0?0:-1;
+ sceneEl.setAttribute('aria-label',isFont?'Крупный кубик с цифрами и шесть спутников':isShape?'Две формы D4 на пространственной окружности':value===0?'Семь кубиков. Нажмите на кубик или выберите стрелками влево и вправо для увеличения':'Семь кубиков на общей пространственной траектории');
  if(window.updateConstructor)window.updateConstructor();else refreshFallback();
 }
 const stopElements=Array.from(document.querySelectorAll('.scroll-stop'));
@@ -695,7 +728,7 @@ window.addEventListener('scrollend',settleVertical);
 if(!('onscrollend' in window)){let timer;window.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(settleVertical,200)},{passive:true})}
 window.addEventListener('resize',readScroll,{passive:true});
 paletteMotion.addEventListener('change',readScroll);
-window.preview={dice,palette,get selected(){return selected},selectColor,get path(){return path},setPath,setFallback,get scrollState(){return scrollState},get numeralMode(){return numeralMode},get focusIndex(){return focusIndex},orbitSlots,chooseFocus,chooseOrbit,get font(){return activeFont},get ink(){return activeInk},get filler(){return fillers[fillerIndex].id},get fillerLayout(){return fillerLayout},get configuration(){return configuration()}};
+window.preview={dice,palette,get selected(){return selected},selectColor,get path(){return path},setPath,reflectPath,setFallback,get scrollState(){return scrollState},get numeralMode(){return numeralMode},get focusIndex(){return focusIndex},orbitSlots,chooseFocus,chooseOrbit,get font(){return activeFont},get ink(){return activeInk},get filler(){return fillers[fillerIndex].id},get fillerLayout(){return 'carousel'},get configuration(){return configuration()}};
 applyScroll(0);readScroll();
 </script>
 <script type="module">
@@ -723,7 +756,7 @@ if(renderer){
  renderer.toneMappingExposure=environment ? .76 : 1;
  world.add(new THREE.HemisphereLight(0xffffff,0xb9b2ad,environment ? .95 : 1.6));
  let lost=false,activeShell=window.preview.selected[3],paintedShell=activeShell,paint=null,frame=0,last=0,loaded=false;
- const flow=createDiceMotion(window.preview.path,window.gsap.parseEase("sine.inOut"));
+ const flow=createDiceMotion(window.preview.path,window.gsap.parseEase("sine.inOut"),{cyclePaths:true});
  let numeralTime=0,faceTime=0,swap=null,fontRevision=0,disposed=false,fillerOffset=null;
  function frameQuaternion(frame){
   const n=new THREE.Vector3(...frame.normal).normalize(),u=new THREE.Vector3(...frame.up);
@@ -788,14 +821,31 @@ if(renderer){
   }
  }
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
- function syncMorphState(){document.documentElement.dataset.morphing=String(flow.transitioning);document.documentElement.dataset.activeTrajectory=flow.current}
+ function syncMorphState(){
+  if(window.preview.path!==flow.target)window.preview.reflectPath(flow.target);
+  document.documentElement.dataset.morphing=String(flow.transitioning);document.documentElement.dataset.activeTrajectory=flow.current;
+ }
  window.updatePath=()=>{flow.request(window.preview.path,!loaded||motion.matches||lost||document.hidden);syncMorphState();positionFlow(true);render()};
  syncMorphState();
  const render=()=>{if(!lost&&!document.hidden)renderer.render(world,camera)};
- window.updateConstructor=()=>{if(motion.matches||lost)swap=null;positionFlow(true);if(!loaded||motion.matches||lost)render()};
+ window.updateConstructor=()=>{
+  const state=window.preview.scrollState;
+  if(state.transition!==0&&state.fillerTransition!==1)flow.cancelFocus();
+  if(motion.matches||lost)swap=null;
+  positionFlow(true);if(!loaded||motion.matches||lost)render();
+ };
+ window.focusColorDie=index=>{
+  flow.focusDie(index,!loaded||motion.matches||lost||document.hidden);
+  positionFlow(true);render();
+ };
+ window.beginFillerReview=()=>{
+  const index=flow.reviewFiller(fillerOffset??0,!loaded||motion.matches||lost||document.hidden);
+  document.querySelector('.screen').dataset.fillerFocusDie=dice[index].shape;
+  positionFlow(true);render();
+ };
  const raycaster=new THREE.Raycaster();
- window.pickNumeralDie=(x,y)=>{
-  if(window.preview.scrollState.numeralTransition!==1||window.preview.scrollState.fillerTransition!==0)return;
+ window.pickRenderedDie=(x,y)=>{
+  if(lost||!loaded)return undefined;
   const b=renderer.domElement.getBoundingClientRect();
   raycaster.setFromCamera(new THREE.Vector2((x-b.left)/b.width*2-1,-((y-b.top)/b.height)*2+1),camera);
   const candidates=dice.filter(d=>d.object?.visible);
@@ -805,10 +855,16 @@ if(renderer){
    let node=h.object;
    while(node){
     const d=candidates.find(d=>d.object===node);
-    if(d){window.preview.chooseFocus(dice.indexOf(d));return}
+    if(d)return dice.indexOf(d);
     node=node.parent;
    }
   }
+  return null;
+ };
+ window.pickNumeralDie=(x,y)=>{
+  if(window.preview.scrollState.numeralTransition!==1||window.preview.scrollState.fillerTransition!==0)return;
+  const index=window.pickRenderedDie(x,y);
+  if(index!=null)window.preview.chooseFocus(index);
  };
  window.updateInk=ink=>{for(const die of dice)die.cast?.setInk(ink);render()};
  async function changeFont(font){
@@ -834,7 +890,14 @@ if(renderer){
  function advancePaint(time){if(!paint){beginPaint();return}const t=Math.min(1,Math.max(0,(time-paint.start)/860)),value=(1-Math.cos(Math.PI*t))/2;for(const die of dice)if(die.cast)die.cast.paintProgress.value=value;if(t===1){commitPaint(paint.shell);beginPaint()}}
  window.updateCastColor=shell=>{if(shell===activeShell)return;activeShell=shell;if(!loaded||motion.matches||lost||document.hidden){commitPaint(shell);render();return}beginPaint()};
  document.documentElement.dataset.paintShell=paintedShell;
- function schedule(){if(frame)cancelAnimationFrame(frame);frame=0;if(motion.matches||lost||document.hidden){flow.request(window.preview.path,true);syncMorphState();positionFlow(true);if(paint||paintedShell!==activeShell)commitPaint(activeShell)}if(!lost&&!motion.matches&&!document.hidden&&loaded){last=0;frame=requestAnimationFrame(animate)}else render()}
+ function schedule(){
+  if(frame)cancelAnimationFrame(frame);frame=0;
+  if(motion.matches||lost){
+   flow.cancelFocus();flow.request(window.preview.path,true);syncMorphState();positionFlow(true);
+  }
+  if((motion.matches||lost||document.hidden)&&(paint||paintedShell!==activeShell))commitPaint(activeShell);
+  if(!lost&&!motion.matches&&!document.hidden&&loaded){last=0;frame=requestAnimationFrame(animate)}else render();
+ }
  function animate(time){frame=0;if(lost||motion.matches||document.hidden||!loaded)return;frame=requestAnimationFrame(animate);if(last&&time-last<33)return;const delta=last?Math.min(time-last,100):0;last=time;const state=window.preview.scrollState;
  flow.advance(delta,state.transition===0||state.fillerTransition===1);
  if(state.numeralTransition>0&&state.fillerTransition<1)numeralTime+=delta;

@@ -186,3 +186,110 @@ test('shared motion controller composes orbit, blend and independent spin on one
   tick(0);
   for(let i=0;i<1000;i++)tick(33);
 });
+
+test('the constructor completes each closed path before morphing to the next in author order', () => {
+  const flow=createDiceMotion('eight',x=>x,{cyclePaths:true});
+  const order=['eight','tilted','ribbon','trefoil','eight'];
+  for(let i=0;i<order.length-1;i++){
+    const from=order[i],to=order[i+1];
+    flow.advance(PERIOD_MS-1);
+    assert.equal(flow.current,from);
+    assert.equal(flow.transitioning,false);
+    flow.advance(4000,false); // other constructor stages do not spend orbit time
+    assert.equal(flow.transitioning,false);
+    flow.advance(1);
+    assert.equal(flow.transitioning,true);
+    assert.equal(flow.target,to);
+    flow.advance(morphDuration(from,to));
+    assert.equal(flow.current,to);
+    assert.equal(flow.transitioning,false);
+  }
+  flow.advance(PERIOD_MS-100);
+  flow.request('ribbon');
+  flow.advance(morphDuration('eight','ribbon'));
+  flow.advance(1000);
+  assert.equal(flow.current,'ribbon');
+  assert.equal(flow.transitioning,false,'manual request starts a fresh cycle');
+});
+
+test('color focus rephases the same orbit, holds the chosen die and resumes without a jump', () => {
+  const flow=createDiceMotion('ribbon',x=>x,{cyclePaths:true});
+  flow.advance(1800);
+  const before=Array.from({length:7},(_,i)=>flow.sample(i));
+  flow.focusDie(2);
+  assert.deepEqual(Array.from({length:7},(_,i)=>flow.sample(i)),before);
+  flow.advance(2200);
+  const center=flow.sample(2).pose;
+  assert.ok(Math.hypot(center.screenX,center.screenY)<1e-9 && center.screenRadius>.30);
+  const held=Array.from({length:7},(_,i)=>flow.sample(i));
+  flow.advance(700);
+  for(let i=0;i<7;i++){
+    assert.deepEqual(flow.sample(i).pose,held[i].pose);
+    assert.notDeepEqual(flow.sample(i).quaternion,held[i].quaternion);
+  }
+  flow.advance(3000);
+  assert.notDeepEqual(flow.sample(2).pose,held[2].pose);
+  assert.equal(flow.current,'ribbon');
+});
+
+test('another color tap retargets from the current pose; stage exit cancels the hold', () => {
+  const flow=createDiceMotion('eight',x=>x);
+  flow.focusDie(1);
+  flow.advance(500);
+  const mid=Array.from({length:7},(_,i)=>flow.sample(i));
+  flow.focusDie(4);
+  assert.deepEqual(Array.from({length:7},(_,i)=>flow.sample(i)),mid);
+  flow.advance(2200);
+  assert.ok(Math.hypot(flow.sample(4).pose.screenX,flow.sample(4).pose.screenY)<1e-9);
+  flow.advance(200,false);
+  const frozen=flow.sample(4).pose;
+  flow.advance(1000);
+  assert.notDeepEqual(flow.sample(4).pose,frozen);
+  flow.focusDie(0,true);
+  assert.ok(Math.hypot(flow.sample(0).pose.screenX,flow.sample(0).pose.screenY)<1e-9);
+});
+
+test('filler review holds the current front die for one horizontal turn despite rapid changes', () => {
+  const flow=createDiceMotion('tilted',x=>x);
+  flow.advance(1700);
+  const offset=flow.focusOffset(3); // returning from Numerals with D12 focused
+  assert.equal(flow.reviewFiller(offset),3);
+  flow.advance(300);
+  assert.equal(flow.reviewFiller(offset),3);
+  flow.advance(400);
+  const center=flow.sample(3,offset);
+  assert.ok(Math.hypot(center.pose.screenX,center.pose.screenY)<1e-9);
+  const poses=Array.from({length:7},(_,i)=>flow.sample(i,offset).pose);
+  const dot=(a,b)=>Math.abs(a.reduce((s,v,i)=>s+v*b[i],0));
+  flow.advance(1100);
+  const half=flow.sample(3,offset).quaternion;
+  const [x,y,z,w]=center.quaternion,[a,b,c,d]=half;
+  assert.ok(dot(half,center.quaternion)<1e-8,'half turn is 180 degrees');
+  assert.ok(Math.abs(-d*x+a*w-b*z+c*y)<1e-8 && Math.abs(-d*z-a*y+b*x+c*w)<1e-8,'world Y axis only');
+  assert.equal(flow.reviewFiller(offset),3);
+  assert.deepEqual(Array.from({length:7},(_,i)=>flow.sample(i,offset).pose),poses);
+  flow.advance(1100);
+  assert.ok(dot(flow.sample(3,offset).quaternion,center.quaternion)>.999999,'360 degrees restores orientation');
+  assert.deepEqual(Array.from({length:7},(_,i)=>flow.sample(i,offset).pose),poses);
+  flow.advance(750);
+  assert.notDeepEqual(flow.sample(3,offset).pose,center.pose);
+});
+
+test('filler selects the current largest die and cancelling a turn keeps its pose and orientation', () => {
+  const flow=createDiceMotion('trefoil',x=>x);
+  flow.advance(7000);
+  const baseline=Array.from({length:7},(_,i)=>flow.sample(i));
+  const largest=baseline.reduce((best,s,i)=>s.pose.screenRadius>baseline[best].pose.screenRadius?i:best,0);
+  assert.equal(flow.reviewFiller(),largest);
+  assert.deepEqual(Array.from({length:7},(_,i)=>flow.sample(i)),baseline);
+  flow.advance(1500);
+  const during=flow.sample(largest);
+  flow.cancelFocus();
+  const released=flow.sample(largest);
+  assert.deepEqual(released.pose,during.pose);
+  assert.ok(Math.abs(released.quaternion.reduce((sum,v,i)=>sum+v*during.quaternion[i],0))>.999999);
+  flow.advance(750);
+  assert.notDeepEqual(flow.sample(largest).pose,during.pose);
+  const reduced=flow.reviewFiller(0,true);
+  assert.ok(Math.hypot(flow.sample(reduced).pose.screenX,flow.sample(reduced).pose.screenY)<1e-9);
+});

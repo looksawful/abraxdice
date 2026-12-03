@@ -27,7 +27,7 @@ type PathDefinition = {
 
 export const DICE_COUNT = 7;
 export const FOCUS_INDEX = 5; // D20 starts in front in the canonical set order.
-export const DEFAULT_PATH: DicePathId = 'ribbon';
+export const DEFAULT_PATH: DicePathId = 'eight';
 const DEPTH_AMPLITUDE = 1.4;
 const FOCUS_EXPONENT = 16;
 const BASE_RADIUS = .052;
@@ -106,12 +106,14 @@ export function createPathMorph(initial: DicePathId, ease: Ease) {
   return {
     get transitioning(){return leg!==null},
     get current(){return current},
+    get target(){return desired},
     request(id: DicePathId, immediate=false){
       if(!PATHS.some(path=>path.id===id))return;
       desired=id;
       if(immediate){current=id;leg=null;return}
       if(!leg)start();
     },
+    /** Advance queued morphs; return the time left on a stable path. */
     advance(delta: number){
       let remaining=Math.max(0,delta);
       while(leg&&remaining>0){
@@ -121,6 +123,7 @@ export function createPathMorph(initial: DicePathId, ease: Ease) {
           current=leg.to;leg=null;start();
         }
       }
+      return remaining;
     },
     pose(phase: number,index: number){
       if(!leg)return poseAt(current,phase,index);
@@ -157,34 +160,150 @@ export function spinAt(index: number, elapsedMs: number): Quaternion {
 }
 
 
+const ORBIT_SPEED=TAU/PERIOD_MS;
+const COLOR_HOLD_MS=2800;
+const FILLER_TURN_MS=2200;
+const RESUME_MS=750;
+const SPIN_RAMP_MS=320;
+
+type GroupFocus = {
+  kind: 'color'|'filler'; index: number; from: number; to: number; velocity: number;
+  approach: number; elapsed: number;
+};
+
 /**
- * Primary runtime interface. One motion instance per scene.
- * The caller owns rendering, the frame cadence and reduced-motion policy.
- * Advance once per visible frame with a nonnegative finite delta in milliseconds;
- * sample each die without advancing time again. Immediate requests change only
- * the path, not phase or spin (e.g. prefers-reduced-motion).
+ * One motion instance per scene. The caller owns rendering, frame cadence and
+ * reduced-motion policy. Advance once per visible frame with finite delta >= 0;
+ * sample each die without advancing time again. The optional cycle follows PATHS.
+ * Focus pauses only the group orbit/morph; reviewFiller also turns the focused die.
+ * Immediate requests snap the path or phase without starting a new animation.
  */
-export function createDiceMotion(initial: DicePathId, ease: Ease) {
+export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=false}={}) {
   const morph=createPathMorph(initial,ease);
-  let phase=0, spinTime=0;
+  let phase=0,cycleTime=0;
+  const spinTimes=Array<number>(DICE_COUNT).fill(0),spinRates=Array<number>(DICE_COUNT).fill(1);
+  const spinYaw=Array<number>(DICE_COUNT).fill(0);
+  let velocity=ORBIT_SPEED,resumeTime=RESUME_MS;
+  let focus: GroupFocus|null=null;
+  function focusOffset(index: number,offset=0){
+    const t=phase+offset+(index-FOCUS_INDEX)*TAU/DICE_COUNT;
+    return ((-t+Math.PI)%TAU+TAU)%TAU-Math.PI;
+  }
+  function yawAt(index: number){
+    const turn=focus?.kind==='filler'&&focus.index===index?smooth((focus.elapsed-focus.approach)/FILLER_TURN_MS):0;
+    return spinYaw[index]+TAU*turn;
+  }
+  function releaseFocus(){
+    if(focus?.kind==='filler'&&focus.elapsed<focus.approach+FILLER_TURN_MS){
+      // An interrupted turn leaves the die in its actual orientation.
+      spinYaw[focus.index]=yawAt(focus.index)%TAU;
+    }
+    focus=null;velocity=0;resumeTime=0;
+  }
+  function beginFocus(kind: GroupFocus['kind'],index: number,immediate=false,offset=0){
+    if(!Number.isInteger(index)||index<0||index>=DICE_COUNT)return;
+    const to=phase+focusOffset(index,offset);
+    if(immediate){phase=to;releaseFocus();return}
+    if(focus?.kind===kind&&focus.index===index){
+      if(kind==='color'&&focus.elapsed>=focus.approach)focus.elapsed=focus.approach;
+      return;
+    }
+    if(focus?.kind==='filler')releaseFocus();
+    // Rephase the entire group along its current curve. Keep the incoming
+    // angular velocity (even on retarget), and arrive with zero velocity.
+    focus={kind,index,from:phase,to,velocity,approach:700+450*Math.abs(to-phase),elapsed:0};
+  }
+  /** The filler hero brakes its own spin; the other six keep their rhythm. */
+  function advanceSpins(delta: number,frozen=-1){
+    for(let i=0;i<DICE_COUNT;i++){
+      const target=i===frozen?0:1,rate=spinRates[i];
+      const ramp=Math.min(delta,Math.abs(target-rate)*SPIN_RAMP_MS);
+      const next=rate+Math.sign(target-rate)*ramp/SPIN_RAMP_MS;
+      spinTimes[i]+=ramp*(rate+next)/2+(delta-ramp)*target;
+      spinRates[i]=next;
+    }
+  }
+  function advanceFocus(delta: number){
+    if(!focus)return delta;
+    const r=focus,end=r.approach+(r.kind==='color'?COLOR_HOLD_MS:FILLER_TURN_MS);
+    const step=Math.min(delta,end-r.elapsed);
+    advanceSpins(step,r.kind==='filler'?r.index:-1);
+    r.elapsed+=step;
+    const t=Math.min(1,r.elapsed/r.approach),distance=r.to-r.from;
+    phase=r.from+distance*smooth(t)+r.velocity*r.approach*t*(1-t)**2;
+    velocity=distance*6*t*(1-t)/r.approach+r.velocity*(1-4*t+3*t*t);
+    if(t===1){phase=r.to;velocity=0}
+    if(r.elapsed>=end)releaseFocus();
+    return delta-step;
+  }
+  function advanceFree(delta: number){
+    // Integrate the ease-in velocity exactly instead of easing a wrapped phase.
+    const integral=(t:number)=>t**3-.5*t**4;
+    const step=Math.min(delta,RESUME_MS-resumeTime),a=resumeTime/RESUME_MS;
+    resumeTime+=step;
+    const b=resumeTime/RESUME_MS;
+    const travel=delta-step+RESUME_MS*(integral(b)-integral(a));
+    velocity=ORBIT_SPEED*smooth(b);
+    phase=(phase+travel*TAU/PERIOD_MS)%TAU;
+    advancePath(travel);
+    advanceSpins(delta);
+  }
+  function advancePath(delta: number) {
+    let remaining=morph.advance(delta);
+    if(!cyclePaths)return;
+    // Only time on a completed centerline counts toward its full revolution.
+    while(remaining>0){
+      const step=Math.min(remaining,PERIOD_MS-cycleTime);
+      cycleTime+=step;remaining-=step;
+      if(cycleTime>=PERIOD_MS){
+        cycleTime=0;
+        const index=PATHS.findIndex(path=>path.id===morph.current);
+        morph.request(PATHS[(index+1)%PATHS.length].id);
+        remaining=morph.advance(remaining);
+      }
+    }
+  }
   return {
     get current(){return morph.current},
+    get target(){return morph.target},
     get transitioning(){return morph.transitioning},
-    request(id: DicePathId, immediate=false){morph.request(id,immediate)},
+    request(id: DicePathId, immediate=false){
+      cycleTime=0;morph.request(id,immediate);
+    },
+    /** Click-to-inspect without changing the current path or slot order. */
+    focusDie(index: number,immediate=false){beginFocus('color',index,immediate)},
+    /** Select the die already largest on screen; do not restart a running turn. */
+    reviewFiller(offset=0,immediate=false){
+      let index=focus?.kind==='filler'?focus.index:FOCUS_INDEX;
+      if(focus?.kind!=='filler'){
+        for(let i=0;i<DICE_COUNT;i++){
+          if(morph.pose(phase+offset,i).screenRadius>morph.pose(phase+offset,index).screenRadius)index=i;
+        }
+      }
+      beginFocus('filler',index,immediate,offset);
+      return index;
+    },
+    cancelFocus(){if(focus)releaseFocus()},
     advance(delta: number, orbit=true){
       if(orbit){
-        phase=(phase+delta*TAU/PERIOD_MS)%TAU;
-        morph.advance(delta);
+        const remaining=advanceFocus(delta);
+        if(remaining>0)advanceFree(remaining);
+      }else{
+        if(focus)releaseFocus();
+        advanceSpins(delta);
       }
-      spinTime+=delta;
     },
     /** Shortest signed phase offset that brings a slot to the front center. */
-    focusOffset(index: number){
-      const t=phase+(index-FOCUS_INDEX)*TAU/DICE_COUNT;
-      return ((-t+Math.PI)%TAU+TAU)%TAU-Math.PI;
-    },
+    focusOffset,
     sample(index: number, phaseOffset=0){
-      return {pose:morph.pose(phase+phaseOffset,index),quaternion:spinAt(index,spinTime)};
+      let quaternion=spinAt(index,spinTimes[index]);
+      const yaw=yawAt(index);
+      if(yaw!==0){
+        // A horizontal turn is world-Y rotation, not a slerp between equal end points.
+        const [x,y,z,w]=quaternion,s=Math.sin(yaw/2),c=Math.cos(yaw/2);
+        quaternion=[c*x+s*z,c*y+s*w,c*z-s*x,c*w-s*y];
+      }
+      return {pose:morph.pose(phase+phaseOffset,index),quaternion};
     }
   };
 }

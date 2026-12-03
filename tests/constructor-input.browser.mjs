@@ -13,7 +13,7 @@ const executable=process.env.CHROME_PATH||[
 const base=process.env.ABRAXDICE_PREVIEW_URL||'http://127.0.0.1:4178/';
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-test('constructor input works at fractional desktop snap positions', {timeout:90000}, async()=>{
+test('constructor input works at fractional desktop snap positions', {timeout:150000}, async()=>{
  assert.ok(executable,'Set CHROME_PATH to Chrome or Opera; start npm run preview:color');
  const profile=mkdtempSync(join(tmpdir(),'abraxdice-input-'));
  const browser=spawn(executable,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,
@@ -98,6 +98,27 @@ test('constructor input works at fractional desktop snap positions', {timeout:90
    assert.equal(p.selected,1);
   }
   await centered('.colors','color-red');
+  assert.equal(await evaluate('document.querySelector(".trajectory-controls:not(.numeral-controls)").hidden'),true);
+  assert.equal(await evaluate('document.documentElement.dataset.activeTrajectory'),'eight');
+  assert.equal(await evaluate('document.querySelector(".filler-options").dataset.layout'),'carousel');
+  assert.equal(await evaluate('document.querySelectorAll(".filler-layout-controls").length'),0);
+
+  // Tap an unobscured moving die, not the current foreground. Verify the
+  // actual rendered pose stops and then resumes, rather than a UI-only flag.
+  const colorPoint=await until('(()=>{const dice=window.preview.dice.filter(d=>d.object?.visible);const r=document.querySelector(".scene canvas").getBoundingClientRect();const target=dice.filter(d=>d.shape!=="d20"&&d.lastPose.screenRadius>.035&&dice.every(other=>other===d||other.lastPose.z<=d.lastPose.z||Math.hypot(other.lastPose.screenX-d.lastPose.screenX,other.lastPose.screenY-d.lastPose.screenY)>other.lastPose.screenRadius+.015)).sort((a,b)=>b.lastPose.screenRadius-a.lastPose.screenRadius)[0];if(!target)return null;const p=target.lastPose;return {shape:target.shape,x:r.x+r.width*(.5+p.screenX/1.12),y:r.y+r.height*(.5+p.screenY/1.12)}})()');
+  const {shape:colorDie,...colorXY}=colorPoint;
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',...colorXY,button:'left',buttons:1,clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',...colorXY,button:'left',buttons:0,clickCount:1});
+  await until('document.querySelector(".screen").dataset.colorFocusDie==='+JSON.stringify(colorDie));
+  const poseOf=shape=>'window.preview.dice.find(d=>d.shape==='+JSON.stringify(shape)+'&&d.object.visible).lastPose';
+  const atFront=shape=>'(()=>{const p='+poseOf(shape)+';return Math.hypot(p.screenX,p.screenY)<1e-7&&p.screenRadius>.30})()';
+  const groupPoses='JSON.stringify(window.preview.dice.filter(d=>d.object.visible).map(d=>[d.lastPose.x,d.lastPose.y,d.lastPose.z]))';
+  await until(atFront(colorDie));
+  const heldColor=await evaluate(groupPoses);
+  await delay(450);
+  assert.equal(await evaluate(groupPoses),heldColor);
+  await until(groupPoses+'!=='+JSON.stringify(heldColor));
+  console.log('PASS Color clicked die holds in front and orbit resumes');
 
   await until('window.preview.selected[0]==="red"');
   await wheel('.colors',0,120,8);await until('window.preview.selected[0]==="blue"');await centered('.colors','color-blue');
@@ -119,11 +140,23 @@ test('constructor input works at fractional desktop snap positions', {timeout:90
 
   await wheel('.font-scroll',0,120);await stage('filler','.filler-panel');
   await wheel('.filler-options',0,120,8);
-  await until('window.preview.filler==="glow"');await centered('.filler-options','filler-glow');
-  for(const layout of ['carousel','panorama','cards']){
-   await evaluate('document.querySelector(".filler-layout-controls [data-layout='+layout+']").click()');
-   await centered('.filler-options','filler-glow');
-  }
+  await until('window.preview.filler==="glow"');
+  const fillerDie=await evaluate('document.querySelector(".screen").dataset.fillerFocusDie');
+  assert.ok(fillerDie,'changing filler starts the review');
+  await evaluate('document.querySelector(".filler-options").focus({preventScroll:true})');
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  await until('window.preview.filler==="moss"');
+  assert.equal(await evaluate('document.querySelector(".screen").dataset.fillerFocusDie'),fillerDie);
+  await centered('.filler-options','filler-moss');
+  await until(atFront(fillerDie));
+  const heldFiller=await evaluate(groupPoses);
+  const orientation='JSON.stringify(window.preview.dice.find(d=>d.shape==='+JSON.stringify(fillerDie)+'&&d.object.visible).object.quaternion.toArray())';
+  const firstOrientation=await evaluate(orientation);
+  await until(groupPoses+'==='+JSON.stringify(heldFiller)+'&&'+orientation+'!=='+JSON.stringify(firstOrientation));
+  await until(groupPoses+'!=='+JSON.stringify(heldFiller));
+  console.log('PASS Filler remains on one die, turns it and resumes, with the latest filler selected');
+  await wheel('.filler-options',0,-120,8);await until('window.preview.filler==="glow"');
   await wheel('.filler-options',0,-120,8);await until('window.preview.filler==="none"');
   await wheel('.filler-options',0,-120,8);await until('window.preview.filler==="stones"');await centered('.filler-options','filler-stones');
 
@@ -184,8 +217,25 @@ test('constructor input works at fractional desktop snap positions', {timeout:90
   assert.equal(await evaluate('scrollY'),stageY);
   const ink=await evaluate('window.preview.ink');
   await centered('.ink-options','ink-'+ink);
-  assert.deepEqual(errors,[]);
   console.log('PASS mobile horizontal touch without vertical movement');
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await evaluate('window.scrollTo(0,0)');
+  await stage('color','.scene');
+  await until('window.preview.scrollState.transition===0');
+  const tapPoint=await until('(()=>{const ds=window.preview.dice.filter(d=>d.object?.visible);const target=ds.filter(d=>d.lastPose.screenRadius>.035&&ds.every(other=>other===d||other.lastPose.z<=d.lastPose.z||Math.hypot(other.lastPose.screenX-d.lastPose.screenX,other.lastPose.screenY-d.lastPose.screenY)>other.lastPose.screenRadius+.015)).sort((a,b)=>b.lastPose.z-a.lastPose.z)[1];if(!target)return null;const p=target.lastPose,r=document.querySelector(".scene canvas").getBoundingClientRect();return {shape:target.shape,x:r.x+r.width*(.5+p.screenX/1.12),y:r.y+r.height*(.5+p.screenY/1.12)}})()');
+  const {shape:tapDie,...tapXY}=tapPoint;
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[tapXY]});
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await until('document.querySelector(".screen").dataset.colorFocusDie==='+JSON.stringify(tapDie)+'&&'+atFront(tapDie));
+  console.log('PASS mobile Color tap with reduced motion');
+  const debugUrl=new URL(base);debugUrl.searchParams.set('debug','1');debugUrl.hash='';
+  await send('Page.navigate',{url:debugUrl.href});
+  await until('location.search.includes("debug=1")&&window.preview&&document.documentElement.dataset.modelsLoaded==="8"');
+  assert.equal(await evaluate('document.querySelector(".trajectory-controls:not(.numeral-controls)").hidden'),false);
+  await evaluate('document.querySelector("[data-path=trefoil]").click()');
+  await until('document.documentElement.dataset.activeTrajectory==="trefoil"');
+  assert.deepEqual(errors,[]);
+  console.log('PASS explicit debug path picker');
   console.log('PASS vertical wheel, Shift+wheel, native horizontal wheel, drag, fractional endpoint, click; '+await evaluate('navigator.userAgent'));
  }finally{
   socket?.close();browser.kill();await delay(400);
