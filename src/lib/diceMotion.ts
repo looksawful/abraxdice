@@ -194,6 +194,25 @@ export function createDiceMotion(initial: DicePathId, ease: Ease) {
 // The existing group motion remains autonomous until the first scroll.
 const clamp01=(n: number)=>Math.max(0,Math.min(1,n));
 const smooth=(n: number)=>{const t=clamp01(n);return t*t*(3-2*t)};
+/** Map physical scroll coordinates to the existing choreography, including fractional snap offsets. */
+export function scrollProgressAt(offset:number,stops:readonly number[],tolerance=2):number{
+  if(stops.length<2||offset<=stops[0])return 0;
+  const last=stops.length-1;
+  if(offset>=stops[last])return last;
+  for(let i=0;i<stops.length;i++)if(Math.abs(offset-stops[i])<=tolerance)return i;
+  for(let i=1;i<stops.length;i++)if(offset<stops[i]){
+    return i-1+(offset-stops[i-1])/(stops[i]-stops[i-1]);
+  }
+  return last;
+}
+
+/** Ctrl+wheel stays browser zoom; plain vertical wheel stays stage navigation. */
+export function horizontalWheelDelta(dx:number,dy:number,mode:number,shift:boolean,ctrl:boolean,pageWidth:number):number{
+  if(ctrl)return 0;
+  const horizontal=Math.abs(dx)>Math.abs(dy)?dx:shift?dy:0;
+  return horizontal*(mode===1?16:mode===2?pageWidth:1);
+}
+
 export function constructorScrollAt(progress: number, horizontal=0){
   const transition=smooth(progress);
   const turn=Math.PI*clamp01(horizontal);

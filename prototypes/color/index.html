@@ -227,7 +227,7 @@ background-blend-mode:exclusion,difference,normal;}
 </main>
 </div>
 <script type="module">
-import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, constructorFocusProgress, constructorDiePose, NUMERAL_ORBITS, numeralOrbitPose, numeralStagePose, fillerStagePose } from "/source/diceMotion.js";
+import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, constructorFocusProgress, constructorDiePose, NUMERAL_ORBITS, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta } from "/source/diceMotion.js";
 import { bodyColors, numeralColors, fillers as allFillers, createSetDraft, priceForSet, formatSetPrice, fillerReferences, fillerPreviewImage } from "/source/setPrototype.js";
 // Preserve legacy glitter configurations; current choices distinguish four stocks.
 const fillers=allFillers.filter(item=>item.id!=='glitter');
@@ -384,7 +384,7 @@ scroller.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&
 scroller.addEventListener('pointermove',event=>{if(!drag||event.pointerId!==drag.id)return;if(!(event.buttons&1)){drag=null;scroller.classList.remove('is-dragging');return}const dx=event.clientX-drag.x;if(!drag.moved&&Math.abs(dx)<5)return;if(!drag.moved){drag.moved=true;scroller.classList.add('is-dragging');scroller.setPointerCapture(event.pointerId)}event.preventDefault();scroller.scrollLeft=drag.left-dx});
 function finishDrag(event){if(!drag||event.pointerId!==drag.id)return;drag=null;scroller.classList.remove('is-dragging');if(scroller.hasPointerCapture(event.pointerId))scroller.releasePointerCapture(event.pointerId);center(nearest());settle()}
 for(const type of ['pointerup','pointercancel','lostpointercapture'])scroller.addEventListener(type,finishDrag);
-scroller.addEventListener('wheel',event=>{if(event.shiftKey&&!event.ctrlKey&&Math.abs(event.deltaY)>Math.abs(event.deltaX)){event.preventDefault();scroller.scrollLeft+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?scroller.clientWidth:1)}},{passive:false});
+
 paletteMotion.addEventListener('change',rebuild);
 new ResizeObserver(()=>{if(scroller.clientWidth!==viewportWidth){viewportWidth=scroller.clientWidth;center(middle(selected[0]))}}).observe(scroller);
 rebuild();selectColor(selected);
@@ -524,7 +524,7 @@ function finishFillerDrag(event){
  if(moved){centerFiller(nearestFiller());setTimeout(()=>{fillerSuppressClick=false},0)}
 }
 for(const type of ['pointerup','pointercancel','lostpointercapture'])fillerScroll.addEventListener(type,finishFillerDrag);
-fillerScroll.addEventListener('wheel',event=>{if(event.shiftKey&&!event.ctrlKey&&Math.abs(event.deltaY)>Math.abs(event.deltaX)){event.preventDefault();fillerScroll.scrollLeft+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?fillerScroll.clientWidth:1)}},{passive:false});
+
 new ResizeObserver(()=>centerFiller(fillerIndex,false)).observe(fillerScroll);
 chooseFillerLayout(fillerLayout);
 function horizontalRange(){return Math.max(1,shapeScroll.scrollWidth-shapeScroll.clientWidth)}
@@ -533,7 +533,7 @@ function selectShape(value,immediate=false){
 }
 function readShape(){
  if(visualScroll!==1)return;
- horizontal=Math.max(0,Math.min(1,shapeScroll.scrollLeft/horizontalRange()));
+ horizontal=scrollProgressAt(shapeScroll.scrollLeft,[0,horizontalRange()]);
  if(paletteMotion.matches)horizontal=Math.round(horizontal);
  applyScroll(visualScroll);
 }
@@ -590,7 +590,64 @@ function applyScroll(value){
  sceneEl.setAttribute('aria-label',isFont?'Крупный кубик с цифрами и шесть спутников':isShape?'Две формы D4 на пространственной окружности':'Семь кубиков на общей пространственной траектории');
  if(window.updateConstructor)window.updateConstructor();else refreshFallback();
 }
-function scrollRange(){return Math.max(1,document.documentElement.scrollHeight-innerHeight)}
+const stopElements=Array.from(document.querySelectorAll('.scroll-stop'));
+function snapStops(){
+ const root=document.scrollingElement;
+ const max=Math.max(0,root.scrollHeight-root.clientHeight);
+ return stopElements.map(el=>Math.max(0,Math.min(max,el.getBoundingClientRect().top+scrollY)));
+}
+function scrollToStage(index,immediate=false){
+ const stops=snapStops();
+ const target=stops[Math.max(0,Math.min(stops.length-1,index))];
+ window.scrollTo({top:target,behavior:immediate||paletteMotion.matches?'instant':'smooth'});
+}
+function settleVertical(){
+ const progress=scrollProgressAt(scrollY,snapStops());
+ if(!Number.isInteger(progress))scrollToStage(Math.round(progress));
+}
+// One wheel burst selects one item. Native touch scrolling and pointer drag
+// still use the existing scroll-snap tracks; no new animation timeline.
+const wheelTracks=new Map();
+function bindWheelStep(element,step){
+ wheelTracks.set(element,{step,last:0,used:false,total:0});
+}
+function routeWheel(event){
+ if(event.defaultPrevented||event.ctrlKey)return;
+ // Use the surface currently under the pointer, not a previous wheel target
+ // that Chromium may retain while a scroll-snap transition is finishing.
+ const hit=document.elementFromPoint(event.clientX,event.clientY)||event.target;
+ const gallery=[scroller,shapeScroll,fontScroll,fillerScroll].find(el=>el.contains(hit)&&!el.closest('[inert]'));
+ const dx=horizontalWheelDelta(event.deltaX,event.deltaY,event.deltaMode,event.shiftKey,event.ctrlKey,gallery?.clientWidth||innerWidth);
+ const element=dx?gallery:window;
+ if(!element)return;
+ const delta=dx||(!event.shiftKey&&Math.abs(event.deltaY)>=Math.abs(event.deltaX)?event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1):0);
+ if(!delta)return;
+ event.preventDefault();
+ const track=wheelTracks.get(element),now=performance.now();
+ if(!track.last||now-track.last>180){track.used=false;track.total=0}
+ track.last=now;
+ if(track.used)return;
+ track.total+=delta;
+ if(Math.abs(track.total)<12)return;
+ track.used=true;track.step(Math.sign(track.total));
+}
+bindWheelStep(scroller,dir=>{
+ if(visualScroll!==0)return;
+ const i=palette.indexOf(selected);
+ const next=looping?(i+dir+palette.length)%palette.length:Math.max(0,Math.min(palette.length-1,i+dir));
+ // Choose the adjacent copy at the loop seam, instead of traversing the whole palette.
+ const token=nearest();
+ const adjacent=tokens()[tokens().indexOf(token)+dir];
+ if(adjacent&&adjacent.dataset.color===palette[next][0])center(adjacent);
+ else center(middle(palette[next][0]));
+ updateSelection();settle();
+});
+bindWheelStep(shapeScroll,dir=>{if(visualScroll===1)selectShape(dir>0?1:0)});
+bindWheelStep(fontScroll,dir=>{if(visualScroll===2)chooseFont(fontIndex+dir)});
+bindWheelStep(fillerScroll,dir=>{if(visualScroll===3)centerFiller(fillerIndex+dir)});
+bindWheelStep(window,dir=>scrollToStage(Math.round(scrollTarget)+dir));
+window.addEventListener('wheel',routeWheel,{capture:true,passive:false});
+
 function tickScroll(time){
  scrollRaf=0;const dt=scrollLast?Math.min(time-scrollLast,100):16.7;scrollLast=time;
  const diff=scrollTarget-visualScroll;
@@ -598,11 +655,13 @@ function tickScroll(time){
  if(visualScroll!==scrollTarget)scrollRaf=requestAnimationFrame(tickScroll);else scrollLast=0;
 }
 function readScroll(){
- scrollTarget=Math.max(0,Math.min(3,3*scrollY/scrollRange()));
+ scrollTarget=scrollProgressAt(scrollY,snapStops());
  if(paletteMotion.matches){cancelAnimationFrame(scrollRaf);scrollRaf=0;scrollLast=0;applyScroll(Math.round(scrollTarget));return}
  if(!scrollRaf&&visualScroll!==scrollTarget)scrollRaf=requestAnimationFrame(tickScroll);
 }
 window.addEventListener('scroll',readScroll,{passive:true});
+window.addEventListener('scrollend',settleVertical);
+if(!('onscrollend' in window)){let timer;window.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(settleVertical,200)},{passive:true})}
 window.addEventListener('resize',readScroll,{passive:true});
 paletteMotion.addEventListener('change',readScroll);
 for(const button of shapeOptions)button.addEventListener('click',()=>selectShape(button.dataset.shape==='crystal'?0:1));
