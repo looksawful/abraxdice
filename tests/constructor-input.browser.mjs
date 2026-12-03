@@ -69,23 +69,64 @@ test('constructor input works at fractional desktop snap positions', {timeout:90
   await evaluate('window.inputTrace=[];window.addEventListener("wheel",e=>window.inputTrace.push({target:e.target.className,dx:e.deltaX,dy:e.deltaY,shift:e.shiftKey,x:e.clientX,y:e.clientY}),true)');
 
   const initial=await box();
+  const selectors=['.colors','.shape-options','.font-options','.ink-options','.filler-options'];
+  function inspectPicker(selector){
+   const e=document.querySelector(selector);
+   if(!e)return null;
+   const items=[...e.querySelectorAll('.picker-item')],x=e.scrollLeft+e.clientWidth/2;
+   const nearest=items.reduce((a,b)=>Math.abs(a.offsetLeft+a.offsetWidth/2-x)<=Math.abs(b.offsetLeft+b.offsetWidth/2-x)?a:b);
+   const adjacent=items[items.indexOf(nearest)+1]||items[items.indexOf(nearest)-1];
+   const scale=b=>parseFloat(getComputedStyle(b.firstElementChild).scale)||1;
+   return {id:nearest.id||e.getAttribute('aria-activedescendant'),center:Math.abs(nearest.offsetLeft+nearest.offsetWidth/2-x),scale:scale(nearest),side:scale(adjacent),
+    loop:e.dataset.looping,snap:getComputedStyle(e).scrollSnapType,copies:e.querySelectorAll('[data-copy]').length,selected:e.querySelectorAll('[data-copy="1"] [aria-selected=true]').length,
+    active:e.getAttribute('aria-activedescendant'),width:e.clientWidth};
+  }
+  const pickerExpression=selector=>'('+inspectPicker.toString()+')('+JSON.stringify(selector)+')';
+  const inspect=selector=>evaluate(pickerExpression(selector));
+  const centered=async(selector,id)=>{
+   const expression=pickerExpression(selector);
+   await until('(()=>{const p='+expression+';return p.active==='+JSON.stringify(id)+'&&p.center<2&&p.scale>p.side+.05})()');
+   const p=await inspect(selector);assert.equal(p.selected,1);assert.ok(p.scale>1.1,p);
+  };
+  // All five selectors share the same looping geometry and accessible selection.
+  for(const selector of selectors){
+   const p=await inspect(selector);
+   assert.ok(p,selector+' exists');
+   assert.equal(p.loop,'true',selector+' loops');
+   assert.equal(p.snap,'x mandatory');
+   assert.equal(p.copies,3);
+   assert.equal(p.selected,1);
+  }
+  await centered('.colors','color-red');
+
   await until('window.preview.selected[0]==="red"');
-  await wheel('.colors',0,120,8);await until('window.preview.selected[0]==="blue"');
+  await wheel('.colors',0,120,8);await until('window.preview.selected[0]==="blue"');await centered('.colors','color-blue');
   await wheel('.scene',0,120);await stage('shape','.shape-scroll');
-  await wheel('.shape-scroll',0,120,8);await until('window.preview.scrollState.turn===Math.PI');
-  await wheel('.shape-scroll',-120,0);await until('window.preview.scrollState.turn===0');
+  await wheel('.shape-options',0,120,8);await until('window.preview.scrollState.turn===Math.PI');await centered('.shape-options','shape-pyramid');
+  await wheel('.shape-scroll',-120,0);await until('window.preview.scrollState.turn===0');await centered('.shape-options','shape-crystal');
   await delay(400);
   const drag=await evaluate('(()=>{const r=document.querySelector(".shape-scroll").getBoundingClientRect();return {x:r.x+r.width*.9,y:r.y+r.height/2,dx:r.width*.8}})()');
   await send('Input.dispatchMouseEvent',{type:'mousePressed',x:drag.x,y:drag.y,button:'left',buttons:1,clickCount:1});
   for(let i=1;i<=8;i++){await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:drag.x-drag.dx*i/8,y:drag.y,button:'left',buttons:1});await delay(35)}
   await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:drag.x-drag.dx,y:drag.y,button:'left',buttons:0,clickCount:1});
   await until('window.preview.scrollState.turn===Math.PI');
-  await wheel('.shape-scroll',0,120);
-await stage('numerals','.font-scroll');
-  await wheel('.font-scroll',0,120,8);await until('window.preview.font==="avqest"&&document.documentElement.dataset.loadedFont==="avqest"');
+  await centered('.shape-options','shape-pyramid');
+  await wheel('.shape-scroll',0,120);await stage('numerals','.font-scroll');
+  await wheel('.font-scroll',0,120,8);await until('window.preview.font==="avqest"&&document.documentElement.dataset.loadedFont==="avqest"');await centered('.font-options','font-avqest');
+  await wheel('.font-options',0,120,8);await until('window.preview.font==="renata-cat"&&document.documentElement.dataset.loadedFont==="renata-cat"');await centered('.font-options','font-renata-cat');
+  await wheel('.ink-options',0,120,8);await until('window.preview.ink==="silver"');await centered('.ink-options','ink-silver');
+  assert.equal(await evaluate('window.preview.configuration.style.numeralColor'),'silver');
+
   await wheel('.font-scroll',0,120);await stage('filler','.filler-panel');
   await wheel('.filler-options',0,120,8);
-  await until('window.preview.filler==="glow"&&(()=>{const e=document.querySelector(".filler-options"),b=e.querySelector("[data-filler=glow]");return Math.abs(b.offsetLeft+b.offsetWidth/2-e.clientWidth/2-e.scrollLeft)<2})()');
+  await until('window.preview.filler==="glow"');await centered('.filler-options','filler-glow');
+  for(const layout of ['carousel','panorama','cards']){
+   await evaluate('document.querySelector(".filler-layout-controls [data-layout='+layout+']").click()');
+   await centered('.filler-options','filler-glow');
+  }
+  await wheel('.filler-options',0,-120,8);await until('window.preview.filler==="none"');
+  await wheel('.filler-options',0,-120,8);await until('window.preview.filler==="stones"');await centered('.filler-options','filler-stones');
+
   assert.deepEqual(await box(),initial);
   await wheel('.filler-options',0,-120);await stage('numerals','.font-scroll');
   // Simulate the reported resting position just short of the ideal stop.
@@ -102,13 +143,49 @@ await stage('numerals','.font-scroll');
   // Freeze motion for a deterministic real pointer hit, not a direct state setter.
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await until('document.querySelector(".colors").dataset.looping==="false"');
+  for(const selector of selectors){
+   const p=await inspect(selector);assert.equal(p.loop,'false');assert.equal(p.copies,1);assert.equal(p.selected,1);assert.equal(p.scale,1);
+  }
+
   const point=await evaluate('(()=>{const r=document.querySelector(".scene canvas").getBoundingClientRect(),p=window.preview.dice[1].lastPose;return {x:r.x+r.width*(.5+p.screenX/1.12),y:r.y+r.height*(.5+p.screenY/1.12)}})()');
   await send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',buttons:1,clickCount:1});
   await send('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',buttons:0,clickCount:1});
   await until('window.preview.focusIndex===1');
   assert.equal(await evaluate('window.preview.dice[1].object.position.z'),1.3);
   assert.equal(await evaluate('document.querySelectorAll(".scene canvas").length'),1);
+  for(const [w,h] of [[320,580],[390,844],[430,932]]){
+   await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await delay(200);
+   for(const [step,panel] of [[0,'.color-panel:not(.shape-panel):not(.font-panel):not(.filler-panel)'],[1,'.shape-panel'],[2,'.font-panel'],[3,'.filler-panel']]){
+    const target=(await stops())[step];await evaluate('window.scrollTo(0,'+target+')');
+    await until('!document.querySelector('+JSON.stringify(panel)+').inert');
+    const bounds=await evaluate('('+(function(panel){const p=document.querySelector(panel),tracks=[...p.querySelectorAll('.picker-track')],a=document.querySelector('.actions').getBoundingClientRect(),q=document.querySelector('.question').getBoundingClientRect();return {top:tracks[0].getBoundingClientRect().top,bottom:Math.max(...Array.from(p.children).map(e=>e.getBoundingClientRect().bottom)),footer:a.top,question:q.bottom,overflow:document.documentElement.scrollWidth>innerWidth}}).toString()+')('+JSON.stringify(panel)+')');
+    assert.ok(!bounds.overflow&&bounds.top>=bounds.question-1&&bounds.bottom<=bounds.footer+1,JSON.stringify({w,h,panel,bounds}));
+   }
+   console.log('PASS layout '+w+'x'+h);
+  }
+  // A real horizontal touch gesture in the lower picker must not move the vertical stage.
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  await until('document.querySelector(".ink-options").dataset.looping==="true"');
+  await evaluate('window.scrollTo(0,'+(await stops())[2]+')');
+  await stage('numerals','.font-scroll');
+  const stageY=await evaluate('scrollY');
+  const before=await evaluate('window.preview.ink');
+  const touch=await evaluate('(()=>{const r=document.querySelector(".ink-options").getBoundingClientRect();return {x:r.x+r.width*.76,y:r.y+r.height/2,dx:85}})()');
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:touch.x,y:touch.y}]});
+  for(let i=1;i<=12;i++){
+   await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:touch.x-touch.dx*i/12,y:touch.y}]});
+   await delay(42);
+  }
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await until('window.preview.ink!=='+JSON.stringify(before));
+  await delay(500);
+  assert.equal(await evaluate('scrollY'),stageY);
+  const ink=await evaluate('window.preview.ink');
+  await centered('.ink-options','ink-'+ink);
   assert.deepEqual(errors,[]);
+  console.log('PASS mobile horizontal touch without vertical movement');
   console.log('PASS vertical wheel, Shift+wheel, native horizontal wheel, drag, fractional endpoint, click; '+await evaluate('navigator.userAgent'));
  }finally{
   socket?.close();browser.kill();await delay(400);
