@@ -72,6 +72,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const regions=()=>evaluate('[".question",".scene-viewport",".picker-viewport"].map(s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})');
   assert.ok(await evaluate('(()=>{const q=getComputedStyle(document.querySelector(".question")),p=document.querySelector(".picker-viewport");return p&&q.backgroundColor!=="rgba(0, 0, 0, 0)"&&parseFloat(q.borderTopWidth)>0&&parseFloat(q.borderTopLeftRadius)>0&&getComputedStyle(p).backgroundColor==="rgba(0, 0, 0, 0)"})()'),'only top has rounded bordered surface');
   const initialRegions=await regions();
+  assert.ok(await evaluate('document.querySelector(".grab-hit:not([hidden])")!==null'),'front die has a dedicated touch target');
   assert.equal(await evaluate('document.querySelectorAll(".palette-pagination,.shape-pagination,.filler-pagination,.filler-current").length'),0,'no pagination dots or duplicate filler caption');
   assert.ok(await evaluate('(()=>{const q=document.querySelector(".question").getBoundingClientRect(),s=document.querySelector(".scene").getBoundingClientRect(),p=document.querySelector(".price"),h=document.querySelector(".scroll-hint");return q.bottom<=s.top+1&&!p&&!h})()'),'question above dice, price and hint absent');
   const selectors=['.colors','.shape-options','.font-options','.ink-options','.filler-options'];
@@ -140,6 +141,42 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await until(groupPoses+'!=='+JSON.stringify(heldColor));
   console.log('PASS Color clicked die holds in front and orbit resumes');
   const groupHit=()=>until('(()=>{const r=document.querySelector(".scene canvas").getBoundingClientRect();for(const d of window.preview.dice.filter(d=>d.object.visible).sort((a,b)=>b.lastPose.screenRadius-a.lastPose.screenRadius)){const p=d.lastPose,x=r.x+r.width*(.5+p.screenX/1.12),y=r.y+r.height*(.5+p.screenY/1.12);if(window.pickRenderedDie(x,y)===window.preview.dice.indexOf(d))return {x,y}}return null})()');
+  // Grab uses the same scene without opening the persistent information view.
+  async function grabPoint(){
+   return until('(()=>{const e=document.querySelector(".grab-hit:not([hidden])");if(!e)return null;const r=e.getBoundingClientRect(),i=Number(e.dataset.index);return window.pickRenderedDie(r.x+r.width/2,r.y+r.height/2)===i?{x:r.x+r.width/2,y:r.y+r.height/2,i}:null})()');
+  }
+  async function testGrab(touchInput=false){
+   const {i,...xy}=await grabPoint();
+   const config=await evaluate('JSON.stringify(window.preview.configuration)'),y=await evaluate('scrollY');
+   const direction=await evaluate('window.preview.groupDirection');
+   const radius=await evaluate('window.preview.dice['+i+'].lastPose.screenRadius');
+   const visible=await evaluate('window.preview.dice.map(d=>d.object.visible)');
+   const q='JSON.stringify(window.preview.dice['+i+'].object.quaternion.toArray())';
+   if(touchInput)await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[xy]});
+   else await send('Input.dispatchMouseEvent',{type:'mousePressed',...xy,button:'left',buttons:1,clickCount:1});
+   await until('document.querySelector(".screen").dataset.grab==="true"');
+   await until('window.preview.dice.some(d=>d.object.visible&&d.inspectDim<.281)');
+   assert.equal(await evaluate('window.preview.inspectPhase'),'group');
+   assert.equal(await evaluate('document.querySelector(".inspect-heading").hidden'),true);
+   assert.equal(await evaluate('document.querySelector(".inspect-info").hidden'),true);
+   assert.ok(await evaluate('window.preview.dice['+i+'].lastPose.screenRadius>'+radius));
+   assert.deepEqual(await evaluate('window.preview.dice.map(d=>d.object.visible)'),visible);
+   await delay(120);
+   const before=await evaluate(q);
+   const next={x:xy.x+24,y:xy.y+15};
+   if(touchInput)await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[next]});
+   else await send('Input.dispatchMouseEvent',{type:'mouseMoved',...next,button:'left',buttons:1});
+   await until(q+'!=='+JSON.stringify(before));
+   const manual=await evaluate(q);await delay(120);assert.equal(await evaluate(q),manual,'held quaternion stays under manual control');
+   if(touchInput)await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   else await send('Input.dispatchMouseEvent',{type:'mouseReleased',...next,button:'left',buttons:0,clickCount:1});
+   await until('document.querySelector(".screen").dataset.grab!=="true"&&window.preview.dice.every(d=>d.inspectDim===1)');
+   assert.equal(await evaluate('JSON.stringify(window.preview.configuration)'),config);
+   assert.equal(await evaluate('scrollY'),y);
+   assert.equal(await evaluate('window.preview.groupDirection'),direction);
+  }
+  await testGrab(false);
+  console.log('PASS animated Grab: continuous return and no Inspect panel');
   async function doubleInspect(){
    const xy=await groupHit();
    for(let i=1;i<=2;i++){await send('Input.dispatchMouseEvent',{type:'mousePressed',...xy,button:'left',buttons:1,clickCount:i});await send('Input.dispatchMouseEvent',{type:'mouseReleased',...xy,button:'left',buttons:0,clickCount:i})}
@@ -201,6 +238,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   assert.ok(Date.now()-transitionStart>=800,'canvas transition retains independent authored duration');
   const parkedShape='(()=>{const d=window.preview.dice;return [0,7].every(i=>d[i].object.visible)&&d.slice(1,7).every(x=>{const p=x.lastPose;return !x.object.visible&&p.radius>.025&&(Math.max(Math.abs(p.x),Math.abs(p.y))-p.radius)*3/(3-p.z+p.radius)>.56})})()';
   assert.ok(await evaluate(parkedShape),'only the two alternatives remain visible, six actual models parked outside the camera');
+  await testGrab(false);
 
   await wheel('.shape-options',0,120,8);await until('window.preview.scrollState.turn===Math.PI');await centered('.shape-options','shape-pyramid');
   await wheel('.shape-scroll',-120,0);await until('window.preview.scrollState.turn===0');await centered('.shape-options','shape-crystal');
@@ -310,7 +348,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const off=positions[2]-1;
   await evaluate('window.scrollTo(0,'+off+')');
   await until('Math.abs(scrollY-'+off+')<.8');
-  await delay(650);
+  await until('!window.preview.sceneMoving&&!document.querySelector(".font-scroll").inert');
   assert.ok(await evaluate('scrollY<'+positions[2]));
   assert.equal(await evaluate('document.querySelector(".font-scroll").inert'),false);
   assert.ok(await evaluate('window.preview.scrollState.numeralTransition===1&&window.preview.scrollState.fillerTransition===0'));
@@ -382,6 +420,8 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await stage('filler','.filler-panel');
   console.log('PASS mobile vertical swipe from picker');
+  await testGrab(true);
+  console.log('PASS animated touch Grab on Filler');
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await evaluate('window.scrollTo(0,0)');
   await stage('color','.scene');
@@ -402,6 +442,34 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await groupSwipe(-80);await until('window.preview.groupDirection===1');
   assert.equal(await evaluate('scrollY'),0);
   console.log('PASS mobile group swipe and reverse in reduced motion');
+  await testGrab(true);
+  // Cancellation is not a tap; the same captured gesture releases its focus.
+  const {i:cancelIndex,...cancelXY}=await grabPoint();
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[cancelXY]});
+  await until('document.querySelector(".screen").dataset.grab==="true"');
+  await send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+  await until('document.querySelector(".screen").dataset.grab!=="true"&&window.preview.dice.every(d=>d.inspectDim===1)');
+  assert.equal(await evaluate('window.preview.inspectPhase'),'group');
+  // A swipe begun on the grab region before the threshold still changes stage.
+  const {i:swipeIndex,...swipeXY}=await grabPoint();
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[swipeXY]});
+  await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:swipeXY.x,y:swipeXY.y-85}]});
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await stage('shape','.shape-scroll');
+  const firstShape=await evaluate('window.preview.scrollState.shape');
+  await testGrab(true);
+  const {i:shapeGrabIndex,...shapeXY}=await grabPoint();
+  const shapeDx=firstShape==='pyramid'?100:-100;
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[shapeXY]});
+  await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:shapeXY.x+shapeDx,y:shapeXY.y}]});
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await until('window.preview.scrollState.shape!=='+JSON.stringify(firstShape)+'&&!document.querySelector(".shape-scroll").classList.contains("is-dragging")');
+  await testGrab(true);
+  console.log('PASS touchCancel, quick vertical swipe and both D4 forms');
+  await evaluate('window.scrollTo(0,'+(await stops())[4]+')');await stage('filler','.filler-panel');
+  await testGrab(true);
+  console.log('PASS mobile Grab on Color, Shape and Filler preserves configuration and Inspect UI');
+  await evaluate('window.scrollTo(0,0)');await stage('color','.scene');
   await delay(350);
   const mobileHit=await groupHit();
   const mobileConfig=await evaluate('JSON.stringify(window.preview.configuration)');
