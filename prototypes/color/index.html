@@ -215,14 +215,14 @@ background-blend-mode:exclusion,difference,normal;}
 @media(min-width:58rem) and (min-height:34rem){
  .scroll-track{--screen-width:100%}
  .screen{--layout-pad:clamp(1rem,2vw,2rem);--layout-gap:clamp(.75rem,1.3vw,1.5rem);
-  --nav-min:9rem;--picker-min:20rem;--scene-min:24rem;--scene-height-min:20rem;
+  --nav-min:9rem;--picker-min:clamp(20rem,27vw,26rem);--scene-min:24rem;--scene-height-min:20rem;
   inset:0 0 auto;block-size:100svh;padding:var(--layout-pad);gap:var(--layout-gap);
   background-image:linear-gradient(to right,#080505 0%,color-mix(in srgb,var(--atmosphere-color) 52%,#080505) 48%,var(--atmosphere-color) 100%);
   grid-template:
    "header header header" auto
    "steps picker question" auto
    "steps picker scene" minmax(var(--scene-height-min),1fr)
-   / minmax(var(--nav-min),.7fr) minmax(var(--picker-min),1.4fr) minmax(var(--scene-min),3.9fr)}
+   / minmax(var(--nav-min),.7fr) minmax(var(--picker-min),1.5fr) minmax(var(--scene-min),3.8fr)}
  .desktop-header{grid-area:header;display:flex;align-items:center;justify-content:space-between;font-size:clamp(1rem,1vw,1.125rem)}
  .desktop-steps{grid-area:steps;display:grid;align-content:center;justify-items:start;gap:0;min-inline-size:0;font-size:clamp(1rem,1vw,1.125rem)}
  .desktop-steps button{min-block-size:44px;background:transparent;color:inherit;border:0;text-align:start;padding-inline:0}
@@ -233,18 +233,19 @@ background-blend-mode:exclusion,difference,normal;}
     not the inset used for the question and navigation. */
  .picker-viewport{grid-area:picker;grid-row:1/-1;align-self:stretch;margin-block:calc(-1 * var(--layout-pad));min-inline-size:0;min-block-size:0;container-type:size;padding:0;overflow:visible;grid-template:minmax(0,1fr)/minmax(0,1fr)}
  .picker-viewport .color-panel{min-block-size:0;min-inline-size:0;padding:0;border-radius:0;overflow:visible;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+ .picker-viewport .color-panel:not(.filler-panel){margin-inline:0}
  /* Desktop menu is unconditionally clear, even if the preserved glass
     experiment is enabled elsewhere. Only the common screen paints the background. */
  .desktop-header,.desktop-steps,.desktop-steps button,.picker-viewport,.picker-viewport .color-panel,.picker-track{background:transparent;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
  .picker-viewport .color-panel::before,.picker-viewport .color-panel::after{display:none}
- .picker-viewport .picker-track{--slot:clamp(5rem,18.3svh,9.5rem);--gap:8px;--sample:clamp(4rem,min(40cqw,21svh),10.5rem);flex-direction:column;inline-size:100%;block-size:100%;min-block-size:0;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;padding: max(0px,calc((100cqb - var(--slot))/2)) 0;touch-action:pan-y}
+ .picker-viewport .picker-track{--slot:clamp(5rem,18.3svh,9.5rem);--gap:8px;--sample:clamp(4rem,min(40cqw,21svh),10.5rem);--face-room:calc(var(--sample)*1.2 + 12px);--arc-room:min(32px,8cqw);--label-room:calc((100cqw - var(--arc-room) - var(--face-room))/1.12);--label-size:clamp(1rem,calc(var(--label-room)/7.6),2rem);flex-direction:column;inline-size:100%;block-size:100%;min-block-size:0;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;padding: max(0px,calc((100cqb - var(--slot))/2)) 0;touch-action:pan-y}
  .picker-viewport .picker-track.is-dragging{scroll-snap-type:none}
  .picker-track[data-looping=true]{mask-image:linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent)}
- .picker-strip{flex-direction:column;inline-size:100%}
- .picker-viewport .picker-item{flex:0 0 var(--slot);inline-size:100%;block-size:var(--slot);grid-template:1fr / minmax(0,46%) minmax(0,54%);align-items:center;justify-items:center;gap:0;translate:var(--picker-arc,0px) 0}
+ .picker-strip{flex-direction:column;inline-size:100%;align-items:flex-start}
+ .picker-viewport .picker-item{flex:0 0 var(--slot);inline-size:calc(100% - var(--arc-room));block-size:var(--slot);grid-template:1fr / var(--face-room) minmax(0,1fr);align-items:center;justify-items:center;gap:0;translate:var(--picker-arc,0px) 0;z-index:var(--picker-depth,0)}
  .picker-viewport .picker-face{max-inline-size:100%;opacity:1}
  .picker-viewport .color-token .picker-face,.picker-viewport .font-sample{inline-size:var(--sample);block-size:auto;aspect-ratio:1}
- .picker-viewport .picker-label{display:block;min-inline-size:0;max-inline-size:100%;justify-self:start;padding-inline:.35rem 1rem;font-size:clamp(1rem,1.65vw,2rem);line-height:1.15;text-align:start;overflow-wrap:anywhere;opacity:var(--picker-emphasis,.55);scale:var(--picker-label-scale,1);transform-origin:left center}
+ .picker-viewport .picker-label{display:block;min-inline-size:0;max-inline-size:var(--label-room);justify-self:start;padding-inline:.375rem 0;font-size:var(--label-size);line-height:1.2;text-align:start;overflow-wrap:normal;word-break:normal;text-wrap:pretty;opacity:var(--picker-emphasis,.55);scale:var(--picker-label-scale,1);transform-origin:left center}
  .picker-viewport .picker-item[data-selected=true] .picker-label{color:var(--color-accent);opacity:1}
  .picker-viewport .shape-option{grid-template-columns:1fr;font-size:clamp(1.25rem,2vw,2.25rem)}
  .picker-viewport .filler-option .picker-face{inline-size:var(--sample);block-size:auto;aspect-ratio:1}
@@ -504,6 +505,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active}){
   focusItems.forEach(({item,set},i)=>{
    const v=values[i];set(v.scale);
    item.style.setProperty('--picker-arc',v.arc+'px');
+   item.style.setProperty('--picker-depth',wide?Math.round(v.scale*100):0);
    item.style.setProperty('--picker-emphasis',v.emphasis);
    item.style.setProperty('--picker-label-scale',v.labelScale);
   });

@@ -81,6 +81,18 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    assert.ok(Math.abs(p.pickerTop-p.screenTop)<2&&Math.abs(p.pickerBottom-p.screenBottom)<2&&p.tracks.every(t=>Math.abs(t.top-p.screenTop)<2&&Math.abs(t.bottom-p.screenBottom)<2),JSON.stringify(p));
   };
   await assertPickerEdges();
+  const assertPickerPaint=async()=>{
+   const p=await evaluate(`(()=>{const t=document.querySelector(".picker-track:not([inert])");const root=[...document.querySelectorAll(".picker-track")].find(e=>!e.closest("[inert]"));const r=root.getBoundingClientRect();const bad=[...root.querySelectorAll(".picker-face")].flatMap(e=>{const b=e.getBoundingClientRect(),ring=e.closest(".color-token[data-selected=true]")?3.5*Number(getComputedStyle(e).scale):0;return b.top<r.bottom&&b.bottom>r.top&&(b.left-ring<r.left-.5||b.right+ring>r.right+.5)?[{left:b.left-ring,right:b.right+ring,rootLeft:r.left,rootRight:r.right}]:[]});return bad})()`);
+   assert.deepEqual(p,[],'visible desktop faces including selection ring fit the scrolling width');
+  };
+  await assertPickerPaint();
+  const assertPickerText=async()=>{
+   const p=await evaluate(`(()=>{const root=[...document.querySelectorAll(".picker-track")].find(e=>!e.closest("[inert]"));const r=root.getBoundingClientRect();const bad=[];for(const e of root.querySelectorAll(".picker-label")){const b=e.getBoundingClientRect(),face=e.closest(".picker-item").querySelector(".picker-face").getBoundingClientRect(),node=e.firstChild; if(!node||node.nodeType!==3)continue;const range=document.createRange();range.selectNodeContents(e);const rects=[...range.getClientRects()];if(rects.some(x=>x.left<r.left-.5||x.right>r.right+.5)||face.right>b.left+.5)bad.push({name:e.textContent,reason:"clipping or overlap"});for(const match of node.textContent.matchAll(/\S+/g)){range.setStart(node,match.index);range.setEnd(node,match.index+match[0].length);if(range.getClientRects().length>1)bad.push({name:e.textContent,word:match[0],reason:"split word"})}if(rects.length>2)bad.push({name:e.textContent,lines:rects.length})}return bad.slice(0,8)})()`);
+   assert.deepEqual(p,[],'desktop labels fit with intact words in at most two lines');
+  };
+  await assertPickerText();
+
+
 
   // The left menu must remain clear even when the legacy glass flag is toggled.
   assert.ok(await evaluate(`(()=>{const panels=[...document.querySelectorAll(".picker-viewport .color-panel")];const menu=[...document.querySelectorAll(".desktop-header,.desktop-steps,.desktop-steps button,.picker-viewport,.picker-track"),...panels];const clear=e=>{const c=getComputedStyle(e);return c.backgroundColor==="rgba(0, 0, 0, 0)"&&c.backgroundImage==="none"&&c.boxShadow==="none"&&c.backdropFilter==="none"&&parseFloat(c.borderTopWidth)===0};for(const p of panels)p.dataset.surfaceHidden="false";try{return menu.every(clear)&&panels.every(p=>["::before","::after"].every(pseudo=>getComputedStyle(p,pseudo).content==="none"||getComputedStyle(p,pseudo).display==="none"))}finally{for(const p of panels)p.dataset.surfaceHidden="true"}})()`),'desktop menu remains fully transparent without legacy glass flag');
@@ -139,7 +151,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    assert.equal(p.selected,1);
   }
   await centered('.colors','color-red');
-  assert.ok(Math.abs((await inspect('.colors')).width-(await evaluate('document.querySelector(".picker-viewport").clientWidth'))*.916)<2,'preserve palette inset relative to its own region');
+  assert.ok(Math.abs((await inspect('.colors')).width-(await evaluate('document.querySelector(".picker-viewport").clientWidth')))<2,'desktop picker uses the complete allotted width');
   assert.ok(await evaluate('getComputedStyle(document.querySelector(".colors .picker-face")).animationName==="none"'),'only GSAP owns picker scaling');
   const colorDrag=await evaluate('(()=>{const t=document.querySelector(".colors"),r=t.getBoundingClientRect(),b=t.querySelector("[role=option][data-selected=true]");return {x:r.x+r.width*.5,y:r.y+r.height*.66,dy:(b.offsetHeight+parseFloat(getComputedStyle(t).gap))/2}})()');
   const {dy,...colorPointDrag}=colorDrag;
@@ -456,6 +468,8 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
     await evaluate('window.scrollTo(0,'+(await stops())[step]+')');
     await until('!document.querySelector('+JSON.stringify(panel)+').closest("[inert]")');
     await assertWideComposition();
+    await assertPickerPaint();
+    await assertPickerText();
     assert.equal(await evaluate('document.querySelector(".desktop-steps [aria-current=step]").dataset.stageTarget'),String(step),'desktop navigation follows actual stage');
     assert.deepEqual(await regions(),fixed,'stable desktop regions across stages');
    }
