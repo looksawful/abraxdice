@@ -5,6 +5,10 @@
 <title>abraxdice — Конструктор</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="/tokens.css">
 <style>
+/* Only the preview atmosphere, never the material or shared product tokens.
+   Dark tonal companions to the existing body palette; red is calibrated to
+   the authored reference. The other hues are provisional. */
+@property --atmosphere-color{syntax:"<color>";inherits:false;initial-value:#50090a}
 *{box-sizing:border-box}
 html{color-scheme:dark;background:#101010}
 body{margin:0;min-height:100svh;font-family:var(--ff-body);color:var(--color-text);background:#101010}
@@ -15,6 +19,22 @@ html{scroll-snap-type:y mandatory}
 .scroll-stop{position:absolute;inset-inline:0;height:1px;pointer-events:none;scroll-snap-align:start}
 .scroll-stop:nth-child(1){top:0}.scroll-stop:nth-child(2){top:var(--screen-height)}.scroll-stop:nth-child(3){top:calc(2 * var(--screen-height))}.scroll-stop:nth-child(4){top:calc(3 * var(--screen-height))}.scroll-stop:nth-child(5){top:calc(4 * var(--screen-height))}
 .screen{position:fixed;inset:calc((100svh - var(--screen-height))/2) 0 auto;margin-inline:auto;inline-size:var(--screen-width);block-size:var(--screen-height);display:grid;grid-template:auto minmax(0,1fr) auto / minmax(0,1fr);isolation:isolate;overflow:clip;background:var(--color-background);container-type:inline-size}
+/* One colour source (data-body), two spatial gradient directions. */
+.screen{--atmosphere-color:#50090a;
+ background:#080909;
+ background-image:linear-gradient(to bottom,var(--atmosphere-color) 0%,color-mix(in srgb,var(--atmosphere-color) 60%,#080909) 48%,#080909 86%);
+ transition:--atmosphere-color .86s ease-in-out}
+.screen[data-body=black]{--atmosphere-color:#17171b}
+.screen[data-body=green]{--atmosphere-color:#0a3522}
+.screen[data-body=blue]{--atmosphere-color:#0a2450}
+.screen[data-body=purple]{--atmosphere-color:#331541}
+.screen[data-body=amber]{--atmosphere-color:#513008}
+.screen[data-body=clear]{--atmosphere-color:#303236}
+.screen[data-body=water-blue]{--atmosphere-color:#14394b}
+.screen[data-body=water-turquoise]{--atmosphere-color:#0b3e39}
+.screen[data-body=yellow]{--atmosphere-color:#484006}
+.screen[data-body=brown]{--atmosphere-color:#3a2016}
+.screen[data-body=warm-red]{--atmosphere-color:#591b0d}
 @media(max-width:479px){.scroll-track{--screen-width:100%;--screen-height:100svh}}
 /* The two source stars are separate. Each uses the same authored gradients and
    polygon. Interpolated masks crossfade adjacent Gaussian blur levels in
@@ -44,7 +64,7 @@ background-blend-mode:exclusion,difference,normal;}
 .shape-scroll::-webkit-scrollbar{display:none}
 .shape-scroll>span{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
 .shape-scroll.is-dragging{scroll-snap-type:none;cursor:grabbing}
-.question{margin:max(14px,env(safe-area-inset-top)) 4% 0;min-block-size:52px;display:grid;overflow:clip;background:var(--color-surface);border:var(--border-default);border-radius:var(--radius-md);text-align:center;font-size:clamp(16px,4.7cqw,19px);font-weight:400;line-height:1.25;letter-spacing:var(--tracking-heading);text-wrap:balance}
+.question{margin:max(14px,env(safe-area-inset-top)) 4% 0;min-block-size:52px;display:grid;overflow:clip;background:rgba(0,0,0,.4);border:var(--border-default);border-color:transparent;border-radius:999px;text-align:center;font-size:clamp(16px,4.7cqw,19px);font-weight:400;line-height:1.25;letter-spacing:var(--tracking-heading);text-wrap:balance}
 .picker-viewport{display:grid;overflow:clip;padding-block:6px max(10px,env(safe-area-inset-bottom))}
 .color-panel{grid-area:1/1;min-width:0;display:grid;align-content:center;gap:0;padding:4px 0;border:0;border-radius:var(--radius-md)}
 /* Liquid Glass: Jestei Pool ContentSection.module.scss, 88bc3eb5.
@@ -189,12 +209,15 @@ background-blend-mode:exclusion,difference,normal;}
 /* Reference 1844 x 786: the question sits at 67% of the width, its
    frame is 35.5% wide, and the navigation/picker reserve their own room.
    Switch layout only when the minimum content sizes and gutters fit. */
+/* Menu and carousel share the screen's atmosphere, not a second surface. */
+.desktop-header,.desktop-steps,.picker-viewport{background:transparent;box-shadow:none;border:0}
 .desktop-header,.desktop-steps,.swatch-label{display:none}
 @media(min-width:58rem) and (min-height:34rem){
  .scroll-track{--screen-width:100%}
  .screen{--layout-pad:clamp(1rem,2vw,2rem);--layout-gap:clamp(.75rem,1.3vw,1.5rem);
   --nav-min:9rem;--picker-min:20rem;--scene-min:24rem;--scene-height-min:20rem;
   inset:0 0 auto;block-size:100svh;padding:var(--layout-pad);gap:var(--layout-gap);
+  background-image:linear-gradient(to right,#080505 0%,color-mix(in srgb,var(--atmosphere-color) 52%,#080505) 48%,var(--atmosphere-color) 100%);
   grid-template:
    "header header header" auto
    "steps picker question" auto

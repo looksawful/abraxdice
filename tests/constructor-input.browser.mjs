@@ -70,7 +70,19 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
 
   const initial=await box();
   const regions=()=>evaluate('[".question",".scene-viewport",".picker-viewport"].map(s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})');
-  assert.ok(await evaluate('(()=>{const q=getComputedStyle(document.querySelector(".question")),p=document.querySelector(".picker-viewport");return p&&q.backgroundColor!=="rgba(0, 0, 0, 0)"&&parseFloat(q.borderTopWidth)>0&&parseFloat(q.borderTopLeftRadius)>0&&getComputedStyle(p).backgroundColor==="rgba(0, 0, 0, 0)"})()'),'only top has rounded bordered surface');
+  const atmosphere=()=>evaluate('getComputedStyle(document.querySelector(".screen")).getPropertyValue("--atmosphere-color").trim()');
+  const assertAtmosphere=async(vertical=false)=>{
+   const a=await evaluate('(()=>{const css=s=>getComputedStyle(document.querySelector(s)),q=css(".question"),screen=css(".screen");return {gradient:screen.backgroundImage,fill:q.backgroundColor,radius:parseFloat(q.borderTopLeftRadius),border:q.borderTopColor,menu:[".desktop-header",".desktop-steps",".picker-viewport"].every(s=>css(s).backgroundColor==="rgba(0, 0, 0, 0)"),panels:[...document.querySelectorAll(".color-panel")].every(e=>getComputedStyle(e).backgroundColor==="rgba(0, 0, 0, 0)")} })()');
+   assert.ok((vertical?(a.gradient.startsWith("linear-gradient(rgb(")||a.gradient.startsWith("linear-gradient(to bottom,")||a.gradient.startsWith("linear-gradient(180deg,")):a.gradient.startsWith("linear-gradient(to right,"))&&a.fill.startsWith("rgba(")&&a.radius>=26&&a.border==="rgba(0, 0, 0, 0)"&&a.menu&&a.panels,JSON.stringify(a));
+  };
+  await assertAtmosphere();
+  const redAtmosphere=await atmosphere();
+  assert.ok(redAtmosphere&&redAtmosphere!=="transparent",'initial red atmosphere');
+  const atmosphericPalette=await evaluate(`(()=>{const screen=document.querySelector(".screen"),temp=document.createElement("div");temp.className="screen";temp.style.cssText="visibility:hidden;transition:none";screen.parentElement.append(temp);const ids=[...new Set([...document.querySelectorAll(".colors [data-color]")].map(e=>e.dataset.color))];const result=ids.map(id=>{temp.dataset.body=id;return getComputedStyle(temp).getPropertyValue("--atmosphere-color").trim()});temp.remove();return result})()`);
+  assert.equal(atmosphericPalette.length,12);
+  assert.equal(new Set(atmosphericPalette).size,12,'each body pigment has a distinct dark atmosphere');
+  assert.ok(atmosphericPalette.every(c=>c.startsWith("rgb(")&&Math.max(...c.match(/\d+/g).map(Number))<=100),'atmospheres stay dark');
+
   const initialRegions=await regions();
   const wideComposition=()=>evaluate('(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect(),screen=rect(".screen"),q=rect(".question"),v=rect(".scene-viewport"),p=rect(".picker-viewport"),c=rect(".scene");return {wide:screen.width>=document.documentElement.clientWidth-1,left:p.right<=v.left+1,right:v.x>screen.x+screen.width/3,aligned:Math.abs(q.x+q.width/2-v.x-v.width/2)<2,above:q.bottom<=v.top+1,fit:c.width<=Math.min(v.width,v.height)+1,scene:c.width,overflow:document.documentElement.scrollWidth>innerWidth,count:document.querySelectorAll(".scene canvas").length}})()');
   const assertWideComposition=async()=>{const p=await wideComposition();assert.ok(p.wide&&p.left&&p.right&&p.aligned&&p.above&&p.fit&&!p.overflow&&p.count===1,JSON.stringify(p));return p};
@@ -249,6 +261,10 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
 
   await until('window.preview.selected[0]==="red"');
   await wheel('.colors',0,120);await until('window.preview.selected[0]==="blue"');await centered('.colors','color-blue');
+  await until('getComputedStyle(document.querySelector(".screen")).getPropertyValue("--atmosphere-color").trim()!=='+JSON.stringify(redAtmosphere));
+  await delay(950);
+  const blueAtmosphere=await atmosphere();
+  assert.notEqual(blueAtmosphere,redAtmosphere,'body color changes the atmospheric color');
   await wheel('.scene',0,120);
   const transitionStart=Date.now();
   await until('window.preview.sceneMoving');
@@ -313,6 +329,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   assert.equal(await evaluate('document.querySelector(".font-panel").inert'),true);
   await wheel('.ink-options',0,120);await until('window.preview.ink==="silver"');await centered('.ink-options','ink-silver');
   assert.equal(await evaluate('window.preview.configuration.style.numeralColor'),'silver');
+  assert.equal(await atmosphere(),blueAtmosphere,'ink does not control atmospheric color');
 
   await wheel('.font-scroll',0,120);await stage('filler','.filler-panel');
   assert.equal(await evaluate('window.preview.groupDirection'),-1);
@@ -355,6 +372,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await wheel('.scene',-120,0);await until('window.preview.groupDirection===-1');
   await wheel('.scene',120,0);await until('window.preview.groupDirection===1');
   console.log('PASS Filler horizontal wheel controls group direction');
+  assert.equal(await atmosphere(),blueAtmosphere,'filler and stage do not recolor the background');
   await wheel('.filler-options',0,-120);await until('window.preview.filler==="none"');
   await wheel('.filler-options',0,-120);await until('window.preview.filler==="stones"');await centered('.filler-options','filler-stones');
 
@@ -395,6 +413,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   for(const [w,h] of [[320,360],[320,410],[320,580],[390,520],[390,844],[430,932]]){
    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await delay(200);
    const mobileRegions=await regions();
+   await assertAtmosphere(true);
    await until('Array.from(document.querySelectorAll(".picker-track")).every(t=>t.getAttribute("aria-orientation")==="horizontal"&&getComputedStyle(t).scrollSnapType==="x mandatory")');
     await assertSharedSwatches();
    const sceneWidth=await evaluate('document.querySelector(".scene").getBoundingClientRect().width');
@@ -415,6 +434,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    await delay(250);
    await until('Array.from(document.querySelectorAll(".picker-track")).every(t=>t.getAttribute("aria-orientation")==="vertical"&&getComputedStyle(t).scrollSnapType==="y mandatory")');
    const layout=await assertWideComposition();
+   await assertAtmosphere();
    const proportions=await assertReferenceComposition();
    if(w===1844){
     assert.ok(Math.abs(proportions.center-.673)<.015&&Math.abs(proportions.questionWidth-.355)<.015,JSON.stringify(proportions));
