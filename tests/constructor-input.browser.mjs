@@ -79,22 +79,25 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   assert.ok((await assertWideComposition()).scene>390,'desktop canvas container uses available space');
   await assertReferenceComposition();
 
-  const swatchGeometry=()=>evaluate('[".colors",".ink-options"].map(s=>{const t=document.querySelector(s),i=t.querySelector("[role=option][data-selected=true]"),f=i.querySelector(".picker-face"),p=t.closest(".color-panel"),style=(e,keys)=>keys.map(k=>getComputedStyle(e)[k]);return {track:style(t,["width","gap","paddingTop","paddingBottom","paddingLeft","paddingRight"]),panel:style(p,["paddingTop","paddingBottom","marginLeft","marginRight"]),item:style(i,["width","height","gap"]),face:style(f,["width","height","borderRadius","boxShadow"]),children:i.children.length,accessible:[...t.querySelectorAll("[role=option]")].every(e=>!!e.getAttribute("aria-label"))}})');
-  const assertSharedSwatches=async()=>{const [body,ink]=await swatchGeometry();assert.deepEqual(ink,body,'Color and Ink share swatch geometry');assert.equal(body.children,1,'no visible swatch labels');assert.equal(body.accessible,true)};
+  const swatchGeometry=()=>evaluate('[".colors",".ink-options"].map(s=>{const t=document.querySelector(s),i=t.querySelector("[role=option][data-selected=true]"),f=i.querySelector(".picker-face"),p=t.closest(".color-panel"),style=(e,keys)=>keys.map(k=>getComputedStyle(e)[k]);return {track:style(t,["width","gap","paddingTop","paddingBottom","paddingLeft","paddingRight"]),panel:style(p,["paddingTop","paddingBottom","marginLeft","marginRight"]),item:style(i,["width","height","gap"]),face:style(f,["width","height","borderRadius","boxShadow"]),children:[...i.children].filter(e=>getComputedStyle(e).display!=="none").length,accessible:[...t.querySelectorAll("[role=option]")].every(e=>!!e.getAttribute("aria-label"))}})');
+  const assertSharedSwatches=async()=>{const [body,ink]=await swatchGeometry();assert.deepEqual(ink,body,'Color and Ink share swatch geometry');assert.equal(body.children,await evaluate('document.querySelector(".colors").getAttribute("aria-orientation")==="vertical"')?2:1,'desktop names, no mobile swatch labels');assert.equal(body.accessible,true)};
   await assertSharedSwatches();
   assert.ok(await evaluate('[".colors",".ink-options"].every(s=>{const t=document.querySelector(s),a=t.querySelector("[data-selected=true] .picker-face"),b=t.querySelector("[data-selected=false] .picker-face");return a&&b&&getComputedStyle(a).boxShadow!==getComputedStyle(b).boxShadow&&getComputedStyle(a).boxShadow.includes("3.5px")&&getComputedStyle(b).boxShadow.includes("inset")})'),'only selected color swatches have the accent ring');
   assert.ok(await evaluate('document.querySelector(".grab-hit:not([hidden])")!==null'),'front die has a dedicated touch target');
   assert.equal(await evaluate('document.querySelectorAll(".palette-pagination,.shape-pagination,.filler-pagination,.filler-current").length'),0,'no pagination dots or duplicate filler caption');
   assert.ok(await evaluate('(()=>{const q=document.querySelector(".question").getBoundingClientRect(),s=document.querySelector(".scene").getBoundingClientRect(),p=document.querySelector(".price"),h=document.querySelector(".scroll-hint");return q.bottom<=s.top+1&&!p&&!h})()'),'question above dice, price and hint absent');
   const selectors=['.colors','.shape-options','.font-options','.ink-options','.filler-options'];
+  assert.ok(await evaluate('Array.from(document.querySelectorAll(".picker-track")).every(t=>getComputedStyle(t).scrollSnapType==="y mandatory"&&t.getAttribute("aria-orientation")==="vertical")'),'all five desktop pickers are vertical');
+
   function inspectPicker(selector){
    const e=document.querySelector(selector);
    if(!e)return null;
-   const items=[...e.querySelectorAll('.picker-item')],x=e.scrollLeft+e.clientWidth/2;
-   const nearest=items.reduce((a,b)=>Math.abs(a.offsetLeft+a.offsetWidth/2-x)<=Math.abs(b.offsetLeft+b.offsetWidth/2-x)?a:b);
+   const items=[...e.querySelectorAll('.picker-item')],vertical=e.getAttribute('aria-orientation')==='vertical',x=vertical?e.scrollTop+e.clientHeight/2:e.scrollLeft+e.clientWidth/2;
+   const midpoint=b=>vertical?b.offsetTop+b.offsetHeight/2:b.offsetLeft+b.offsetWidth/2;
+   const nearest=items.reduce((a,b)=>Math.abs(midpoint(a)-x)<=Math.abs(midpoint(b)-x)?a:b);
    const adjacent=items[items.indexOf(nearest)+1]||items[items.indexOf(nearest)-1];
    const scale=b=>parseFloat(getComputedStyle(b.firstElementChild).scale)||1;
-   return {id:nearest.id||e.getAttribute('aria-activedescendant'),center:Math.abs(nearest.offsetLeft+nearest.offsetWidth/2-x),scale:scale(nearest),side:scale(adjacent),
+   return {id:nearest.id||e.getAttribute('aria-activedescendant'),center:Math.abs(midpoint(nearest)-x),scale:scale(nearest),side:scale(adjacent),
     loop:e.dataset.looping,snap:getComputedStyle(e).scrollSnapType,copies:e.querySelectorAll('[data-copy]').length,selected:e.querySelectorAll('[data-copy="1"] [aria-selected=true]').length,
     active:e.getAttribute('aria-activedescendant'),width:e.clientWidth};
   }
@@ -110,25 +113,29 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    const p=await inspect(selector);
    assert.ok(p,selector+' exists');
    assert.equal(p.loop,'true',selector+' loops');
-   assert.equal(p.snap,'x mandatory');
+   assert.equal(p.snap,'y mandatory');
    assert.equal(p.copies,3);
    assert.equal(p.selected,1);
   }
   await centered('.colors','color-red');
   assert.ok(Math.abs((await inspect('.colors')).width-(await evaluate('document.querySelector(".picker-viewport").clientWidth'))*.916)<2,'preserve palette inset relative to its own region');
   assert.ok(await evaluate('getComputedStyle(document.querySelector(".colors .picker-face")).animationName==="none"'),'only GSAP owns picker scaling');
-  const colorDrag=await evaluate('(()=>{const r=document.querySelector(".colors").getBoundingClientRect();return {x:r.x+r.width*.76,y:r.y+r.height/2}})()');
-  await send('Input.dispatchMouseEvent',{type:'mousePressed',...colorDrag,button:'left',buttons:1,clickCount:1});
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:colorDrag.x-38,y:colorDrag.y,button:'left',buttons:1});
-  await until("(()=>{const r=document.querySelector(\".colors\"),a=r.querySelector('[data-copy=\"1\"] [data-color=\"red\"] .picker-face'),b=r.querySelector('[data-copy=\"1\"] [data-color=\"blue\"] .picker-face'),x=Number(getComputedStyle(a).scale),y=Number(getComputedStyle(b).scale);return x>1.02&&x<1.15&&Math.abs(x-y)<.02})()");
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',...colorDrag,button:'left',buttons:1});
-  await send('Input.dispatchMouseEvent',{type:'mouseReleased',...colorDrag,button:'left',buttons:0,clickCount:1});
+  const colorDrag=await evaluate('(()=>{const t=document.querySelector(".colors"),r=t.getBoundingClientRect(),b=t.querySelector("[role=option][data-selected=true]");return {x:r.x+r.width*.5,y:r.y+r.height*.66,dy:(b.offsetHeight+parseFloat(getComputedStyle(t).gap))/2}})()');
+  const {dy,...colorPointDrag}=colorDrag;
+  const beforeDragY=await evaluate('scrollY');
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',...colorPointDrag,button:'left',buttons:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:colorDrag.x,y:colorDrag.y-dy,button:'left',buttons:1});
+  await until(`(()=>{const r=document.querySelector(".colors"),a=r.querySelector('[data-copy="1"] [data-color="red"] .picker-face'),b=r.querySelector('[data-copy="1"] [data-color="blue"] .picker-face'),x=Number(getComputedStyle(a).scale),y=Number(getComputedStyle(b).scale);return x>1.0&&x<1.17&&Math.abs(x-y)<.03})()`);
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',...colorPointDrag,button:'left',buttons:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',...colorPointDrag,button:'left',buttons:0,clickCount:1});
   await centered('.colors','color-red');
+  assert.equal(await evaluate('scrollY'),beforeDragY,'desktop drag does not change stage');
   for(const copy of [0,2]){
-   await evaluate("(()=>{const r=document.querySelector(\".colors\"),b=r.querySelector('[data-copy=\""+copy+"\"] [data-color=\"red\"]');r.scrollTo({left:b.offsetLeft+b.offsetWidth/2-r.clientWidth/2,behavior:\"instant\"})})()");
-   await until("(()=>{const r=document.querySelector(\".colors\"),b=r.querySelector('[data-copy=\"1\"] [data-color=\"red\"]');return Math.abs(b.offsetLeft+b.offsetWidth/2-r.clientWidth/2-r.scrollLeft)<2})()");
+   await evaluate(`(()=>{const r=document.querySelector(".colors"),b=r.querySelector('[data-copy="${copy}"] [data-color="red"]');r.scrollTo({top:b.offsetTop+b.offsetHeight/2-r.clientHeight/2,behavior:"instant"})})()`);
+   await until(`(()=>{const r=document.querySelector(".colors"),b=r.querySelector('[data-copy="1"] [data-color="red"]');return Math.abs(b.offsetTop+b.offsetHeight/2-r.clientHeight/2-r.scrollTop)<2})()`);
   }
   await centered('.colors','color-red');
+  assert.ok(await evaluate(`(()=>{const t=document.querySelector(".colors"),b=t.querySelector('[data-copy="1"] [data-selected=true]'),n=b.nextElementSibling||b.previousElementSibling,f=b.querySelector(".picker-face").getBoundingClientRect(),l=b.querySelector(".picker-label").getBoundingClientRect();return f.width>90&&l.left>f.left+f.width*.7&&Math.abs(f.y+f.height/2-t.getBoundingClientRect().y-t.clientHeight/2)<2&&parseFloat(getComputedStyle(n).translate)>parseFloat(getComputedStyle(b).translate)})()`),'desktop selected disc, adjacent arc and right-hand label');
   console.log('PASS picker GSAP center focus during drag and both loop seams');
   assert.equal(await evaluate('document.querySelector(".trajectory-controls").hidden'),true);
   assert.equal(await evaluate('document.documentElement.dataset.activeTrajectory'),'ribbon');
@@ -241,7 +248,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   console.log('PASS Color horizontal wheel changes group direction without changing configuration');
 
   await until('window.preview.selected[0]==="red"');
-  await wheel('.colors',0,120,8);await until('window.preview.selected[0]==="blue"');await centered('.colors','color-blue');
+  await wheel('.colors',0,120);await until('window.preview.selected[0]==="blue"');await centered('.colors','color-blue');
   await wheel('.scene',0,120);
   const transitionStart=Date.now();
   await until('window.preview.sceneMoving');
@@ -251,7 +258,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   assert.ok(await evaluate(parkedShape),'only the two alternatives remain visible, six actual models parked outside the camera');
   await testGrab(false);
 
-  await wheel('.shape-options',0,120,8);await until('window.preview.scrollState.turn===Math.PI');await centered('.shape-options','shape-pyramid');
+  await wheel('.shape-options',0,120);await until('window.preview.scrollState.turn===Math.PI');await centered('.shape-options','shape-pyramid');
   await wheel('.shape-scroll',-120,0);await until('window.preview.scrollState.turn===0');await centered('.shape-options','shape-crystal');
   await delay(400);
   const drag=await evaluate('(()=>{const r=document.querySelector(".shape-scroll").getBoundingClientRect();return {x:r.x+r.width*.9,y:r.y+r.height/2,dx:r.width*.8}})()');
@@ -299,23 +306,23 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   console.log('PASS numeral hero manual rotation, idle and automatic face recovery');
 
   await wheel('.font-scroll',0,120,8);await until('window.preview.font==="avqest"&&document.documentElement.dataset.loadedFont==="avqest"');await centered('.font-options','font-avqest');
-  await wheel('.font-options',0,120,8);await until('window.preview.font==="renata-cat"&&document.documentElement.dataset.loadedFont==="renata-cat"');await centered('.font-options','font-renata-cat');
+  await wheel('.font-options',0,120);await until('window.preview.font==="renata-cat"&&document.documentElement.dataset.loadedFont==="renata-cat"');await centered('.font-options','font-renata-cat');
   await wheel('.font-scroll',0,120);await stage('numerals','.ink-panel');
   assert.equal(await evaluate('window.preview.groupDirection'),-1);
   const t1=await evaluate(orbitT);await delay(200);assert.ok(await evaluate(orbitT)<t1,'Ink retains negative satellite phase');
   assert.equal(await evaluate('document.querySelector(".font-panel").inert'),true);
-  await wheel('.ink-options',0,120,8);await until('window.preview.ink==="silver"');await centered('.ink-options','ink-silver');
+  await wheel('.ink-options',0,120);await until('window.preview.ink==="silver"');await centered('.ink-options','ink-silver');
   assert.equal(await evaluate('window.preview.configuration.style.numeralColor'),'silver');
 
   await wheel('.font-scroll',0,120);await stage('filler','.filler-panel');
   assert.equal(await evaluate('window.preview.groupDirection'),-1);
-  await wheel('.filler-options',0,120,8);
+  await wheel('.filler-options',0,120);
   await until('window.preview.filler==="glow"');
   const fillerDie=await evaluate('document.querySelector(".screen").dataset.fillerFocusDie');
   assert.ok(fillerDie,'changing filler starts the review');
   await evaluate('document.querySelector(".filler-options").focus({preventScroll:true})');
-  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
-  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
   await until('window.preview.filler==="moss"');
   assert.equal(await evaluate('document.querySelector(".screen").dataset.fillerFocusDie'),fillerDie);
   await centered('.filler-options','filler-moss');
@@ -331,8 +338,8 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const departedPhase='(('+poseOf(fillerDie)+'.t%(2*Math.PI)+2*Math.PI)%(2*Math.PI))';
   await until(departedPhase+'>2*Math.PI-.22&&'+departedPhase+'<2*Math.PI-.035');
   const nextFillerDie=await evaluate('(()=>{const slots=window.preview.dice.slice(0,7);const i=slots.findIndex(d=>d.shape==='+JSON.stringify(fillerDie)+');return slots[(i+1)%7].shape})()');
-  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowLeft',code:'ArrowLeft',windowsVirtualKeyCode:37});
-  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowLeft',code:'ArrowLeft',windowsVirtualKeyCode:37});
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
   await until('window.preview.filler==="glow"');
   assert.equal(await evaluate('document.querySelector(".screen").dataset.fillerFocusDie'),nextFillerDie);
   await until(atFront(nextFillerDie));
@@ -348,11 +355,11 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await wheel('.scene',-120,0);await until('window.preview.groupDirection===-1');
   await wheel('.scene',120,0);await until('window.preview.groupDirection===1');
   console.log('PASS Filler horizontal wheel controls group direction');
-  await wheel('.filler-options',0,-120,8);await until('window.preview.filler==="none"');
-  await wheel('.filler-options',0,-120,8);await until('window.preview.filler==="stones"');await centered('.filler-options','filler-stones');
+  await wheel('.filler-options',0,-120);await until('window.preview.filler==="none"');
+  await wheel('.filler-options',0,-120);await until('window.preview.filler==="stones"');await centered('.filler-options','filler-stones');
 
   assert.deepEqual(await box(),initial);
-  await wheel('.filler-options',0,-120);await stage('numerals','.font-scroll');
+  await wheel('.scene',0,-120);await stage('numerals','.font-scroll');
   // Simulate the reported resting position just short of the ideal stop.
   await evaluate('document.documentElement.style.scrollSnapType="none"');
   const positions=await stops();
@@ -388,6 +395,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   for(const [w,h] of [[320,360],[320,410],[320,580],[390,520],[390,844],[430,932]]){
    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await delay(200);
    const mobileRegions=await regions();
+   await until('Array.from(document.querySelectorAll(".picker-track")).every(t=>t.getAttribute("aria-orientation")==="horizontal"&&getComputedStyle(t).scrollSnapType==="x mandatory")');
     await assertSharedSwatches();
    const sceneWidth=await evaluate('document.querySelector(".scene").getBoundingClientRect().width');
    assert.ok(sceneWidth>=319.9&&sceneWidth<=390.1,'scene min/max');
@@ -405,6 +413,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   for(const [w,h] of [[960,768],[1024,600],[1440,900],[1844,786],[1920,1080]]){
    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});
    await delay(250);
+   await until('Array.from(document.querySelectorAll(".picker-track")).every(t=>t.getAttribute("aria-orientation")==="vertical"&&getComputedStyle(t).scrollSnapType==="y mandatory")');
    const layout=await assertWideComposition();
    const proportions=await assertReferenceComposition();
    if(w===1844){
