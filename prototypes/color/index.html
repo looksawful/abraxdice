@@ -197,9 +197,20 @@ background-blend-mode:exclusion,difference,normal;}
 .inspect-heading[hidden],.inspect-info[hidden]{display:none}
 .inspect-heading button,.inspect-info button{min-width:44px;min-height:44px;border:0;background:transparent;color:inherit;font:inherit}
 .inspect-heading b{font-weight:500;justify-self:center}
-.inspect-info{position:absolute;inset:0;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;padding:3px 4%;gap:3px;touch-action:none}
-.inspect-info p{margin:2px 0;font-size:clamp(10px,3cqw,12px);line-height:1.3}
-.inspect-info .inspect-meta{opacity:.55}
+/* Inspect shares the scene, but its editorial content has its own layout. */
+.inspect-info{position:relative;grid-area:1/1;display:grid;grid-template-columns:1fr 1fr;align-content:center;align-items:center;text-align:start;padding:12px 5% max(8px,env(safe-area-inset-bottom));gap:4px 12px;touch-action:none;min-inline-size:0}
+.inspect-info>div{grid-area:1/1/2/-1;min-inline-size:0}
+.inspect-info [data-inspect-prev]{grid-area:2/1;justify-self:start}
+.inspect-info [data-inspect-next]{grid-area:2/2;justify-self:end}
+.inspect-info p{margin:0;font-size:clamp(1rem,4cqw,1.125rem);line-height:1.5;text-wrap:pretty;overflow-wrap:break-word}
+.inspect-info .inspect-meta{margin-block-start:.4em;font-size:.8125rem;opacity:.7}
+.screen[data-inspect]:not([data-inspect=group]) .picker-viewport{grid-template:minmax(0,auto)/minmax(0,1fr)}
+.screen[data-inspect]:not([data-inspect=group]) .color-panel{position:absolute;inset:0;visibility:hidden}
+.screen[data-inspect]:not([data-inspect=group]) .question .inspect-heading{font-size:clamp(1.125rem,5cqw,1.5rem)}
+@media(max-height:560px){
+ .screen[data-inspect]:not([data-inspect=group]) .scene{inline-size:min(100cqi,100cqb,390px)}
+ .inspect-info{padding-block:4px;gap:0 12px}
+}
 .screen[data-inspect]:not([data-inspect=group]){touch-action:none}
 .screen[data-inspect]:not([data-inspect=group]) .scene{cursor:grab;touch-action:none}
 .screen[data-inspect]:not([data-inspect=group]) .question>span:not(.inspect-heading),
@@ -257,6 +268,30 @@ background-blend-mode:exclusion,difference,normal;}
 @media(min-width:80rem) and (min-height:34rem){
  .screen{grid-template-areas:"steps picker question" "steps picker scene";grid-template-rows:auto minmax(var(--scene-height-min),1fr)}
  .desktop-header{position:absolute;inset:var(--layout-pad) var(--layout-pad) auto;grid-area:auto;pointer-events:none}
+}
+/* Desktop Inspect: one centered scene and a readable editorial split.
+   Use the same intrinsic boundary as the constructor. */
+@media(min-width:58rem) and (min-height:34rem){
+ .screen[data-inspect]:not([data-inspect=group]){
+  grid-template:
+   "header header header" auto
+   "steps scene question" minmax(0,1fr)
+   "steps scene picker" minmax(0,1fr)
+   / minmax(6rem,1fr) minmax(24rem,3fr) minmax(16rem,1.6fr);
+  column-gap:clamp(1rem,2.4vw,3rem);
+  row-gap:clamp(.75rem,1.5vw,1.5rem)
+ }
+ .screen[data-inspect]:not([data-inspect=group]) .desktop-header{position:static;inset:auto;grid-area:header}
+ .screen[data-inspect]:not([data-inspect=group]) .desktop-steps{visibility:hidden}
+ .screen[data-inspect]:not([data-inspect=group]) .question{align-self:end;justify-self:start;inline-size:100%;min-block-size:0;background:transparent;border:0;border-radius:0;overflow:visible;text-align:start}
+ .screen[data-inspect]:not([data-inspect=group]) .question>span:not(.inspect-heading){display:none}
+ .screen[data-inspect]:not([data-inspect=group]) .question .inspect-heading{position:static;inset:auto;padding:0;gap:12px;font-size:clamp(1.5rem,2.6vw,2.75rem);line-height:1.15;align-items:start;text-wrap:balance}
+ .screen[data-inspect]:not([data-inspect=group]) .inspect-heading b{justify-self:start}
+ .screen[data-inspect]:not([data-inspect=group]) .inspect-heading button{font-size:1.5rem;line-height:1}
+ .screen[data-inspect]:not([data-inspect=group]) .picker-viewport{grid-area:picker;grid-row:auto;margin:0;align-self:start;container-type:inline-size;overflow:visible}
+ .screen[data-inspect]:not([data-inspect=group]) .inspect-info{align-content:start;padding:0;max-inline-size:36rem;gap:1rem 12px}
+ .screen[data-inspect]:not([data-inspect=group]) .inspect-info p{font-size:clamp(1.0625rem,4.7cqw,1.375rem);line-height:1.55}
+ .screen[data-inspect]:not([data-inspect=group]) .inspect-info .inspect-meta{font-size:.875rem}
 }
 </style>
 <script src="/gsap.js"></script>

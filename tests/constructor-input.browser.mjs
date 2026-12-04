@@ -239,7 +239,9 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await doubleInspect();
   assert.ok(await evaluate('(()=>{const hero='+heroExpression+';return Math.hypot(hero.lastPose.screenX,hero.lastPose.screenY)<.001&&hero.lastPose.screenRadius>.35&&window.preview.dice.filter(d=>d.object.visible&&d!==hero).every(d=>d.inspectDim<.25)})()'));
   assert.equal(await evaluate('document.querySelector(".colors").closest(".color-panel").inert'),true);
-  assert.deepEqual(await regions(),initialRegions,'inspection keeps the same regions');
+  const inspectLayout=()=>evaluate(`(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),v=r(".scene-viewport"),scene=r(".scene"),q=r(".question"),info=r(".inspect-info"),desc=r("[data-inspect-description]"),heading=r("[data-inspect-title]");return {center:(scene.x+scene.width/2)/innerWidth,scene:[scene.x,scene.y,scene.width,scene.height],split:v.right<=info.left+1&&v.right<=q.left+1,infoLeft:info.left,infoRight:info.right,infoBottom:info.bottom,descWidth:desc.width,font:parseFloat(getComputedStyle(document.querySelector("[data-inspect-description]")).fontSize),headingWidth:heading.width,descInside:desc.left>=info.left-1&&desc.right<=info.right+1&&desc.bottom<=info.bottom+1,canvasCount:document.querySelectorAll(".scene canvas").length}})()`);
+  const desktopInspect=await inspectLayout();
+  assert.ok(desktopInspect.center>.36&&desktopInspect.center<.56&&desktopInspect.split&&desktopInspect.font>=16&&desktopInspect.descWidth>=190&&desktopInspect.descInside&&desktopInspect.infoRight<=1281&&desktopInspect.canvasCount===1,JSON.stringify(desktopInspect));
   const background='JSON.stringify(window.preview.dice.filter(d=>d.object.visible&&d!==('+heroExpression+')).map(d=>[d.lastPose.x,d.lastPose.y,d.lastPose.z,...d.object.quaternion.toArray()]))';
   const frozen=await evaluate(background),q0=await evaluate('JSON.stringify(('+heroExpression+').object.quaternion.toArray())');
   await until('JSON.stringify(('+heroExpression+').object.quaternion.toArray())!=='+JSON.stringify(q0));
@@ -271,6 +273,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await until('window.preview.inspectPhase==="group"&&!document.querySelector(".color-panel").inert');
   assert.equal(await evaluate('JSON.stringify(window.preview.configuration)'),inspectConfig);
   assert.equal(await evaluate('scrollY'),inspectScroll);
+  assert.deepEqual(await regions(),initialRegions,'closing inspect restores constructor regions');
   assert.ok(await evaluate('window.preview.dice.every(d=>d.inspectDim===1)'));
   console.log('PASS Color double-click inspection, freeze, face review, drag, neighbor, X and config preserved');
   const beforeGroupConfig=await evaluate('JSON.stringify(window.preview.configuration)');
@@ -576,6 +579,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   console.log('PASS mobile Grab on Color, Shape and Filler preserves configuration and Inspect UI');
   await evaluate('window.scrollTo(0,0)');await stage('color','.scene');
   await delay(350);
+  const beforeMobileInspect=await inspectLayout();
   const mobileHit=await groupHit();
   const mobileConfig=await evaluate('JSON.stringify(window.preview.configuration)');
   for(let i=0;i<2;i++){
@@ -583,6 +587,8 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   }
   await until('window.preview.inspectPhase==="inspect"');
+  const mobileInspect=await inspectLayout();
+  assert.ok(mobileInspect.font>=15&&mobileInspect.descInside&&mobileInspect.descWidth>=240&&mobileInspect.infoBottom<=845&&Math.abs(mobileInspect.scene[2]-beforeMobileInspect.scene[2])<2&&Math.abs(mobileInspect.center-.5)<.01,JSON.stringify(mobileInspect));
   const swipeStart=await evaluate('(()=>{const r=document.querySelector(".inspect-info").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
   const mobileIndex=await evaluate('window.preview.inspectIndex');
   async function inspectSwipe(dx,dy){
