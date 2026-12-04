@@ -118,10 +118,6 @@ background-blend-mode:exclusion,difference,normal;}
 .picker-item[data-selected=true] .picker-label{opacity:1}
 .color-token{flex:0 0 var(--slot);width:var(--slot);height:68px;display:grid;place-items:center;scroll-snap-align:center;scroll-snap-stop:normal;padding:0;border:0;background:transparent;color:inherit;border-radius:var(--radius-sm)}
 .color-token .picker-face{display:block;width:clamp(37px,12.15cqw,48px);aspect-ratio:1;border-radius:var(--radius-full);background:var(--swatch);box-shadow:inset 0 0 0 1px #ffffff18;transition:none}
-.color-token[data-selected=true] .picker-face{box-shadow:0 0 0 2px var(--color-surface),0 0 0 3.5px var(--color-accent)}
-@media(prefers-reduced-motion:no-preference){
- .color-token .picker-face{transition:box-shadow .24s}
-}
 .color-panel:not(.filler-panel){margin-inline:4.2%}
 .question span{grid-area:1/1;display:grid;place-items:center;padding:10px 12px;min-width:0}
 .question span[aria-hidden=true],.color-panel[inert]{opacity:0}
@@ -135,7 +131,6 @@ background-blend-mode:exclusion,difference,normal;}
 .ink-options{--slot:76px;padding-block:4px}
 .ink-option{height:38px;grid-template-rows:1fr auto}
 .ink-option .picker-face{width:22px;aspect-ratio:1;border-radius:50%;background:var(--ink-swatch);box-shadow:inset 0 0 0 1px #ffffff35}
-.ink-option[data-selected=true] .picker-face{box-shadow:0 0 0 2px var(--color-background),0 0 0 3.5px var(--color-accent)}
 .font-scroll{cursor:default}
 .numeral-hero-drag{position:absolute;z-index:3;left:50%;top:50%;width:68%;aspect-ratio:1;transform:translate(-50%,-50%);clip-path:circle(50%);touch-action:none;cursor:grab}
 .numeral-hero-drag[hidden],.grab-hit[hidden]{display:none}
