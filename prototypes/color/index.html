@@ -273,6 +273,57 @@ background-blend-mode:exclusion,difference,normal;}
  .picker-viewport .filler-label{min-block-size:0}
  .screen[data-grab=true] .desktop-steps{pointer-events:none}
 }
+/* Compact composition: a shared editorial caption and edge-to-edge samples.
+   Scroll slots remain regular; only the painted faces overlap. */
+.picker-current{display:none}
+@media not all and (min-width:58rem) and (min-height:34rem){
+ .screen{
+  --gallery-disc:clamp(60px,min(32cqw,20svh),136px);
+  --gallery-caption-size:clamp(1.25rem,min(11cqw,6svh),3rem);
+  --gallery-caption-height:calc(var(--gallery-caption-size)*1.25 + .25rem);
+  --gallery-reveal:calc(var(--gallery-disc)*.88);
+  --gallery-height:calc(var(--gallery-reveal) + var(--gallery-caption-height))
+ }
+ .screen:not([data-inspect]:not([data-inspect=group])) .picker-viewport{
+  padding:0;block-size:var(--gallery-height);grid-template-rows:minmax(0,1fr)
+ }
+ .picker-viewport .color-panel:has(>.picker-current){
+  margin:0;padding:0;min-block-size:0;align-content:stretch;
+  grid-template-rows:var(--gallery-caption-height) minmax(0,1fr);gap:0
+ }
+ .picker-current{
+  display:grid;place-items:center;min-inline-size:0;align-self:stretch;
+  margin:0;padding-inline:.5rem;text-align:center;text-wrap:balance;
+  font-size:var(--gallery-caption-size);line-height:1.04;font-weight:500;
+  color:color-mix(in srgb,var(--color-accent),transparent 25%);
+  pointer-events:none;align-items:end;translate:0 calc(var(--gallery-disc)*.07);z-index:2
+ }
+ .filler-panel .picker-current,.font-panel .picker-current{
+  font-size:clamp(1rem,min(7.5cqw,5svh),1.9rem)
+ }
+ .picker-track[data-gallery]{
+  --slot:calc(var(--gallery-disc)*.79);--gap:0;min-block-size:0;
+  inline-size:100%;block-size:100%;padding:0 max(0px,calc((100% - var(--slot))/2));
+  mask-image:none
+ }
+ .picker-track[data-gallery] .picker-strip{block-size:100%}
+ .picker-track[data-gallery] .picker-item{
+  block-size:100%;min-block-size:0;
+  grid-template:minmax(0,1fr)/minmax(0,1fr);
+  gap:0;z-index:var(--picker-depth,0)
+ }
+ .picker-track[data-gallery] .picker-label{display:none}
+ .picker-track[data-gallery=round] .picker-face{
+  inline-size:var(--gallery-disc);block-size:auto;aspect-ratio:1;max-inline-size:none;
+  translate:var(--picker-crowd,0px) calc(var(--gallery-disc)*(0.28 - var(--picker-lift,0)))
+ }
+ .picker-track[data-gallery=round] .color-token .picker-face{box-shadow:none}
+ .picker-track[data-gallery=round] .filler-photo{border:0}
+ .picker-track[data-gallery=font]{--slot:calc(var(--gallery-disc)*.90)}
+ .picker-track[data-gallery=font] .font-sample{
+  inline-size:calc(var(--gallery-disc)*.75);block-size:auto;aspect-ratio:1
+ }
+}
 /* Once the title and cart fit side by side, place the header on the same
    top edge as the question, as in the authored reference. */
 @media(min-width:80rem) and (min-height:34rem){
@@ -565,6 +616,9 @@ const widePickers=matchMedia('(min-width:58rem) and (min-height:34rem)');
 function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueCycle=false,onActivate}){
  let index=initial,looping=false,drag=null,frame=0,timer=0,extent=0,suppressClick=false;
  let focusItems=[];
+ const gallery=kind==='shape'?null:kind==='font'?'font':'round';
+ const current=gallery?document.createElement('p'):null;
+ if(current){current.className='picker-current';current.setAttribute('aria-hidden','true');root.dataset.gallery=gallery;root.before(current)}
  const tokens=()=>Array.from(root.querySelectorAll('.picker-item'));
  const middle=i=>root.querySelector('[data-copy="1"] [data-index="'+i+'"]');
  const vertical=()=>widePickers.matches;
@@ -580,13 +634,17 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
   const values=focusItems.map(({item,face})=>{
    const distance=offset(item)+size(item)/2-center;
    const d=Math.min(1,Math.abs(distance)/Math.max(1,w/2));
-   const scale=pickerFocusScale(distance,wide?size(item)*2:(w+size(face))/2,paletteMotion.matches);
-   return {scale,arc:wide&&!paletteMotion.matches?Math.min(32,root.clientWidth*.08)*d*d:0,emphasis:wide?1-.58*d:1,labelScale:wide&&!paletteMotion.matches?1.12-.22*d:1};
+   const slotDistance=Math.abs(distance)/Math.max(1,size(item));
+   const round=!wide&&gallery==='round'&&!paletteMotion.matches;
+   const scale=round?1.2-.38*Math.min(1,slotDistance)-.08*Math.min(1,Math.max(0,slotDistance-1)):pickerFocusScale(distance,wide?size(item)*2:(w+size(face))/2,paletteMotion.matches);
+   return {scale,lift:round?.09*Math.min(1,slotDistance):0,crowd:round?-Math.sign(distance)*size(item)*.20*Math.min(1,Math.max(0,slotDistance-1)):0,depth:wide?Math.round(scale*100):gallery?Math.round(scale*100-d):0,arc:wide&&!paletteMotion.matches?Math.min(32,root.clientWidth*.08)*d*d:0,emphasis:wide?1-.58*d:1,labelScale:wide&&!paletteMotion.matches?1.12-.22*d:1};
   });
   focusItems.forEach(({item,set},i)=>{
    const v=values[i];set(v.scale);
    item.style.setProperty('--picker-arc',v.arc+'px');
-   item.style.setProperty('--picker-depth',wide?Math.round(v.scale*100):0);
+   item.style.setProperty('--picker-depth',v.depth);
+   item.style.setProperty('--picker-lift',v.lift);
+   item.style.setProperty('--picker-crowd',v.crowd+'px');
    item.style.setProperty('--picker-emphasis',v.emphasis);
    item.style.setProperty('--picker-label-scale',v.labelScale);
   });
@@ -597,6 +655,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
    b.dataset.selected=String(selected);
    if(b.closest('[data-copy="1"]'))b.setAttribute('aria-selected',String(selected));
   }
+  if(current)current.textContent=items[index].name;
   root.setAttribute('aria-activedescendant',kind+'-'+items[index].id);
  }
  function commit(i,notify=true){

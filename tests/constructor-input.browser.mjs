@@ -480,6 +480,10 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await until('window.preview.focusIndex===1');
   assert.equal(await evaluate('window.preview.dice[1].object.position.z'),1.3);
   assert.equal(await evaluate('document.querySelectorAll(".scene canvas").length'),1);
+  const assertMobileGallery=async (selector,h)=>{
+   const p=await evaluate(`(()=>{const t=document.querySelector("${selector}"),panel=t.closest(".color-panel"),c=panel.querySelector(".picker-current"),r=t.getBoundingClientRect(),screen=document.querySelector(".screen").getBoundingClientRect(),f=t.querySelector('[data-copy="1"] [data-selected=true] .picker-face'),b=f.getBoundingClientRect();return {width:r.width,screenWidth:screen.width,face:b.width,bottom:b.bottom,trackBottom:r.bottom,caption:c?.textContent,captionSize:c?parseFloat(getComputedStyle(c).fontSize):0,selected:t.querySelector('[data-copy="1"] [data-selected=true]')?.getAttribute("aria-label"),mask:getComputedStyle(t).maskImage,ring:getComputedStyle(f).boxShadow}})()`);
+   assert.ok(p.caption===p.selected&&p.captionSize>=16&&Math.abs(p.width-p.screenWidth)<2&&p.face>=Math.min(p.screenWidth*.30,h*.19)-1&&p.bottom>p.trackBottom+5&&p.mask==='none'&&!p.ring.includes('3.5px'),JSON.stringify(p));
+  };
   for(const [w,h] of [[320,360],[320,410],[320,580],[390,520],[390,844],[430,932]]){
    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await delay(200);
    const mobileRegions=await regions();
@@ -496,6 +500,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
     const bounds=await evaluate('('+(function(panel){const p=document.querySelector(panel),tracks=[...p.querySelectorAll('.picker-track')],a=document.querySelector('.picker-viewport').getBoundingClientRect(),q=document.querySelector('.question').getBoundingClientRect(),scene=document.querySelector('.scene-viewport').getBoundingClientRect();return {top:tracks[0].getBoundingClientRect().top,bottom:Math.max(...Array.from(p.children).map(e=>e.getBoundingClientRect().bottom)),footer:a.bottom,question:q.bottom,sceneTop:scene.top,sceneBottom:scene.bottom,transparent:getComputedStyle(p).backgroundColor==='rgba(0, 0, 0, 0)',overflow:document.documentElement.scrollWidth>innerWidth}}).toString()+')('+JSON.stringify(panel)+')');
     assert.ok(!bounds.overflow&&bounds.transparent&&bounds.question<=bounds.sceneTop+1&&bounds.top>=bounds.sceneBottom-1&&bounds.bottom<=bounds.footer+1,JSON.stringify({w,h,panel,bounds}));
     assert.deepEqual(await regions(),mobileRegions,'fixed regions on every stage');
+    if(step===0||step===3||step===4)await assertMobileGallery(['.colors',null,null,'.ink-options','.filler-options'][step],h);
     if(step===1){await assertTwoForms();await assertShapeIndicator(await evaluate('window.preview.scrollState.shape==="pyramid"?1:0'))}
     else assert.equal(await evaluate('document.querySelector(".shape-pagination").hidden'),true);
     assert.ok(await evaluate('[...document.querySelectorAll(".font-sample")].every(e=>getComputedStyle(e).filter==="none")&&getComputedStyle(document.querySelector(".font-panel"),"::before").display==="none"'),'no mobile font edge light');
