@@ -76,6 +76,12 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    assert.ok((vertical?(a.gradient.startsWith("linear-gradient(rgb(")||a.gradient.startsWith("linear-gradient(to bottom,")||a.gradient.startsWith("linear-gradient(180deg,")):a.gradient.startsWith("linear-gradient(to right,"))&&a.fill.startsWith("rgba(")&&a.radius>=26&&a.border==="rgba(0, 0, 0, 0)"&&a.menu&&a.panels,JSON.stringify(a));
   };
   await assertAtmosphere();
+  const assertPickerEdges=async()=>{
+   const p=await evaluate(`(()=>{const screen=document.querySelector(".screen").getBoundingClientRect(),picker=document.querySelector(".picker-viewport").getBoundingClientRect(),tracks=[...document.querySelectorAll(".picker-track")].filter(e=>!e.closest("[inert]")).map(e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom}});return {screenTop:screen.top,screenBottom:screen.bottom,pickerTop:picker.top,pickerBottom:picker.bottom,tracks}})()`);
+   assert.ok(Math.abs(p.pickerTop-p.screenTop)<2&&Math.abs(p.pickerBottom-p.screenBottom)<2&&p.tracks.every(t=>Math.abs(t.top-p.screenTop)<2&&Math.abs(t.bottom-p.screenBottom)<2),JSON.stringify(p));
+  };
+  await assertPickerEdges();
+
   // The left menu must remain clear even when the legacy glass flag is toggled.
   assert.ok(await evaluate(`(()=>{const panels=[...document.querySelectorAll(".picker-viewport .color-panel")];const menu=[...document.querySelectorAll(".desktop-header,.desktop-steps,.desktop-steps button,.picker-viewport,.picker-track"),...panels];const clear=e=>{const c=getComputedStyle(e);return c.backgroundColor==="rgba(0, 0, 0, 0)"&&c.backgroundImage==="none"&&c.boxShadow==="none"&&c.backdropFilter==="none"&&parseFloat(c.borderTopWidth)===0};for(const p of panels)p.dataset.surfaceHidden="false";try{return menu.every(clear)&&panels.every(p=>["::before","::after"].every(pseudo=>getComputedStyle(p,pseudo).content==="none"||getComputedStyle(p,pseudo).display==="none"))}finally{for(const p of panels)p.dataset.surfaceHidden="true"}})()`),'desktop menu remains fully transparent without legacy glass flag');
 
@@ -438,6 +444,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    await until('Array.from(document.querySelectorAll(".picker-track")).every(t=>t.getAttribute("aria-orientation")==="vertical"&&getComputedStyle(t).scrollSnapType==="y mandatory")');
    const layout=await assertWideComposition();
    await assertAtmosphere();
+   await assertPickerEdges();
    const proportions=await assertReferenceComposition();
    if(w===1844){
     assert.ok(Math.abs(proportions.center-.673)<.015&&Math.abs(proportions.questionWidth-.355)<.015,JSON.stringify(proportions));
