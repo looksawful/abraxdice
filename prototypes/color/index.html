@@ -267,9 +267,21 @@ background-blend-mode:exclusion,difference,normal;}
  .picker-viewport .color-token .picker-face,.picker-viewport .font-sample{inline-size:var(--sample);block-size:auto;aspect-ratio:1}
  .picker-viewport .picker-label{display:block;min-inline-size:0;max-inline-size:var(--label-room);justify-self:start;padding-inline:.375rem 0;font-size:var(--label-size);line-height:1.2;text-align:start;overflow-wrap:normal;word-break:normal;text-wrap:pretty;opacity:var(--picker-emphasis,.55);scale:var(--picker-label-scale,1);transform-origin:left center}
  .picker-viewport .picker-item[data-selected=true] .picker-label{color:var(--color-accent);opacity:1}
- /* Desktop glyph outline variant: authored numeral pixels, one theme-derived rim. */
- .font-glyph[data-variant=outline]{filter:url(#font-glyph-outline)}
- .font-inspect .font-glyph[data-variant=outline]{filter:url(#font-atlas-outline)}
+ /* Edge-light is a variant of the control panel, not of its glyphs.
+    Two tapered vertical highlights; no enclosing rectangle or glass surface. */
+ .picker-viewport .font-panel[data-variant=edge-light]{
+  position:relative;--edge-light:color-mix(in srgb,var(--body-edge-hue,#a62d35),white 62%)
+ }
+ .picker-viewport .font-panel[data-variant=edge-light]::before,
+ .picker-viewport .font-panel[data-variant=edge-light]::after{
+  content:"";display:block;position:absolute;inset:auto;inset-block:0;inline-size:1.5px;
+  padding:0;border:0;border-radius:0;mask:none;-webkit-mask:none;
+  background:linear-gradient(to bottom,transparent 0%,color-mix(in srgb,var(--edge-light),transparent 82%) 7%,color-mix(in srgb,var(--edge-light),transparent 25%) 23%,var(--edge-light) 49%,color-mix(in srgb,var(--edge-light),transparent 20%) 73%,transparent 100%);
+  opacity:1;mix-blend-mode:normal;pointer-events:none;z-index:2;
+  filter:drop-shadow(0 0 2px color-mix(in srgb,var(--edge-light),transparent 45%))
+ }
+ .picker-viewport .font-panel[data-variant=edge-light]::before{inset-inline-start:0}
+ .picker-viewport .font-panel[data-variant=edge-light]::after{inset-inline-end:0;opacity:.72}
  .picker-viewport .shape-options{touch-action:pan-x}
  .picker-viewport .shape-option{grid-template-columns:1fr;font-size:clamp(1.25rem,2vw,2.25rem)}
  .picker-viewport .filler-option .picker-face{inline-size:var(--sample);block-size:auto;aspect-ratio:1}
@@ -345,19 +357,6 @@ background-blend-mode:exclusion,difference,normal;}
  <feComposite in="left" in2="band2" operator="arithmetic" k2="1" k3="1" x="-.25" y="-.25" width="1.5" height="1.5" result="middle"/>
  <feComposite in="middle" in2="band3" operator="arithmetic" k2="1" k3="1" x="-.25" y="-.25" width="1.5" height="1.5"/>
 </filter>
-<!-- A thin alpha silhouette rim with a hue derived from the selected body. -->
-<filter id="font-glyph-outline" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" x="-.1" y="-.1" width="1.2" height="1.2" color-interpolation-filters="sRGB">
- <feMorphology in="SourceAlpha" operator="dilate" radius=".009" result="edge"/>
- <feFlood style="flood-color:color-mix(in oklch,var(--font-outline-hue,#a62d35),white 50%)" result="rim"/>
- <feComposite in="rim" in2="edge" operator="in" result="stroke"/>
- <feMerge><feMergeNode in="stroke"/><feMergeNode in="SourceGraphic"/></feMerge>
-</filter>
-<filter id="font-atlas-outline" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" x="-.05" y="-.05" width="1.1" height="1.1" color-interpolation-filters="sRGB">
- <feMorphology in="SourceAlpha" operator="dilate" radius=".0012 .0024" result="edge"/>
- <feFlood style="flood-color:color-mix(in oklch,var(--font-outline-hue,#a62d35),white 50%)" result="rim"/>
- <feComposite in="rim" in2="edge" operator="in" result="stroke"/>
- <feMerge><feMergeNode in="stroke"/><feMergeNode in="SourceGraphic"/></feMerge>
-</filter>
 </defs></svg>
 <div class="star-stack upper" aria-hidden="true" hidden></div>
 <div class="star-stack lower" aria-hidden="true" hidden></div>
@@ -393,7 +392,7 @@ background-blend-mode:exclusion,difference,normal;}
 <div class="picker-viewport">
 <section class="color-panel" data-surface-hidden="true" aria-labelledby="question"><div class="colors picker-track" role="listbox" aria-label="Цвет корпуса, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div></section>
 <section class="color-panel shape-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true"><div class="shape-options picker-track" role="listbox" aria-label="Форма D4" aria-orientation="horizontal" tabindex="0"></div></section>
-<section class="color-panel font-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
+<section class="color-panel font-panel" data-variant="edge-light" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
 <div class="font-options picker-track" role="listbox" aria-label="Шрифт цифр" aria-orientation="horizontal" tabindex="0"></div>
 </section>
 <section class="color-panel ink-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
@@ -410,7 +409,7 @@ background-blend-mode:exclusion,difference,normal;}
 </div>
 <dialog class="font-inspect" aria-labelledby="font-inspect-title">
  <header><h2 id="font-inspect-title"></h2><button type="button" aria-label="Закрыть просмотр шрифта" data-font-inspect-close autofocus>×</button></header>
- <img class="font-glyph" data-variant="outline" alt="0–20, 00, 30, 40, 50, 60, 70, 80, 90" draggable="false">
+ <img alt="0–20, 00, 30, 40, 50, 60, 70, 80, 90" draggable="false">
 </dialog>
 <details class="motion-debug" hidden>
  <summary>Motion diagnostics</summary>
@@ -737,7 +736,7 @@ function label(b,name,cls=''){
 }
 let colorPicker;
 function selectColor(item){
- selected=item;screen.dataset.body=item[0];document.documentElement.dataset.setColor=item[0];screen.style.setProperty("--font-outline-hue",item[2]);
+ selected=item;screen.dataset.body=item[0];document.documentElement.dataset.setColor=item[0];screen.style.setProperty("--body-edge-hue",item[2]);
  colorPicker?.sync(palette.indexOf(item));
  for(const die of dice)die.img.src='/models/set-prototype/'+die.model+'-'+item[4]+'.webp';
  window.updateCastColor?.(item[3]);
@@ -784,7 +783,7 @@ for(const [id] of fonts){
 }
 const fontPicker=createPicker(fontOptions,fonts.map(([id,name])=>({id,name})),{
  kind:'font',active:()=>visualScroll===2,onActivate:openFontInspect,
- content(b,item){const sample=face(b,'font-sample');sample.classList.add('font-glyph');sample.dataset.variant='outline';sample.style.backgroundImage='url(/numerals/'+item.id+'.webp)';label(b,item.name)},
+ content(b,item){face(b,'font-sample').style.backgroundImage='url(/numerals/'+item.id+'.webp)';label(b,item.name)},
  onSelect(item,i){chooseFont(i)}
 });
 const inkPicker=createPicker(inkOptions,numeralColors.map(item=>({...item,swatch:item.paint})),{

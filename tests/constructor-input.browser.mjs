@@ -95,7 +95,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
 
 
   // The left menu must remain clear even when the legacy glass flag is toggled.
-  assert.ok(await evaluate(`(()=>{const panels=[...document.querySelectorAll(".picker-viewport .color-panel")];const menu=[...document.querySelectorAll(".desktop-header,.desktop-steps,.desktop-steps button,.picker-viewport,.picker-track"),...panels];const clear=e=>{const c=getComputedStyle(e);return c.backgroundColor==="rgba(0, 0, 0, 0)"&&c.backgroundImage==="none"&&c.boxShadow==="none"&&c.backdropFilter==="none"&&parseFloat(c.borderTopWidth)===0};for(const p of panels)p.dataset.surfaceHidden="false";try{return menu.every(clear)&&panels.every(p=>["::before","::after"].every(pseudo=>getComputedStyle(p,pseudo).content==="none"||getComputedStyle(p,pseudo).display==="none"))}finally{for(const p of panels)p.dataset.surfaceHidden="true"}})()`),'desktop menu remains fully transparent without legacy glass flag');
+  assert.ok(await evaluate(`(()=>{const panels=[...document.querySelectorAll(".picker-viewport .color-panel")];const menu=[...document.querySelectorAll(".desktop-header,.desktop-steps,.desktop-steps button,.picker-viewport,.picker-track"),...panels];const clear=e=>{const c=getComputedStyle(e);return c.backgroundColor==="rgba(0, 0, 0, 0)"&&c.backgroundImage==="none"&&c.boxShadow==="none"&&c.backdropFilter==="none"&&parseFloat(c.borderTopWidth)===0};for(const p of panels)p.dataset.surfaceHidden="false";try{return menu.every(clear)&&panels.filter(p=>p.dataset.variant!=="edge-light").every(p=>["::before","::after"].every(pseudo=>getComputedStyle(p,pseudo).content==="none"||getComputedStyle(p,pseudo).display==="none"))}finally{for(const p of panels)p.dataset.surfaceHidden="true"}})()`),'desktop menu stays transparent; only the approved font edge-light variant may draw edges');
 
   const redAtmosphere=await atmosphere();
   assert.ok(redAtmosphere&&redAtmosphere!=="transparent",'initial red atmosphere');
@@ -116,7 +116,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const assertSharedSwatches=async()=>{const [body,ink]=await swatchGeometry();assert.deepEqual(ink,body,'Color and Ink share swatch geometry');assert.equal(body.children,await evaluate('document.querySelector(".colors").getAttribute("aria-orientation")==="vertical"')?2:1,'desktop names, no mobile swatch labels');assert.equal(body.accessible,true)};
   await assertSharedSwatches();
   const assertDirectionalBlur=async()=>{
-   assert.ok(await evaluate(`(()=>{const rounds=[...document.querySelectorAll(".color-token .picker-face,.filler-option .picker-face")],others=[...document.querySelectorAll(".shape-option .picker-face,.picker-label")];return rounds.length>0&&rounds.every(e=>getComputedStyle(e).filter.includes("#picker-left-blur"))&&others.every(e=>getComputedStyle(e).filter==="none")})()`),'only circular samples use progressive left blur');
+   assert.ok(await evaluate(`(()=>{const rounds=[...document.querySelectorAll(".color-token .picker-face,.filler-option .picker-face")],others=[...document.querySelectorAll(".shape-option .picker-face,.font-option .picker-face,.picker-label")];return rounds.length>0&&rounds.every(e=>getComputedStyle(e).filter.includes("#picker-left-blur"))&&others.every(e=>getComputedStyle(e).filter==="none")})()`),'only circular samples use progressive left blur');
   };
   await assertDirectionalBlur();
 
@@ -124,9 +124,9 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   assert.ok(await evaluate('document.querySelector(".grab-hit:not([hidden])")!==null'),'front die has a dedicated touch target');
   assert.equal(await evaluate('document.querySelectorAll(".palette-pagination,.filler-pagination,.filler-current").length'),0,'no unrelated pagination or duplicate filler caption');
   assert.ok(await evaluate('document.querySelector(".shape-pagination")?.hidden===true'),'shape pagination only appears on Shape');
-  const outlineColor=()=>evaluate('getComputedStyle(document.querySelector("#font-glyph-outline feFlood")).floodColor');
+  const outlineColor=()=>evaluate('getComputedStyle(document.querySelector(".font-panel"),"::before").backgroundImage');
   const redOutline=await outlineColor();
-  assert.ok(await evaluate('[...document.querySelectorAll(".font-sample")].every(e=>getComputedStyle(e).filter.includes("#font-glyph-outline"))'),'desktop font glyphs use outline variant');
+  assert.ok(await evaluate(`(()=>{const panel=document.querySelector(".font-panel"),edges=["::before","::after"].map(p=>getComputedStyle(panel,p));return panel.dataset.variant==="edge-light"&&edges.every(e=>e.display!=="none"&&e.backgroundImage.includes("linear-gradient")&&e.pointerEvents==="none"&&parseFloat(e.width)<=2)&&[...document.querySelectorAll(".font-sample,.font-inspect img,.scene canvas")].every(e=>getComputedStyle(e).filter==="none")})()`),'desktop edge-light belongs to the font controls, never glyphs or canvas');
 
   assert.ok(await evaluate('(()=>{const q=document.querySelector(".question").getBoundingClientRect(),s=document.querySelector(".scene").getBoundingClientRect(),p=document.querySelector(".price"),h=document.querySelector(".scroll-hint");return q.bottom<=s.top+1&&!p&&!h})()'),'question above dice, price and hint absent');
   const selectors=['.colors','.shape-options','.font-options','.ink-options','.filler-options'];
@@ -499,7 +499,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
     assert.deepEqual(await regions(),mobileRegions,'fixed regions on every stage');
     if(step===1){await assertTwoForms();await assertShapeIndicator(await evaluate('window.preview.scrollState.shape==="pyramid"?1:0'))}
     else assert.equal(await evaluate('document.querySelector(".shape-pagination").hidden'),true);
-    assert.ok(await evaluate('[...document.querySelectorAll(".font-sample")].every(e=>getComputedStyle(e).filter==="none")'),'no mobile font outline');
+    assert.ok(await evaluate('[...document.querySelectorAll(".font-sample")].every(e=>getComputedStyle(e).filter==="none")&&getComputedStyle(document.querySelector(".font-panel"),"::before").display==="none"'),'no mobile font edge light');
    }
    console.log('PASS layout '+w+'x'+h);
   }
