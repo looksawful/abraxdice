@@ -49,7 +49,7 @@ html{scroll-snap-type:y mandatory}
 background:linear-gradient(180deg,#FF0004 33.03%,#FFC400 100%),linear-gradient(15.01deg,#000000 5.41%,#0000FF 18.79%,#000000 32.16%,#000000 45.54%,#00FF00 58.92%,#000000 72.3%,#000000 85.67%,#FF0000 94.59%),conic-gradient(from 180deg at 50% 50%,#00A2FF 0deg,#000000 36deg,#000000 90deg,#00FF00 144deg,#000000 198deg,#000000 252deg,#0000FF 306deg,#00A1FF 360deg);
 background-blend-mode:exclusion,difference,normal;}
 .lower .star-art{transform:rotate(180deg)}
-.scene-viewport{display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;container-type:size;overflow:clip}
+.scene-viewport{position:relative;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;container-type:size;overflow:clip}
 .scene{position:relative;inline-size:clamp(320px,min(100cqi,100cqb),390px);aspect-ratio:1;isolation:isolate}
 .dice-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:-1;transform:scale(1.38);transform-origin:center;mask-image:linear-gradient(to bottom,#000 0%,#000 85%,transparent 94%)}
 .die{position:absolute;transform:translate(-50%,-50%);width:var(--size);height:var(--size);pointer-events:none}
@@ -62,6 +62,13 @@ background-blend-mode:exclusion,difference,normal;}
 .screen[data-stage=color] .scene{cursor:pointer}
 .shape-scroll{position:absolute;inset:0;z-index:2;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;cursor:grab;user-select:none}
 .shape-scroll::-webkit-scrollbar{display:none}
+/* A two-position indicator over the actual Shape scene, not another carousel. */
+.shape-pagination{position:absolute;z-index:5;inset:auto 0 max(4px,1.8vh);display:flex;align-items:center;justify-content:center;gap:4px;pointer-events:none}
+.shape-pagination[hidden],.screen[data-grab=true] .shape-pagination{display:none}
+.shape-pagination button{display:grid;place-items:center;inline-size:52px;min-block-size:44px;padding:0;border:0;background:transparent;color:inherit;pointer-events:auto}
+.shape-pagination button::before{content:"";inline-size:12px;block-size:12px;border-radius:999px;background:currentColor;opacity:.38;transition:inline-size .18s ease,opacity .18s ease}
+.shape-pagination button[aria-pressed=true]::before{inline-size:40px;opacity:.95}
+@media(min-width:58rem) and (min-height:34rem){.shape-pagination{bottom:1.5rem;gap:8px}.shape-pagination button{inline-size:76px}.shape-pagination button::before{inline-size:14px;block-size:14px}.shape-pagination button[aria-pressed=true]::before{inline-size:64px}}
 .shape-scroll>span{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
 .shape-scroll.is-dragging{scroll-snap-type:none;cursor:grabbing}
 .question{margin:max(14px,env(safe-area-inset-top)) 4% 0;min-block-size:52px;display:grid;overflow:clip;background:rgba(0,0,0,.4);border:var(--border-default);border-color:transparent;border-radius:999px;text-align:center;font-size:clamp(16px,4.7cqw,19px);font-weight:400;line-height:1.25;letter-spacing:var(--tracking-heading);text-wrap:balance}
@@ -260,6 +267,9 @@ background-blend-mode:exclusion,difference,normal;}
  .picker-viewport .color-token .picker-face,.picker-viewport .font-sample{inline-size:var(--sample);block-size:auto;aspect-ratio:1}
  .picker-viewport .picker-label{display:block;min-inline-size:0;max-inline-size:var(--label-room);justify-self:start;padding-inline:.375rem 0;font-size:var(--label-size);line-height:1.2;text-align:start;overflow-wrap:normal;word-break:normal;text-wrap:pretty;opacity:var(--picker-emphasis,.55);scale:var(--picker-label-scale,1);transform-origin:left center}
  .picker-viewport .picker-item[data-selected=true] .picker-label{color:var(--color-accent);opacity:1}
+ /* Desktop glyph outline variant: authored numeral pixels, one theme-derived rim. */
+ .font-glyph[data-variant=outline]{filter:url(#font-glyph-outline)}
+ .font-inspect .font-glyph[data-variant=outline]{filter:url(#font-atlas-outline)}
  .picker-viewport .shape-options{touch-action:pan-x}
  .picker-viewport .shape-option{grid-template-columns:1fr;font-size:clamp(1.25rem,2vw,2.25rem)}
  .picker-viewport .filler-option .picker-face{inline-size:var(--sample);block-size:auto;aspect-ratio:1}
@@ -335,6 +345,19 @@ background-blend-mode:exclusion,difference,normal;}
  <feComposite in="left" in2="band2" operator="arithmetic" k2="1" k3="1" x="-.25" y="-.25" width="1.5" height="1.5" result="middle"/>
  <feComposite in="middle" in2="band3" operator="arithmetic" k2="1" k3="1" x="-.25" y="-.25" width="1.5" height="1.5"/>
 </filter>
+<!-- A thin alpha silhouette rim with a hue derived from the selected body. -->
+<filter id="font-glyph-outline" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" x="-.1" y="-.1" width="1.2" height="1.2" color-interpolation-filters="sRGB">
+ <feMorphology in="SourceAlpha" operator="dilate" radius=".009" result="edge"/>
+ <feFlood style="flood-color:color-mix(in oklch,var(--font-outline-hue,#a62d35),white 50%)" result="rim"/>
+ <feComposite in="rim" in2="edge" operator="in" result="stroke"/>
+ <feMerge><feMergeNode in="stroke"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+<filter id="font-atlas-outline" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" x="-.05" y="-.05" width="1.1" height="1.1" color-interpolation-filters="sRGB">
+ <feMorphology in="SourceAlpha" operator="dilate" radius=".0012 .0024" result="edge"/>
+ <feFlood style="flood-color:color-mix(in oklch,var(--font-outline-hue,#a62d35),white 50%)" result="rim"/>
+ <feComposite in="rim" in2="edge" operator="in" result="stroke"/>
+ <feMerge><feMergeNode in="stroke"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
 </defs></svg>
 <div class="star-stack upper" aria-hidden="true" hidden></div>
 <div class="star-stack lower" aria-hidden="true" hidden></div>
@@ -362,6 +385,10 @@ background-blend-mode:exclusion,difference,normal;}
 <div class="shape-scroll font-scroll" role="group" aria-label="Листайте горизонтально для смены шрифта, нажмите на кубик для увеличения" inert aria-hidden="true" tabindex="0"></div>
 <div class="numeral-hero-drag" hidden aria-hidden="true"></div><div class="grab-hit" hidden aria-hidden="true"></div>
 </section>
+<div class="shape-pagination" role="group" aria-label="D4" hidden>
+ <button type="button" aria-label="Crystal" aria-pressed="true" data-form-index="0"></button>
+ <button type="button" aria-label="Pyramid" aria-pressed="false" data-form-index="1"></button>
+</div>
 </div>
 <div class="picker-viewport">
 <section class="color-panel" data-surface-hidden="true" aria-labelledby="question"><div class="colors picker-track" role="listbox" aria-label="Цвет корпуса, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div></section>
@@ -383,7 +410,7 @@ background-blend-mode:exclusion,difference,normal;}
 </div>
 <dialog class="font-inspect" aria-labelledby="font-inspect-title">
  <header><h2 id="font-inspect-title"></h2><button type="button" aria-label="Закрыть просмотр шрифта" data-font-inspect-close autofocus>×</button></header>
- <img alt="0–20, 00, 30, 40, 50, 60, 70, 80, 90" draggable="false">
+ <img class="font-glyph" data-variant="outline" alt="0–20, 00, 30, 40, 50, 60, 70, 80, 90" draggable="false">
 </dialog>
 <details class="motion-debug" hidden>
  <summary>Motion diagnostics</summary>
@@ -710,7 +737,7 @@ function label(b,name,cls=''){
 }
 let colorPicker;
 function selectColor(item){
- selected=item;screen.dataset.body=item[0];document.documentElement.dataset.setColor=item[0];
+ selected=item;screen.dataset.body=item[0];document.documentElement.dataset.setColor=item[0];screen.style.setProperty("--font-outline-hue",item[2]);
  colorPicker?.sync(palette.indexOf(item));
  for(const die of dice)die.img.src='/models/set-prototype/'+die.model+'-'+item[4]+'.webp';
  window.updateCastColor?.(item[3]);
@@ -723,6 +750,17 @@ colorPicker=createPicker(scroller,palette.map(item=>({id:item[0],name:item[1],sw
 selectColor(selected);
 const colorPanel=document.querySelector('.color-panel:not(.shape-panel):not(.font-panel):not(.ink-panel):not(.filler-panel)'),shapePanel=document.querySelector('.shape-panel'),fontPanel=document.querySelector('.font-panel'),inkPanel=document.querySelector('.ink-panel'),fillerPanel=document.querySelector('.filler-panel');
 const shapeOptions=document.querySelector('.shape-options');
+const shapePagination=document.querySelector('.shape-pagination');
+const shapePageButtons=[...shapePagination.querySelectorAll('button')];
+function reflectShapePagination(){
+ shapePagination.hidden=visualScroll!==1||!sceneReady()||inspectPhase!=='group'||grabActive();
+ const selected=Math.round(horizontal);
+ for(const [i,button] of shapePageButtons.entries())button.setAttribute('aria-pressed',String(i===selected));
+}
+shapePagination.addEventListener('click',event=>{
+ const button=event.target.closest('[data-form-index]');
+ if(button&&!shapePagination.hidden)selectShape(Number(button.dataset.formIndex));
+});
 const shapeScroll=document.querySelector('.shape-scroll:not(.font-scroll)'),fontScroll=document.querySelector('.font-scroll');
 const fontOptions=document.querySelector('.font-options'),inkOptions=document.querySelector('.ink-options');
 let fontIndex=0,shapeTarget=null;
@@ -746,7 +784,7 @@ for(const [id] of fonts){
 }
 const fontPicker=createPicker(fontOptions,fonts.map(([id,name])=>({id,name})),{
  kind:'font',active:()=>visualScroll===2,onActivate:openFontInspect,
- content(b,item){face(b,'font-sample').style.backgroundImage='url(/numerals/'+item.id+'.webp)';label(b,item.name)},
+ content(b,item){const sample=face(b,'font-sample');sample.classList.add('font-glyph');sample.dataset.variant='outline';sample.style.backgroundImage='url(/numerals/'+item.id+'.webp)';label(b,item.name)},
  onSelect(item,i){chooseFont(i)}
 });
 const inkPicker=createPicker(inkOptions,numeralColors.map(item=>({...item,swatch:item.paint})),{
@@ -1057,6 +1095,7 @@ function applyScroll(value){
 const desktopSteps=document.querySelector('.desktop-steps');
 const desktopStageButtons=[...desktopSteps.querySelectorAll('[data-stage-target]')];
 function reflectControls(value,stage=constructorScrollAt(value,horizontal).stage){
+ reflectShapePagination();
  desktopSteps.inert=inspectPhase!=='group'||grabActive();
  for(const button of desktopStageButtons){
   const current=Number(button.dataset.stageTarget)===Math.round(value);

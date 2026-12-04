@@ -116,13 +116,18 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const assertSharedSwatches=async()=>{const [body,ink]=await swatchGeometry();assert.deepEqual(ink,body,'Color and Ink share swatch geometry');assert.equal(body.children,await evaluate('document.querySelector(".colors").getAttribute("aria-orientation")==="vertical"')?2:1,'desktop names, no mobile swatch labels');assert.equal(body.accessible,true)};
   await assertSharedSwatches();
   const assertDirectionalBlur=async()=>{
-   assert.ok(await evaluate(`(()=>{const rounds=[...document.querySelectorAll(".color-token .picker-face,.filler-option .picker-face")],others=[...document.querySelectorAll(".shape-option .picker-face,.font-option .picker-face,.picker-label")];return rounds.length>0&&rounds.every(e=>getComputedStyle(e).filter.includes("#picker-left-blur"))&&others.every(e=>getComputedStyle(e).filter==="none")})()`),'only circular samples use progressive left blur');
+   assert.ok(await evaluate(`(()=>{const rounds=[...document.querySelectorAll(".color-token .picker-face,.filler-option .picker-face")],others=[...document.querySelectorAll(".shape-option .picker-face,.picker-label")];return rounds.length>0&&rounds.every(e=>getComputedStyle(e).filter.includes("#picker-left-blur"))&&others.every(e=>getComputedStyle(e).filter==="none")})()`),'only circular samples use progressive left blur');
   };
   await assertDirectionalBlur();
 
   assert.ok(await evaluate('[".colors",".ink-options"].every(s=>{const t=document.querySelector(s),a=t.querySelector("[data-selected=true] .picker-face"),b=t.querySelector("[data-selected=false] .picker-face");return a&&b&&getComputedStyle(a).boxShadow!==getComputedStyle(b).boxShadow&&getComputedStyle(a).boxShadow.includes("3.5px")&&getComputedStyle(b).boxShadow.includes("inset")})'),'only selected color swatches have the accent ring');
   assert.ok(await evaluate('document.querySelector(".grab-hit:not([hidden])")!==null'),'front die has a dedicated touch target');
-  assert.equal(await evaluate('document.querySelectorAll(".palette-pagination,.shape-pagination,.filler-pagination,.filler-current").length'),0,'no pagination dots or duplicate filler caption');
+  assert.equal(await evaluate('document.querySelectorAll(".palette-pagination,.filler-pagination,.filler-current").length'),0,'no unrelated pagination or duplicate filler caption');
+  assert.ok(await evaluate('document.querySelector(".shape-pagination")?.hidden===true'),'shape pagination only appears on Shape');
+  const outlineColor=()=>evaluate('getComputedStyle(document.querySelector("#font-glyph-outline feFlood")).floodColor');
+  const redOutline=await outlineColor();
+  assert.ok(await evaluate('[...document.querySelectorAll(".font-sample")].every(e=>getComputedStyle(e).filter.includes("#font-glyph-outline"))'),'desktop font glyphs use outline variant');
+
   assert.ok(await evaluate('(()=>{const q=document.querySelector(".question").getBoundingClientRect(),s=document.querySelector(".scene").getBoundingClientRect(),p=document.querySelector(".price"),h=document.querySelector(".scroll-hint");return q.bottom<=s.top+1&&!p&&!h})()'),'question above dice, price and hint absent');
   const selectors=['.colors','.shape-options','.font-options','.ink-options','.filler-options'];
   assert.ok(await evaluate('Array.from(document.querySelectorAll(".picker-track")).every(t=>getComputedStyle(t).scrollSnapType==="y mandatory"&&t.getAttribute("aria-orientation")==="vertical")'),'all five desktop pickers are vertical');
@@ -294,10 +299,16 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await delay(950);
   const blueAtmosphere=await atmosphere();
   assert.notEqual(blueAtmosphere,redAtmosphere,'body color changes the atmospheric color');
+  assert.notEqual(await outlineColor(),redOutline,'font outline follows body hue');
   await wheel('.scene',0,120);
   const transitionStart=Date.now();
   await until('window.preview.sceneMoving');
   await stage('shape','.shape-scroll');
+  const assertShapeIndicator=async(index)=>{
+   const p=await evaluate(`(()=>{const e=document.querySelector(".shape-pagination"),r=e.getBoundingClientRect(),v=document.querySelector(".scene-viewport").getBoundingClientRect(),buttons=[...e.querySelectorAll("button")];return {visible:!e.hidden,inside:r.left>=v.left&&r.right<=v.right&&r.bottom<=v.bottom+.5&&r.top>v.top+v.height*.5,buttons:buttons.length,active:buttons.findIndex(b=>b.getAttribute("aria-pressed")==="true"),target:buttons.every(b=>b.getBoundingClientRect().height>=44)}})()`);
+   assert.deepEqual(p,{visible:true,inside:true,buttons:2,active:index,target:true});
+  };
+  await assertShapeIndicator(0);
   assert.ok(Date.now()-transitionStart>=800,'canvas transition retains independent authored duration');
   const parkedShape='(()=>{const d=window.preview.dice;return [0,7].every(i=>d[i].object.visible)&&d.slice(1,7).every(x=>{const p=x.lastPose;return !x.object.visible&&p.radius>.025&&(Math.max(Math.abs(p.x),Math.abs(p.y))-p.radius)*3/(3-p.z+p.radius)>.56})})()';
   assert.ok(await evaluate(parkedShape),'only the two alternatives remain visible, six actual models parked outside the camera');
@@ -310,6 +321,11 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    assert.ok(p.every(x=>x.visible),JSON.stringify(p));
   };
   await assertTwoForms();
+  await assertShapeIndicator(1);
+  await evaluate('document.querySelector(".shape-pagination button:first-child").click()');
+  await until('window.preview.scrollState.turn===0');await centered('.shape-options','shape-crystal');await assertShapeIndicator(0);
+  await evaluate('document.querySelector(".shape-pagination button:last-child").click()');
+  await until('window.preview.scrollState.turn===Math.PI');await centered('.shape-options','shape-pyramid');await assertShapeIndicator(1);
   for(const [delta,id,turn] of [[120,'crystal',0],[120,'pyramid',Math.PI],[-120,'crystal',0],[-120,'pyramid',Math.PI]]){
    await delay(250);await wheel('.shape-options',0,delta);await until('window.preview.scrollState.turn==='+turn);await centered('.shape-options','shape-'+id);await assertTwoForms();
   }
@@ -324,6 +340,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await centered('.shape-options','shape-pyramid');
   assert.ok(await evaluate(parkedShape),'both alternatives remain visible after horizontal exchange');
   await wheel('.shape-scroll',0,120);await stage('numerals','.font-scroll');
+  assert.equal(await evaluate('document.querySelector(".shape-pagination").hidden'),true);
   assert.ok(await evaluate('window.preview.dice.filter(d=>d.object.visible).length===7&&window.preview.dice[7].object.visible&&!window.preview.dice[0].object.visible'),'chosen pyramid returns with all six slots');
   await wheel('.font-scroll',0,-120);await stage('shape','.shape-scroll');
   assert.ok(await evaluate(parkedShape),'reverse from Font parks all six without losing selected form');
@@ -480,7 +497,9 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
     const bounds=await evaluate('('+(function(panel){const p=document.querySelector(panel),tracks=[...p.querySelectorAll('.picker-track')],a=document.querySelector('.picker-viewport').getBoundingClientRect(),q=document.querySelector('.question').getBoundingClientRect(),scene=document.querySelector('.scene-viewport').getBoundingClientRect();return {top:tracks[0].getBoundingClientRect().top,bottom:Math.max(...Array.from(p.children).map(e=>e.getBoundingClientRect().bottom)),footer:a.bottom,question:q.bottom,sceneTop:scene.top,sceneBottom:scene.bottom,transparent:getComputedStyle(p).backgroundColor==='rgba(0, 0, 0, 0)',overflow:document.documentElement.scrollWidth>innerWidth}}).toString()+')('+JSON.stringify(panel)+')');
     assert.ok(!bounds.overflow&&bounds.transparent&&bounds.question<=bounds.sceneTop+1&&bounds.top>=bounds.sceneBottom-1&&bounds.bottom<=bounds.footer+1,JSON.stringify({w,h,panel,bounds}));
     assert.deepEqual(await regions(),mobileRegions,'fixed regions on every stage');
-    if(step===1)await assertTwoForms();
+    if(step===1){await assertTwoForms();await assertShapeIndicator(await evaluate('window.preview.scrollState.shape==="pyramid"?1:0'))}
+    else assert.equal(await evaluate('document.querySelector(".shape-pagination").hidden'),true);
+    assert.ok(await evaluate('[...document.querySelectorAll(".font-sample")].every(e=>getComputedStyle(e).filter==="none")'),'no mobile font outline');
    }
    console.log('PASS layout '+w+'x'+h);
   }
@@ -505,7 +524,8 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
     await assertWideComposition();
     await assertPickerPaint();
     await assertPickerText();
-    if(step===1)await assertTwoForms();
+    if(step===1){await assertTwoForms();await assertShapeIndicator(await evaluate('window.preview.scrollState.shape==="pyramid"?1:0'))}
+    else assert.equal(await evaluate('document.querySelector(".shape-pagination").hidden'),true);
     assert.equal(await evaluate('document.querySelector(".desktop-steps [aria-current=step]").dataset.stageTarget'),String(step),'desktop navigation follows actual stage');
     assert.deepEqual(await regions(),fixed,'stable desktop regions across stages');
    }
