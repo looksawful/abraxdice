@@ -186,6 +186,28 @@ background-blend-mode:exclusion,difference,normal;}
 .screen[data-inspect]:not([data-inspect=group]) .color-panel{visibility:hidden}
 .screen[data-inspect]:not([data-inspect=group]) .trajectory-controls{visibility:hidden}
 .screen[data-stage=filler] .scene{cursor:pointer}
+/* Composition only. The wide grid needs room for navigation, a 16rem picker,
+   a 24rem scene and gutters. All five stages share the same named areas. */
+.desktop-header,.desktop-steps{display:none}
+@media(min-width:58rem){
+ .scroll-track{--screen-width:100%}
+ .screen{inset:0 0 auto;block-size:100svh;
+  padding:clamp(1rem,2vw,2rem);
+  gap:clamp(.75rem,1.3vw,1.5rem);
+  grid-template:
+   "header header header" auto
+   "steps picker question" auto
+   "steps picker scene" minmax(0,1fr)
+   / minmax(max-content,.6fr) minmax(16rem,1.4fr) minmax(24rem,2fr)}
+ .desktop-header{grid-area:header;display:flex;align-items:center;justify-content:space-between}
+ .desktop-steps{grid-area:steps;display:grid;align-content:center;justify-items:start;gap:0;min-inline-size:0}
+ .desktop-steps button{min-block-size:44px;background:transparent;color:inherit;border:0;text-align:start;padding-inline:0}
+ .question{grid-area:question;justify-self:center;inline-size:min(100%,36rem);margin:0}
+ .scene-viewport{grid-area:scene;min-inline-size:0;min-block-size:0}
+ .scene{inline-size:min(100cqi,100cqb)}
+ .picker-viewport{grid-area:picker;align-self:center;min-inline-size:0;container-type:inline-size}
+ .screen[data-grab=true] .desktop-steps{pointer-events:none}
+}
 </style>
 <script src="/gsap.js"></script>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
@@ -194,12 +216,20 @@ background-blend-mode:exclusion,difference,normal;}
 <div class="scroll-track">
 <div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" id="numerals" aria-hidden="true"></div><div class="scroll-stop" id="ink" aria-hidden="true"></div><div class="scroll-stop" id="filler" aria-hidden="true"></div>
 <main class="screen" data-body="red" data-stage="color" aria-label="Конструктор">
+<header class="desktop-header"><span>abraxdice</span><span>Корзина</span></header>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
 <filter id="source-opacity" x="-150%" y="-150%" width="400%" height="400%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="4.3"/></feComponentTransfer></filter>
 </defs></svg>
 <div class="star-stack upper" aria-hidden="true" hidden></div>
 <div class="star-stack lower" aria-hidden="true" hidden></div>
 <h1 class="question" id="question"><span class="color-question">Какого цвета будут кубики?</span><span class="shape-question" aria-hidden="true">Какой формы будет D4?</span><span class="font-question" aria-hidden="true">Каким шрифтом будут цифры?</span><span class="ink-question" aria-hidden="true">Какого цвета будут цифры?</span><span class="filler-question" aria-hidden="true">Какой наполнитель будет внутри?</span><span class="inspect-heading" hidden><b data-inspect-title></b><button type="button" aria-label="Закрыть изучение кубика" data-inspect-close>×</button></span></h1>
+<nav class="desktop-steps" aria-label="Этапы конструктора">
+ <button type="button" data-stage-target="0" aria-current="step">Цвет корпуса</button>
+ <button type="button" data-stage-target="1">Форма</button>
+ <button type="button" data-stage-target="2">Шрифт</button>
+ <button type="button" data-stage-target="3">Цвет цифр</button>
+ <button type="button" data-stage-target="4">Наполнитель</button>
+</nav>
 <nav class="trajectory-controls" aria-label="Варианты траектории (отладка)" hidden inert aria-hidden="true"></nav>
 <div class="scene-viewport">
 <section class="scene" aria-label="Семь кубиков на общей пространственной траектории">
@@ -860,7 +890,14 @@ function applyScroll(value){
  reflectControls(value,stage);
  if(!canvasClock){if(!scenePaused)sceneMotion.request(Math.round(scrollTarget),true);scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);reflectControls(value,stage);if(window.updateConstructor)window.updateConstructor();else refreshFallback()}
 }
+const desktopSteps=document.querySelector('.desktop-steps');
+const desktopStageButtons=[...desktopSteps.querySelectorAll('[data-stage-target]')];
 function reflectControls(value,stage=constructorScrollAt(value,horizontal).stage){
+ desktopSteps.inert=inspectPhase!=='group'||grabActive();
+ for(const button of desktopStageButtons){
+  const current=Number(button.dataset.stageTarget)===Math.round(value);
+  if(current)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');
+ }
  const isShape=stage==='shape',isFont=stage==='numerals'&&value<2.5,isInk=stage==='numerals'&&value>=2.5,isFiller=stage==='filler';
  for(const [element,hidden] of [[colorPanel,value!==0],[shapePanel,value!==1],[pathControls,!debugPaths||(value!==0&&value!==4)],[shapeScroll,value!==1],[fontPanel,value!==2],[inkPanel,value!==3],[fontScroll,value!==2&&value!==3],[fillerPanel,value!==4]]){
   const disabled=hidden||inspectPhase!=='group'||(!sceneReady()&&element!==pathControls);
@@ -900,6 +937,10 @@ function scrollToStage(index,immediate=false){
  const target=stops[Math.max(0,Math.min(stops.length-1,index))];
  window.scrollTo({top:target,behavior:immediate||paletteMotion.matches?'instant':'smooth'});
 }
+desktopSteps.addEventListener('click',event=>{
+ const button=event.target.closest('[data-stage-target]');
+ if(button&&inspectPhase==='group'&&!grabActive())scrollToStage(Number(button.dataset.stageTarget));
+});
 function settleVertical(){
  if(getComputedStyle(document.documentElement).scrollSnapType==="none")return;
  const progress=scrollProgressAt(scrollY,snapStops());

@@ -72,6 +72,9 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const regions=()=>evaluate('[".question",".scene-viewport",".picker-viewport"].map(s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})');
   assert.ok(await evaluate('(()=>{const q=getComputedStyle(document.querySelector(".question")),p=document.querySelector(".picker-viewport");return p&&q.backgroundColor!=="rgba(0, 0, 0, 0)"&&parseFloat(q.borderTopWidth)>0&&parseFloat(q.borderTopLeftRadius)>0&&getComputedStyle(p).backgroundColor==="rgba(0, 0, 0, 0)"})()'),'only top has rounded bordered surface');
   const initialRegions=await regions();
+  const wideComposition=()=>evaluate('(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect(),screen=rect(".screen"),q=rect(".question"),v=rect(".scene-viewport"),p=rect(".picker-viewport"),c=rect(".scene");return {wide:screen.width>=document.documentElement.clientWidth-1,left:p.right<=v.left+1,right:v.x>screen.x+screen.width/3,aligned:Math.abs(q.x+q.width/2-v.x-v.width/2)<2,above:q.bottom<=v.top+1,fit:c.width<=Math.min(v.width,v.height)+1,scene:c.width,overflow:document.documentElement.scrollWidth>innerWidth,count:document.querySelectorAll(".scene canvas").length}})()');
+  const assertWideComposition=async()=>{const p=await wideComposition();assert.ok(p.wide&&p.left&&p.right&&p.aligned&&p.above&&p.fit&&!p.overflow&&p.count===1,JSON.stringify(p));return p};
+  assert.ok((await assertWideComposition()).scene>390,'desktop canvas container uses available space');
   const swatchGeometry=()=>evaluate('[".colors",".ink-options"].map(s=>{const t=document.querySelector(s),i=t.querySelector("[role=option][data-selected=true]"),f=i.querySelector(".picker-face"),p=t.closest(".color-panel"),style=(e,keys)=>keys.map(k=>getComputedStyle(e)[k]);return {track:style(t,["width","gap","paddingTop","paddingBottom","paddingLeft","paddingRight"]),panel:style(p,["paddingTop","paddingBottom","marginLeft","marginRight"]),item:style(i,["width","height","gap"]),face:style(f,["width","height","borderRadius","boxShadow"]),children:i.children.length,accessible:[...t.querySelectorAll("[role=option]")].every(e=>!!e.getAttribute("aria-label"))}})');
   const assertSharedSwatches=async()=>{const [body,ink]=await swatchGeometry();assert.deepEqual(ink,body,'Color and Ink share swatch geometry');assert.equal(body.children,1,'no visible swatch labels');assert.equal(body.accessible,true)};
   await assertSharedSwatches();
@@ -108,7 +111,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    assert.equal(p.selected,1);
   }
   await centered('.colors','color-red');
-  assert.ok(Math.abs((await inspect('.colors')).width-390*.916)<2,'restore original color palette inset');
+  assert.ok(Math.abs((await inspect('.colors')).width-(await evaluate('document.querySelector(".picker-viewport").clientWidth'))*.916)<2,'preserve palette inset relative to its own region');
   assert.ok(await evaluate('getComputedStyle(document.querySelector(".colors .picker-face")).animationName==="none"'),'only GSAP owns picker scaling');
   const colorDrag=await evaluate('(()=>{const r=document.querySelector(".colors").getBoundingClientRect();return {x:r.x+r.width*.76,y:r.y+r.height/2}})()');
   await send('Input.dispatchMouseEvent',{type:'mousePressed',...colorDrag,button:'left',buttons:1,clickCount:1});
@@ -394,6 +397,30 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    }
    console.log('PASS layout '+w+'x'+h);
   }
+  // The wide grid is determined by available width, independent of input device.
+  for(const [w,h] of [[960,768],[1024,600],[1440,900],[1844,786],[1920,1080]]){
+   await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});
+   await delay(250);
+   const layout=await assertWideComposition();
+   const fixed=await regions();
+   for(const [step,panel] of [[0,'.colors'],[1,'.shape-options'],[2,'.font-options'],[3,'.ink-options'],[4,'.filler-options']]){
+    await evaluate('window.scrollTo(0,'+(await stops())[step]+')');
+    await until('!document.querySelector('+JSON.stringify(panel)+').closest("[inert]")');
+    await assertWideComposition();
+    assert.equal(await evaluate('document.querySelector(".desktop-steps [aria-current=step]").dataset.stageTarget'),String(step),'desktop navigation follows actual stage');
+    assert.deepEqual(await regions(),fixed,'stable desktop regions across stages');
+   }
+   if(w===1440){
+    const xy=await evaluate('(()=>{const r=document.querySelector(".desktop-steps button:first-child").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+    await send('Input.dispatchMouseEvent',{type:'mousePressed',...xy,button:'left',buttons:1,clickCount:1});
+    await send('Input.dispatchMouseEvent',{type:'mouseReleased',...xy,button:'left',buttons:0,clickCount:1});
+    await stage('color','.colors');
+   }
+   console.log('PASS intrinsic wide composition '+w+'x'+h+'; scene '+layout.scene);
+  }
+  await send('Emulation.setDeviceMetricsOverride',{width:768,height:1024,deviceScaleFactor:1,mobile:false});
+  await delay(200);
+  assert.ok(await evaluate('document.querySelector(".picker-viewport").getBoundingClientRect().top>=document.querySelector(".scene-viewport").getBoundingClientRect().bottom-1'),'narrow tablet retains stacked composition');
   // A real horizontal touch gesture in the lower picker must not move the vertical stage.
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
