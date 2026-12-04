@@ -72,6 +72,9 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const regions=()=>evaluate('[".question",".scene-viewport",".picker-viewport"].map(s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})');
   assert.ok(await evaluate('(()=>{const q=getComputedStyle(document.querySelector(".question")),p=document.querySelector(".picker-viewport");return p&&q.backgroundColor!=="rgba(0, 0, 0, 0)"&&parseFloat(q.borderTopWidth)>0&&parseFloat(q.borderTopLeftRadius)>0&&getComputedStyle(p).backgroundColor==="rgba(0, 0, 0, 0)"})()'),'only top has rounded bordered surface');
   const initialRegions=await regions();
+  const swatchGeometry=()=>evaluate('[".colors",".ink-options"].map(s=>{const t=document.querySelector(s),i=t.querySelector("[role=option]"),f=i.querySelector(".picker-face"),p=t.closest(".color-panel"),style=(e,keys)=>keys.map(k=>getComputedStyle(e)[k]);return {track:style(t,["width","gap","paddingTop","paddingBottom","paddingLeft","paddingRight"]),panel:style(p,["paddingTop","paddingBottom","marginLeft","marginRight"]),item:style(i,["width","height","gap"]),face:style(f,["width","height","borderRadius","boxShadow"]),children:i.children.length,accessible:[...t.querySelectorAll("[role=option]")].every(e=>!!e.getAttribute("aria-label"))}})');
+  const assertSharedSwatches=async()=>{const [body,ink]=await swatchGeometry();assert.deepEqual(ink,body,'Color and Ink share swatch geometry');assert.equal(body.children,1,'no visible swatch labels');assert.equal(body.accessible,true)};
+  await assertSharedSwatches();
   assert.ok(await evaluate('[".color-token",".ink-option"].every(s=>{const a=document.querySelector(s+"[data-selected=true] .picker-face"),b=document.querySelector(s+"[data-selected=false] .picker-face");return a&&b&&getComputedStyle(a).boxShadow===getComputedStyle(b).boxShadow})'),'selected color swatches have no decorative outer rings');
   assert.ok(await evaluate('document.querySelector(".grab-hit:not([hidden])")!==null'),'front die has a dedicated touch target');
   assert.equal(await evaluate('document.querySelectorAll(".palette-pagination,.shape-pagination,.filler-pagination,.filler-current").length'),0,'no pagination dots or duplicate filler caption');
@@ -378,6 +381,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   for(const [w,h] of [[320,360],[320,410],[320,580],[390,520],[390,844],[430,932]]){
    await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await delay(200);
    const mobileRegions=await regions();
+    await assertSharedSwatches();
    const sceneWidth=await evaluate('document.querySelector(".scene").getBoundingClientRect().width');
    assert.ok(sceneWidth>=319.9&&sceneWidth<=390.1,'scene min/max');
    if(h<=410)assert.ok(mobileRegions[1][3]<sceneWidth,'short screen crops scene');

@@ -122,15 +122,12 @@ background-blend-mode:exclusion,difference,normal;}
 .question span{grid-area:1/1;display:grid;place-items:center;padding:10px 12px;min-width:0}
 .question span[aria-hidden=true],.color-panel[inert]{opacity:0}
 
-.font-panel,.ink-panel{display:grid;align-content:center;gap:0;padding:0;overflow:visible}
+.font-panel{display:grid;align-content:center;gap:0;padding:0;overflow:visible}
 .font-options{--slot:86px;padding-block:5px}
 .font-option{height:60px;grid-template-rows:1fr auto}
 .font-sample{width:36px;height:36px;background-size:800% 400%;background-position:57.142857% 66.666667%}
 .font-option .picker-face{opacity:.55}
 .font-option[data-selected=true] .picker-face{opacity:1}
-.ink-options{--slot:76px;padding-block:4px}
-.ink-option{height:38px;grid-template-rows:1fr auto}
-.ink-option .picker-face{width:22px;aspect-ratio:1;border-radius:50%;background:var(--ink-swatch);box-shadow:inset 0 0 0 1px #ffffff35}
 .font-scroll{cursor:default}
 .numeral-hero-drag{position:absolute;z-index:3;left:50%;top:50%;width:68%;aspect-ratio:1;transform:translate(-50%,-50%);clip-path:circle(50%);touch-action:none;cursor:grab}
 .numeral-hero-drag[hidden],.grab-hit[hidden]{display:none}
@@ -172,7 +169,7 @@ background-blend-mode:exclusion,difference,normal;}
 .filler-photo{width:100%;height:100%;object-fit:cover;display:block;border:1px solid #ffffff20;border-radius:50%;pointer-events:none}
 .filler-option[data-selected=true] .filler-photo{border-color:var(--color-accent)}
 .filler-label{min-height:23px;display:grid;place-items:center;white-space:normal}
-@media(max-height:650px){.font-options{padding-block:2px}.font-option{height:48px}.font-sample{width:29px;height:29px}.ink-options{padding-block:2px}.ink-option{height:34px}.ink-option .picker-face{width:18px}.filler-options{padding-block:3px;--slot:60px}.filler-panel{gap:2px}}
+@media(max-height:650px){.font-options{padding-block:2px}.font-option{height:48px}.font-sample{width:29px;height:29px}.filler-options{padding-block:3px;--slot:60px}.filler-panel{gap:2px}}
 
 .question,.picker-viewport{position:relative}
 .question .inspect-heading{position:absolute;inset:0;display:grid;grid-template-columns:1fr 44px;align-items:center;padding:0 4px 0 16px}
@@ -473,7 +470,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active}){
    const strip=document.createElement('div');strip.className='picker-strip';strip.dataset.copy=String(copy);
    if(copy!==1)strip.setAttribute('aria-hidden','true');else strip.setAttribute('role','presentation');
    items.forEach((item,i)=>{
-    const b=document.createElement('div');b.className='picker-item '+kind+'-option';if(kind==='color')b.classList.add('color-token');
+    const b=document.createElement('div');b.className='picker-item '+kind+'-option';
     b.dataset.index=String(i);b.dataset[kind]=item.id;
     if(copy===1){b.id=kind+'-'+item.id;b.setAttribute('role','option');b.setAttribute('aria-label',item.name)}
     content(b,item);strip.append(b);
@@ -523,6 +520,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active}){
 function face(b,cls='',text=''){
  const e=document.createElement('span');e.className='picker-face '+cls;e.setAttribute('aria-hidden','true');e.textContent=text;b.append(e);return e;
 }
+function swatch(b,item){b.classList.add('color-token');b.style.setProperty('--swatch',item.swatch);face(b)}
 function label(b,name,cls=''){
  const e=document.createElement('span');e.className='picker-label '+cls;e.textContent=name;b.append(e);return e;
 }
@@ -533,9 +531,9 @@ function selectColor(item){
  for(const die of dice)die.img.src='/models/set-prototype/'+die.model+'-'+item[4]+'.webp';
  window.updateCastColor?.(item[3]);
 }
-colorPicker=createPicker(scroller,palette.map(item=>({id:item[0],name:item[1],item})),{
+colorPicker=createPicker(scroller,palette.map(item=>({id:item[0],name:item[1],swatch:item[2],item})),{
  kind:'color',initial:palette.indexOf(selected),active:()=>visualScroll===0,
- content(b,entry){b.style.setProperty('--swatch',entry.item[2]);face(b)},
+ content:swatch,
  onSelect(entry){selectColor(entry.item)}
 });
 selectColor(selected);
@@ -567,9 +565,9 @@ const fontPicker=createPicker(fontOptions,fonts.map(([id,name])=>({id,name})),{
  content(b,item){face(b,'font-sample').style.backgroundImage='url(/numerals/'+item.id+'.webp)';label(b,item.name)},
  onSelect(item,i){chooseFont(i)}
 });
-const inkPicker=createPicker(inkOptions,numeralColors,{
+const inkPicker=createPicker(inkOptions,numeralColors.map(item=>({...item,swatch:item.paint})),{
  kind:'ink',active:()=>visualScroll===3,
- content(b,item){b.style.setProperty('--ink-swatch',item.paint);face(b);label(b,item.name)},
+ content:swatch,
  onSelect(item){activeInk=item.id;document.documentElement.dataset.setInk=activeInk;window.updateInk?.(activeInk)}
 });
 fontScroll.addEventListener('scroll',()=>{if(visualScroll===2)chooseFont(Math.round(fontScroll.scrollLeft/fontRange()*(fonts.length-1)),false)},{passive:true});
