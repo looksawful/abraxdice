@@ -186,27 +186,34 @@ background-blend-mode:exclusion,difference,normal;}
 .screen[data-inspect]:not([data-inspect=group]) .color-panel{visibility:hidden}
 .screen[data-inspect]:not([data-inspect=group]) .trajectory-controls{visibility:hidden}
 .screen[data-stage=filler] .scene{cursor:pointer}
-/* Composition only. The wide grid needs room for navigation, a 16rem picker,
-   a 24rem scene and gutters. All five stages share the same named areas. */
+/* Reference 1844 x 786: the question sits at 67% of the width, its
+   frame is 35.5% wide, and the navigation/picker reserve their own room.
+   Switch layout only when the minimum content sizes and gutters fit. */
 .desktop-header,.desktop-steps{display:none}
-@media(min-width:58rem){
+@media(min-width:58rem) and (min-height:34rem){
  .scroll-track{--screen-width:100%}
- .screen{inset:0 0 auto;block-size:100svh;
-  padding:clamp(1rem,2vw,2rem);
-  gap:clamp(.75rem,1.3vw,1.5rem);
+ .screen{--layout-pad:clamp(1rem,2vw,2rem);--layout-gap:clamp(.75rem,1.3vw,1.5rem);
+  --nav-min:9rem;--picker-min:20rem;--scene-min:24rem;--scene-height-min:20rem;
+  inset:0 0 auto;block-size:100svh;padding:var(--layout-pad);gap:var(--layout-gap);
   grid-template:
    "header header header" auto
    "steps picker question" auto
-   "steps picker scene" minmax(0,1fr)
-   / minmax(max-content,.6fr) minmax(16rem,1.4fr) minmax(24rem,2fr)}
- .desktop-header{grid-area:header;display:flex;align-items:center;justify-content:space-between}
- .desktop-steps{grid-area:steps;display:grid;align-content:center;justify-items:start;gap:0;min-inline-size:0}
+   "steps picker scene" minmax(var(--scene-height-min),1fr)
+   / minmax(var(--nav-min),.7fr) minmax(var(--picker-min),1.4fr) minmax(var(--scene-min),3.9fr)}
+ .desktop-header{grid-area:header;display:flex;align-items:center;justify-content:space-between;font-size:clamp(1rem,1vw,1.125rem)}
+ .desktop-steps{grid-area:steps;display:grid;align-content:center;justify-items:start;gap:0;min-inline-size:0;font-size:clamp(1rem,1vw,1.125rem)}
  .desktop-steps button{min-block-size:44px;background:transparent;color:inherit;border:0;text-align:start;padding-inline:0}
- .question{grid-area:question;justify-self:center;inline-size:min(100%,36rem);margin:0}
+ .question{grid-area:question;justify-self:center;inline-size:min(100%,clamp(24rem,35.5vw,46rem));min-block-size:clamp(3.75rem,6.7vw,7.75rem);font-size:clamp(1.25rem,2.1vw,2.5rem);margin:0}
  .scene-viewport{grid-area:scene;min-inline-size:0;min-block-size:0}
  .scene{inline-size:min(100cqi,100cqb)}
  .picker-viewport{grid-area:picker;align-self:center;min-inline-size:0;container-type:inline-size}
  .screen[data-grab=true] .desktop-steps{pointer-events:none}
+}
+/* Once the title and cart fit side by side, place the header on the same
+   top edge as the question, as in the authored reference. */
+@media(min-width:80rem) and (min-height:34rem){
+ .screen{grid-template-areas:"steps picker question" "steps picker scene";grid-template-rows:auto minmax(var(--scene-height-min),1fr)}
+ .desktop-header{position:absolute;inset:var(--layout-pad) var(--layout-pad) auto;grid-area:auto;pointer-events:none}
 }
 </style>
 <script src="/gsap.js"></script>
