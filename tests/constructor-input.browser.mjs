@@ -362,6 +362,21 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
 
   await wheel('.font-scroll',0,120,8);await until('window.preview.font==="avqest"&&document.documentElement.dataset.loadedFont==="avqest"');await centered('.font-options','font-avqest');
   await wheel('.font-options',0,120);await until('window.preview.font==="renata-cat"&&document.documentElement.dataset.loadedFont==="renata-cat"');await centered('.font-options','font-renata-cat');
+  const fontInspectConfig=await evaluate('JSON.stringify(window.preview.configuration)');
+  const fontInspectY=await evaluate('scrollY');
+  const numeralPoint=await evaluate('(()=>{const r=document.querySelector(".numeral-hero-drag").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',...numeralPoint,button:'left',buttons:1,clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',...numeralPoint,button:'left',buttons:0,clickCount:1});
+  await until('document.querySelector(".font-inspect")?.open===true');
+  await until('document.querySelector(".font-inspect img").complete&&document.querySelector(".font-inspect img").naturalWidth>0');
+  assert.ok(await evaluate(`(()=>{const d=document.querySelector(".font-inspect"),i=d.querySelector("img"),r=i.getBoundingClientRect();return i.getAttribute("src")==="/numerals/renata-cat.webp"&&r.width>400&&r.right<=innerWidth&&r.bottom<=innerHeight&&d.querySelector("h2").textContent==="Renata CAT"})()`),'actual selected font atlas fits desktop Inspect');
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await until('!document.querySelector(".font-inspect").open');
+  assert.equal(await evaluate('scrollY'),fontInspectY);
+  assert.equal(await evaluate('JSON.stringify(window.preview.configuration)'),fontInspectConfig);
+  console.log('PASS desktop font Inspect shows real numerals and preserves selection');
+
   await wheel('.font-scroll',0,120);await stage('numerals','.ink-panel');
   assert.equal(await evaluate('window.preview.groupDirection'),-1);
   const t1=await evaluate(orbitT);await delay(200);assert.ok(await evaluate(orbitT)<t1,'Ink retains negative satellite phase');
