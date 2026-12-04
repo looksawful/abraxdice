@@ -95,7 +95,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
 
 
   // The left menu must remain clear even when the legacy glass flag is toggled.
-  assert.ok(await evaluate(`(()=>{const panels=[...document.querySelectorAll(".picker-viewport .color-panel")];const menu=[...document.querySelectorAll(".desktop-header,.desktop-steps,.desktop-steps button,.picker-viewport,.picker-track"),...panels];const clear=e=>{const c=getComputedStyle(e);return c.backgroundColor==="rgba(0, 0, 0, 0)"&&c.backgroundImage==="none"&&c.boxShadow==="none"&&c.backdropFilter==="none"&&parseFloat(c.borderTopWidth)===0};for(const p of panels)p.dataset.surfaceHidden="false";try{return menu.every(clear)&&panels.filter(p=>p.dataset.variant!=="edge-light").every(p=>["::before","::after"].every(pseudo=>getComputedStyle(p,pseudo).content==="none"||getComputedStyle(p,pseudo).display==="none"))}finally{for(const p of panels)p.dataset.surfaceHidden="true"}})()`),'desktop menu stays transparent; only the approved font edge-light variant may draw edges');
+  assert.ok(await evaluate(`(()=>{const panels=[...document.querySelectorAll(".picker-viewport .color-panel")];const menu=[...document.querySelectorAll(".desktop-header,.desktop-steps,.desktop-steps button,.picker-viewport,.picker-track"),...panels];const clear=e=>{const c=getComputedStyle(e);return c.backgroundColor==="rgba(0, 0, 0, 0)"&&c.backgroundImage==="none"&&c.boxShadow==="none"&&c.backdropFilter==="none"&&parseFloat(c.borderTopWidth)===0};for(const p of panels)p.dataset.surfaceHidden="false";try{return menu.every(clear)&&panels.every(p=>["::before","::after"].every(pseudo=>getComputedStyle(p,pseudo).content==="none"||getComputedStyle(p,pseudo).display==="none"))}finally{for(const p of panels)p.dataset.surfaceHidden="true"}})()`),'desktop menu stays fully transparent without decorative edges');
 
   const redAtmosphere=await atmosphere();
   assert.ok(redAtmosphere&&redAtmosphere!=="transparent",'initial red atmosphere');
@@ -124,9 +124,8 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   assert.ok(await evaluate('document.querySelector(".grab-hit:not([hidden])")!==null'),'front die has a dedicated touch target');
   assert.equal(await evaluate('document.querySelectorAll(".palette-pagination,.filler-pagination,.filler-current").length'),0,'no unrelated pagination or duplicate filler caption');
   assert.ok(await evaluate('document.querySelector(".shape-pagination")?.hidden===true'),'shape pagination only appears on Shape');
-  const outlineColor=()=>evaluate('getComputedStyle(document.querySelector(".font-panel"),"::before").backgroundImage');
-  const redOutline=await outlineColor();
-  assert.ok(await evaluate(`(()=>{const panel=document.querySelector(".font-panel"),edges=["::before","::after"].map(p=>getComputedStyle(panel,p));return panel.dataset.variant==="edge-light"&&edges.every(e=>e.display!=="none"&&e.backgroundImage.includes("linear-gradient")&&e.pointerEvents==="none"&&parseFloat(e.width)<=2)&&[...document.querySelectorAll(".font-sample,.font-inspect img,.scene canvas")].every(e=>getComputedStyle(e).filter==="none")})()`),'desktop edge-light belongs to the font controls, never glyphs or canvas');
+  const assertFontClear=async()=>assert.ok(await evaluate(`(()=>{const panel=document.querySelector(".font-panel");return ["::before","::after"].every(p=>getComputedStyle(panel,p).display==="none")&&[...document.querySelectorAll(".font-sample,.font-inspect img,.scene canvas")].every(e=>getComputedStyle(e).filter==="none")})()`),'font panel, glyphs and canvas remain unframed');
+  await assertFontClear();
 
   assert.ok(await evaluate('(()=>{const q=document.querySelector(".question").getBoundingClientRect(),s=document.querySelector(".scene").getBoundingClientRect(),p=document.querySelector(".price"),h=document.querySelector(".scroll-hint");return q.bottom<=s.top+1&&!p&&!h})()'),'question above dice, price and hint absent');
   const selectors=['.colors','.shape-options','.font-options','.ink-options','.filler-options'];
@@ -299,7 +298,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await delay(950);
   const blueAtmosphere=await atmosphere();
   assert.notEqual(blueAtmosphere,redAtmosphere,'body color changes the atmospheric color');
-  assert.notEqual(await outlineColor(),redOutline,'font outline follows body hue');
+  await assertFontClear();
   await wheel('.scene',0,120);
   const transitionStart=Date.now();
   await until('window.preview.sceneMoving');
