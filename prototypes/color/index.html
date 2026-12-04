@@ -231,6 +231,10 @@ background-blend-mode:exclusion,difference,normal;}
  .scene{inline-size:min(100cqi,100cqb)}
  .picker-viewport{grid-area:picker;align-self:stretch;min-inline-size:0;min-block-size:0;container-type:size;padding:0;grid-template:minmax(0,1fr)/minmax(0,1fr)}
  .picker-viewport .color-panel{min-block-size:0;min-inline-size:0;padding:0;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+ /* Desktop menu is unconditionally clear, even if the preserved glass
+    experiment is enabled elsewhere. Only the common screen paints the background. */
+ .desktop-header,.desktop-steps,.desktop-steps button,.picker-viewport,.picker-viewport .color-panel,.picker-track{background:transparent;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+ .picker-viewport .color-panel::before,.picker-viewport .color-panel::after{display:none}
  .picker-viewport .picker-track{--slot:clamp(5rem,18.3svh,9.5rem);--gap:8px;--sample:clamp(4rem,min(40cqw,21svh),10.5rem);flex-direction:column;inline-size:100%;block-size:100%;min-block-size:0;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;padding: max(0px,calc((100cqb - var(--slot))/2)) 0;touch-action:pan-y}
  .picker-viewport .picker-track.is-dragging{scroll-snap-type:none}
  .picker-track[data-looping=true]{mask-image:linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent)}
