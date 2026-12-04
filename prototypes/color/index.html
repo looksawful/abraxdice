@@ -158,7 +158,7 @@ background-blend-mode:exclusion,difference,normal;}
 .screen[data-stage=color] .scene,.screen[data-stage=filler] .scene{touch-action:pan-y}
 .screen[data-stage=numerals][data-ink-step=true] .font-scroll{overflow-x:hidden;touch-action:pan-y}
 .shape-panel{padding-inline:0;align-content:center}
-.shape-options{--slot:120px;padding-block:12px}
+.shape-options{--slot:clamp(72px,29cqw,120px);padding-block:12px;touch-action:pan-y}
 .shape-option{height:52px;font-size:16px}
 .shape-option .picker-face{opacity:.5}
 .shape-option[data-selected=true] .picker-face{opacity:1}
@@ -189,6 +189,8 @@ background-blend-mode:exclusion,difference,normal;}
 .filler-option .picker-face{width:83.3333%;height:calc(var(--card-h) * .833333);display:grid;place-items:center}
 .filler-photo{width:100%;height:100%;object-fit:cover;display:block;border:1px solid #ffffff20;border-radius:50%;pointer-events:none}
 .filler-option[data-selected=true] .filler-photo{border-color:var(--color-accent)}
+/* Shared spatial defocus for round samples; labels and text-only forms are untouched. */
+.color-token .picker-face,.filler-option .picker-face{filter:url(#picker-left-blur)}
 .filler-label{min-height:23px;display:grid;place-items:center;white-space:normal}
 @media(max-height:650px){.font-options{padding-block:2px}.font-option{height:48px}.font-sample{width:29px;height:29px}.filler-options{padding-block:3px;--slot:60px}.filler-panel{gap:2px}}
 
@@ -258,6 +260,7 @@ background-blend-mode:exclusion,difference,normal;}
  .picker-viewport .color-token .picker-face,.picker-viewport .font-sample{inline-size:var(--sample);block-size:auto;aspect-ratio:1}
  .picker-viewport .picker-label{display:block;min-inline-size:0;max-inline-size:var(--label-room);justify-self:start;padding-inline:.375rem 0;font-size:var(--label-size);line-height:1.2;text-align:start;overflow-wrap:normal;word-break:normal;text-wrap:pretty;opacity:var(--picker-emphasis,.55);scale:var(--picker-label-scale,1);transform-origin:left center}
  .picker-viewport .picker-item[data-selected=true] .picker-label{color:var(--color-accent);opacity:1}
+ .picker-viewport .shape-options{touch-action:pan-x}
  .picker-viewport .shape-option{grid-template-columns:1fr;font-size:clamp(1.25rem,2vw,2.25rem)}
  .picker-viewport .filler-option .picker-face{inline-size:var(--sample);block-size:auto;aspect-ratio:1}
  .picker-viewport .filler-label{min-block-size:0}
@@ -304,6 +307,25 @@ background-blend-mode:exclusion,difference,normal;}
 <header class="desktop-header"><span>abraxdice</span><span>Корзина</span></header>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
 <filter id="source-opacity" x="-150%" y="-150%" width="400%" height="400%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="4.3"/></feComponentTransfer></filter>
+<!-- Progressive defocus across each disc, not between carousel items.
+     Four complementary alpha weights blend premultiplied images in sRGB.
+     The left feather ends before the scroll boundary; the right stays sharp. -->
+<filter id="picker-left-blur" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" x="-.25" y="-.25" width="1.5" height="1.5" color-interpolation-filters="sRGB">
+ <feGaussianBlur in="SourceGraphic" stdDeviation="0.045" x="-.25" y="-.25" width="1.5" height="1.5" result="blur0"/>
+ <feGaussianBlur in="SourceGraphic" stdDeviation="0.027" x="-.25" y="-.25" width="1.5" height="1.5" result="blur1"/>
+ <feGaussianBlur in="SourceGraphic" stdDeviation="0.012" x="-.25" y="-.25" width="1.5" height="1.5" result="blur2"/>
+ <feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221000%22%20height%3D%221000%22%20viewBox%3D%220%200%201000%201000%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22w%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%220.153333%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%220.233333%22%20stop-color%3D%22white%22%20stop-opacity%3D%221%22%2F%3E%3Cstop%20offset%3D%220.446667%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%221000%22%20height%3D%221000%22%20fill%3D%22url(%23w)%22%2F%3E%3C%2Fsvg%3E" preserveAspectRatio="none" x="-.25" y="-.25" width="1.5" height="1.5" result="weight0"/>
+ <feComposite in="blur0" in2="weight0" operator="in" x="-.25" y="-.25" width="1.5" height="1.5" result="band0"/>
+ <feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221000%22%20height%3D%221000%22%20viewBox%3D%220%200%201000%201000%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22w%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%220.233333%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%220.446667%22%20stop-color%3D%22white%22%20stop-opacity%3D%221%22%2F%3E%3Cstop%20offset%3D%220.6%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%221000%22%20height%3D%221000%22%20fill%3D%22url(%23w)%22%2F%3E%3C%2Fsvg%3E" preserveAspectRatio="none" x="-.25" y="-.25" width="1.5" height="1.5" result="weight1"/>
+ <feComposite in="blur1" in2="weight1" operator="in" x="-.25" y="-.25" width="1.5" height="1.5" result="band1"/>
+ <feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221000%22%20height%3D%221000%22%20viewBox%3D%220%200%201000%201000%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22w%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%220.446667%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%220.6%22%20stop-color%3D%22white%22%20stop-opacity%3D%221%22%2F%3E%3Cstop%20offset%3D%220.686667%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%221000%22%20height%3D%221000%22%20fill%3D%22url(%23w)%22%2F%3E%3C%2Fsvg%3E" preserveAspectRatio="none" x="-.25" y="-.25" width="1.5" height="1.5" result="weight2"/>
+ <feComposite in="blur2" in2="weight2" operator="in" x="-.25" y="-.25" width="1.5" height="1.5" result="band2"/>
+ <feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221000%22%20height%3D%221000%22%20viewBox%3D%220%200%201000%201000%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22w%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%220.6%22%20stop-color%3D%22white%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%220.686667%22%20stop-color%3D%22white%22%20stop-opacity%3D%221%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22white%22%20stop-opacity%3D%221%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%221000%22%20height%3D%221000%22%20fill%3D%22url(%23w)%22%2F%3E%3C%2Fsvg%3E" preserveAspectRatio="none" x="-.25" y="-.25" width="1.5" height="1.5" result="weight3"/>
+ <feComposite in="SourceGraphic" in2="weight3" operator="in" x="-.25" y="-.25" width="1.5" height="1.5" result="band3"/>
+ <feComposite in="band0" in2="band1" operator="arithmetic" k2="1" k3="1" x="-.25" y="-.25" width="1.5" height="1.5" result="left"/>
+ <feComposite in="left" in2="band2" operator="arithmetic" k2="1" k3="1" x="-.25" y="-.25" width="1.5" height="1.5" result="middle"/>
+ <feComposite in="middle" in2="band3" operator="arithmetic" k2="1" k3="1" x="-.25" y="-.25" width="1.5" height="1.5"/>
+</filter>
 </defs></svg>
 <div class="star-stack upper" aria-hidden="true" hidden></div>
 <div class="star-stack lower" aria-hidden="true" hidden></div>
@@ -516,7 +538,7 @@ function inspectFinished(phase){
 // One picker, two axes. Match the available-space layout, not the input device.
 const widePickers=matchMedia('(min-width:58rem) and (min-height:34rem)');
 // The five pickers share the original palette's scroll-driven focus and loop.
-function createPicker(root,items,{kind,initial=0,content,onSelect,active}){
+function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueCycle=false}){
  let index=initial,looping=false,drag=null,frame=0,timer=0,extent=0,suppressClick=false;
  let focusItems=[];
  const tokens=()=>Array.from(root.querySelectorAll('.picker-item'));
@@ -565,7 +587,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active}){
  }
  function update(){
   frame=0;focus();
-  if(!active())return;
+  if(!active()||(uniqueCycle&&drag))return;
   const b=nearest();if(b)commit(Number(b.dataset.index));
  }
  function settle(){
@@ -582,7 +604,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active}){
  }
  function recenter(){center(middle(index))}
  function go(i,animate=true){
-  i=looping?(i+items.length)%items.length:Math.max(0,Math.min(items.length-1,i));
+  i=looping?((i%items.length)+items.length)%items.length:Math.max(0,Math.min(items.length-1,i));
   const b=nearest(),all=tokens();
   // Choose closest physical copy of the requested logical item.
   const target=all.filter(t=>Number(t.dataset.index)===i).reduce((best,t)=>!best||Math.abs(position(t)-scroll())<Math.abs(position(best)-scroll())?t:best,null);
@@ -591,6 +613,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active}){
  }
  function step(dir){
   if(!active())return;
+  if(uniqueCycle){go(index+dir);return}
   const b=nearest(),all=tokens();
   const adjacent=all[all.indexOf(b)+dir];
   if(adjacent){center(adjacent,true);if(paletteMotion.matches){update();settle()}}
@@ -598,9 +621,9 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active}){
  }
  function rebuild(){
   clearTimeout(timer);cancelAnimationFrame(frame);frame=0;
-  looping=!paletteMotion.matches;root.dataset.looping=String(looping);
+  looping=uniqueCycle||!paletteMotion.matches;root.dataset.looping=String(looping);
   const fragment=document.createDocumentFragment();
-  for(const copy of looping?[0,1,2]:[1]){
+  for(const copy of looping&&!uniqueCycle?[0,1,2]:[1]){
    const strip=document.createElement('div');strip.className='picker-strip';strip.dataset.copy=String(copy);
    if(copy!==1)strip.setAttribute('aria-hidden','true');else strip.setAttribute('role','presentation');
    items.forEach((item,i)=>{
@@ -628,22 +651,28 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active}){
   if(b&&!suppressClick&&active())center(b,true);
  });
  root.addEventListener('pointerdown',event=>{
-  if(event.pointerType==='mouse'&&event.button===0&&active()){
-   suppressClick=false;drag={id:event.pointerId,start:vertical()?event.clientY:event.clientX,offset:scroll(),moved:false};
+  if((event.pointerType==='mouse'||(uniqueCycle&&event.pointerType==='touch'))&&event.isPrimary&&event.button===0&&active()){
+   suppressClick=false;drag={id:event.pointerId,start:vertical()?event.clientY:event.clientX,cross:vertical()?event.clientX:event.clientY,offset:scroll(),index,moved:false};
   }
  });
  root.addEventListener('pointermove',event=>{
   if(!drag||drag.id!==event.pointerId)return;
-  if(!(event.buttons&1)){finish(event);return}
+  if(event.pointerType==='mouse'&&!(event.buttons&1)){finish(event);return}
   const delta=(vertical()?event.clientY:event.clientX)-drag.start;if(!drag.moved&&Math.abs(delta)<5)return;
+  if(uniqueCycle&&!drag.moved&&event.pointerType==='touch'&&Math.abs((vertical()?event.clientX:event.clientY)-drag.cross)>Math.abs(delta))return;
   if(!drag.moved){drag.moved=true;suppressClick=true;root.classList.add('is-dragging');root.setPointerCapture(event.pointerId)}
   event.preventDefault();root[vertical()?'scrollTop':'scrollLeft']=drag.offset-delta;
  });
  function finish(event){
   if(!drag||drag.id!==event.pointerId)return;
-  const moved=drag.moved;drag=null;root.classList.remove('is-dragging');
+  if(event.type==='lostpointercapture'&&event.target!==root)return;
+  const ended=drag,moved=drag.moved;drag=null;root.classList.remove('is-dragging');
   if(root.hasPointerCapture(event.pointerId))root.releasePointerCapture(event.pointerId);
-  if(moved){center(nearest(),true);setTimeout(()=>{suppressClick=false},0)}
+  if(moved){
+   if(uniqueCycle){const delta=(vertical()?event.clientY:event.clientX)-ended.start;go(event.type==='pointerup'&&Math.abs(delta)>36?ended.index+(delta<0?1:-1):ended.index)}
+   else center(nearest(),true);
+   setTimeout(()=>{suppressClick=false},0)
+  }
  }
  for(const name of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(name,finish);
  paletteMotion.addEventListener('change',rebuild);
@@ -685,7 +714,7 @@ const fontOptions=document.querySelector('.font-options'),inkOptions=document.qu
 let fontIndex=0,shapeTarget=null;
 const shapeItems=[{id:'crystal',name:'Crystal'},{id:'pyramid',name:'Pyramid'}];
 const shapePicker=createPicker(shapeOptions,shapeItems,{
- kind:'shape',active:()=>visualScroll===1,
+ kind:'shape',uniqueCycle:true,active:()=>visualScroll===1,
  content(b,item){face(b,'',item.name)},onSelect(item,i){selectShape(i,false,true)}
 });
 const fontRange=()=>Math.max(1,fontScroll.scrollWidth-fontScroll.clientWidth);

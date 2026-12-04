@@ -115,6 +115,11 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const swatchGeometry=()=>evaluate('[".colors",".ink-options"].map(s=>{const t=document.querySelector(s),i=t.querySelector("[role=option][data-selected=true]"),f=i.querySelector(".picker-face"),p=t.closest(".color-panel"),style=(e,keys)=>keys.map(k=>getComputedStyle(e)[k]);return {track:style(t,["width","gap","paddingTop","paddingBottom","paddingLeft","paddingRight"]),panel:style(p,["paddingTop","paddingBottom","marginLeft","marginRight"]),item:style(i,["width","height","gap"]),face:style(f,["width","height","borderRadius","boxShadow"]),children:[...i.children].filter(e=>getComputedStyle(e).display!=="none").length,accessible:[...t.querySelectorAll("[role=option]")].every(e=>!!e.getAttribute("aria-label"))}})');
   const assertSharedSwatches=async()=>{const [body,ink]=await swatchGeometry();assert.deepEqual(ink,body,'Color and Ink share swatch geometry');assert.equal(body.children,await evaluate('document.querySelector(".colors").getAttribute("aria-orientation")==="vertical"')?2:1,'desktop names, no mobile swatch labels');assert.equal(body.accessible,true)};
   await assertSharedSwatches();
+  const assertDirectionalBlur=async()=>{
+   assert.ok(await evaluate(`(()=>{const rounds=[...document.querySelectorAll(".color-token .picker-face,.filler-option .picker-face")],others=[...document.querySelectorAll(".shape-option .picker-face,.font-option .picker-face,.picker-label")];return rounds.length>0&&rounds.every(e=>getComputedStyle(e).filter.includes("#picker-left-blur"))&&others.every(e=>getComputedStyle(e).filter==="none")})()`),'only circular samples use progressive left blur');
+  };
+  await assertDirectionalBlur();
+
   assert.ok(await evaluate('[".colors",".ink-options"].every(s=>{const t=document.querySelector(s),a=t.querySelector("[data-selected=true] .picker-face"),b=t.querySelector("[data-selected=false] .picker-face");return a&&b&&getComputedStyle(a).boxShadow!==getComputedStyle(b).boxShadow&&getComputedStyle(a).boxShadow.includes("3.5px")&&getComputedStyle(b).boxShadow.includes("inset")})'),'only selected color swatches have the accent ring');
   assert.ok(await evaluate('document.querySelector(".grab-hit:not([hidden])")!==null'),'front die has a dedicated touch target');
   assert.equal(await evaluate('document.querySelectorAll(".palette-pagination,.shape-pagination,.filler-pagination,.filler-current").length'),0,'no pagination dots or duplicate filler caption');
@@ -147,7 +152,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    assert.ok(p,selector+' exists');
    assert.equal(p.loop,'true',selector+' loops');
    assert.equal(p.snap,'y mandatory');
-   assert.equal(p.copies,3);
+   assert.equal(p.copies,selector==='.shape-options'?1:3);
    assert.equal(p.selected,1);
   }
   await centered('.colors','color-red');
@@ -299,6 +304,16 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await testGrab(false);
 
   await wheel('.shape-options',0,120);await until('window.preview.scrollState.turn===Math.PI');await centered('.shape-options','shape-pyramid');
+  const assertTwoForms=async()=>{
+   const p=await evaluate(`(()=>{const t=document.querySelector(".shape-options"),r=t.getBoundingClientRect();return [...t.querySelectorAll(".picker-item")].map(e=>{const range=document.createRange();range.selectNodeContents(e.firstElementChild);const b=range.getBoundingClientRect();return {name:e.dataset.shape,visible:b.left>=r.left-.5&&b.right<=r.right+.5&&b.top>=r.top-.5&&b.bottom<=r.bottom+.5}})})()`);
+   assert.deepEqual(p.map(x=>x.name).sort(),['crystal','pyramid'],'exactly two unique form elements');
+   assert.ok(p.every(x=>x.visible),JSON.stringify(p));
+  };
+  await assertTwoForms();
+  for(const [delta,id,turn] of [[120,'crystal',0],[120,'pyramid',Math.PI],[-120,'crystal',0],[-120,'pyramid',Math.PI]]){
+   await delay(250);await wheel('.shape-options',0,delta);await until('window.preview.scrollState.turn==='+turn);await centered('.shape-options','shape-'+id);await assertTwoForms();
+  }
+
   await wheel('.shape-scroll',-120,0);await until('window.preview.scrollState.turn===0');await centered('.shape-options','shape-crystal');
   await delay(400);
   const drag=await evaluate('(()=>{const r=document.querySelector(".shape-scroll").getBoundingClientRect();return {x:r.x+r.width*.9,y:r.y+r.height/2,dx:r.width*.8}})()');
@@ -425,7 +440,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await until('document.querySelector(".colors").dataset.looping==="false"');
   for(const selector of selectors){
-   const p=await inspect(selector);assert.equal(p.loop,'false');assert.equal(p.copies,1);assert.equal(p.selected,1);assert.equal(p.scale,1);
+   const p=await inspect(selector);assert.equal(p.loop,selector==='.shape-options'?'true':'false');assert.equal(p.copies,1);assert.equal(p.selected,1);assert.equal(p.scale,1);
   }
 
   const point=await evaluate('(()=>{const r=document.querySelector(".scene canvas").getBoundingClientRect(),p=window.preview.dice[1].lastPose;return {x:r.x+r.width*(.5+p.screenX/1.12),y:r.y+r.height*(.5+p.screenY/1.12)}})()');
@@ -440,6 +455,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
    await assertAtmosphere(true);
    await until('Array.from(document.querySelectorAll(".picker-track")).every(t=>t.getAttribute("aria-orientation")==="horizontal"&&getComputedStyle(t).scrollSnapType==="x mandatory")');
     await assertSharedSwatches();
+    await assertDirectionalBlur();
    const sceneWidth=await evaluate('document.querySelector(".scene").getBoundingClientRect().width');
    assert.ok(sceneWidth>=319.9&&sceneWidth<=390.1,'scene min/max');
    if(h<=410)assert.ok(mobileRegions[1][3]<sceneWidth,'short screen crops scene');
@@ -449,6 +465,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
     const bounds=await evaluate('('+(function(panel){const p=document.querySelector(panel),tracks=[...p.querySelectorAll('.picker-track')],a=document.querySelector('.picker-viewport').getBoundingClientRect(),q=document.querySelector('.question').getBoundingClientRect(),scene=document.querySelector('.scene-viewport').getBoundingClientRect();return {top:tracks[0].getBoundingClientRect().top,bottom:Math.max(...Array.from(p.children).map(e=>e.getBoundingClientRect().bottom)),footer:a.bottom,question:q.bottom,sceneTop:scene.top,sceneBottom:scene.bottom,transparent:getComputedStyle(p).backgroundColor==='rgba(0, 0, 0, 0)',overflow:document.documentElement.scrollWidth>innerWidth}}).toString()+')('+JSON.stringify(panel)+')');
     assert.ok(!bounds.overflow&&bounds.transparent&&bounds.question<=bounds.sceneTop+1&&bounds.top>=bounds.sceneBottom-1&&bounds.bottom<=bounds.footer+1,JSON.stringify({w,h,panel,bounds}));
     assert.deepEqual(await regions(),mobileRegions,'fixed regions on every stage');
+    if(step===1)await assertTwoForms();
    }
    console.log('PASS layout '+w+'x'+h);
   }
@@ -473,6 +490,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
     await assertWideComposition();
     await assertPickerPaint();
     await assertPickerText();
+    if(step===1)await assertTwoForms();
     assert.equal(await evaluate('document.querySelector(".desktop-steps [aria-current=step]").dataset.stageTarget'),String(step),'desktop navigation follows actual stage');
     assert.deepEqual(await regions(),fixed,'stable desktop regions across stages');
    }
@@ -564,6 +582,19 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:swipeXY.x,y:swipeXY.y-85}]});
   await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await stage('shape','.shape-scroll');
+  await assertTwoForms();
+  const swipeForm=async(dx)=>{
+   const p=await evaluate('(()=>{const r=document.querySelector(".shape-options").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+   const previous=await evaluate('window.preview.scrollState.shape');
+   const previousY=await evaluate('scrollY');
+   await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p]});
+   await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:p.x+dx,y:p.y}]});
+   await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await until('window.preview.scrollState.shape!=='+JSON.stringify(previous));
+   assert.equal(await evaluate('scrollY'),previousY);
+   await assertTwoForms();
+  };
+  await swipeForm(-90);await swipeForm(-90);await swipeForm(90);await swipeForm(90);
   const firstShape=await evaluate('window.preview.scrollState.shape');
   await testGrab(true);
   const {i:shapeGrabIndex,...shapeXY}=await grabPoint();
