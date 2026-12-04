@@ -72,6 +72,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const regions=()=>evaluate('[".question",".scene-viewport",".picker-viewport"].map(s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})');
   assert.ok(await evaluate('(()=>{const q=getComputedStyle(document.querySelector(".question")),p=document.querySelector(".picker-viewport");return p&&q.backgroundColor!=="rgba(0, 0, 0, 0)"&&parseFloat(q.borderTopWidth)>0&&parseFloat(q.borderTopLeftRadius)>0&&getComputedStyle(p).backgroundColor==="rgba(0, 0, 0, 0)"})()'),'only top has rounded bordered surface');
   const initialRegions=await regions();
+  assert.equal(await evaluate('document.querySelectorAll(".palette-pagination,.shape-pagination,.filler-pagination,.filler-current").length'),0,'no pagination dots or duplicate filler caption');
   assert.ok(await evaluate('(()=>{const q=document.querySelector(".question").getBoundingClientRect(),s=document.querySelector(".scene").getBoundingClientRect(),p=document.querySelector(".price"),h=document.querySelector(".scroll-hint");return q.bottom<=s.top+1&&!p&&!h})()'),'question above dice, price and hint absent');
   const selectors=['.colors','.shape-options','.font-options','.ink-options','.filler-options'];
   function inspectPicker(selector){

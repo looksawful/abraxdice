@@ -119,12 +119,8 @@ background-blend-mode:exclusion,difference,normal;}
 .color-token{flex:0 0 var(--slot);width:var(--slot);height:68px;display:grid;place-items:center;scroll-snap-align:center;scroll-snap-stop:normal;padding:0;border:0;background:transparent;color:inherit;border-radius:var(--radius-sm)}
 .color-token .picker-face{display:block;width:clamp(37px,12.15cqw,48px);aspect-ratio:1;border-radius:var(--radius-full);background:var(--swatch);box-shadow:inset 0 0 0 1px #ffffff18;transition:none}
 .color-token[data-selected=true] .picker-face{box-shadow:0 0 0 2px var(--color-surface),0 0 0 3.5px var(--color-accent)}
-.palette-pagination{display:flex;justify-content:center;align-items:center;gap:5px;height:12px;pointer-events:none}
-.palette-pagination span{display:block;width:4px;height:4px;border-radius:999px;background:var(--color-text);opacity:.28}
-.palette-pagination span[data-active=true]{width:17px;opacity:.85}
 @media(prefers-reduced-motion:no-preference){
  .color-token .picker-face{transition:box-shadow .24s}
- .palette-pagination span{transition:width .18s ease,opacity .18s ease}
 }
 .color-panel:not(.filler-panel){margin-inline:4.2%}
 .question span{grid-area:1/1;display:grid;place-items:center;padding:10px 12px;min-width:0}
@@ -179,11 +175,7 @@ background-blend-mode:exclusion,difference,normal;}
 .filler-photo{width:100%;height:100%;object-fit:cover;display:block;border:1px solid #ffffff20;border-radius:50%;pointer-events:none}
 .filler-option[data-selected=true] .filler-photo{border-color:var(--color-accent)}
 .filler-label{min-height:23px;display:grid;place-items:center;white-space:normal}
-.filler-pagination{display:flex;justify-content:center;gap:5px;align-items:center;min-height:5px}
-.filler-pagination span{width:4px;height:4px;border-radius:4px;background:#ffffff35}
-.filler-pagination span[data-active=true]{width:16px;background:var(--color-accent)}
-.filler-current a{color:inherit;text-underline-offset:2px}.filler-current{margin:0;text-align:center;font-size:10px;line-height:1.3;color:var(--color-text);opacity:.64;min-height:13px}
-@media(max-height:650px){.font-options{padding-block:2px}.font-option{height:48px}.font-sample{width:29px;height:29px}.ink-options{padding-block:2px}.ink-option{height:34px}.ink-option .picker-face{width:18px}.filler-options{padding-block:3px;--slot:60px}.filler-panel{gap:2px}.filler-current{font-size:9px}}
+@media(max-height:650px){.font-options{padding-block:2px}.font-option{height:48px}.font-sample{width:29px;height:29px}.ink-options{padding-block:2px}.ink-option{height:34px}.ink-option .picker-face{width:18px}.filler-options{padding-block:3px;--slot:60px}.filler-panel{gap:2px}}
 
 .question,.picker-viewport{position:relative}
 .question .inspect-heading{position:absolute;inset:0;display:grid;grid-template-columns:1fr 44px;align-items:center;padding:0 4px 0 16px}
@@ -231,8 +223,8 @@ background-blend-mode:exclusion,difference,normal;}
 </section>
 </div>
 <div class="picker-viewport">
-<section class="color-panel" data-surface-hidden="true" aria-labelledby="question"><div class="colors picker-track" role="listbox" aria-label="Цвет корпуса, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div><div class="palette-pagination" aria-hidden="true"></div></section>
-<section class="color-panel shape-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true"><div class="shape-options picker-track" role="listbox" aria-label="Форма D4" aria-orientation="horizontal" tabindex="0"></div><div class="palette-pagination shape-pagination" aria-hidden="true"></div></section>
+<section class="color-panel" data-surface-hidden="true" aria-labelledby="question"><div class="colors picker-track" role="listbox" aria-label="Цвет корпуса, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div></section>
+<section class="color-panel shape-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true"><div class="shape-options picker-track" role="listbox" aria-label="Форма D4" aria-orientation="horizontal" tabindex="0"></div></section>
 <section class="color-panel font-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
 <div class="font-options picker-track" role="listbox" aria-label="Шрифт цифр" aria-orientation="horizontal" tabindex="0"></div>
 </section>
@@ -241,7 +233,6 @@ background-blend-mode:exclusion,difference,normal;}
 </section>
 <section class="color-panel filler-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
 <div class="filler-options picker-track" data-layout="carousel" role="listbox" aria-label="Наполнитель, прокрутите для выбора" aria-orientation="horizontal" tabindex="0"></div>
-<div class="filler-pagination" aria-hidden="true"></div><p class="filler-current" aria-live="polite"></p>
 </section>
 <div class="inspect-info" hidden aria-live="polite">
  <button type="button" data-inspect-prev aria-label="Предыдущий кубик">‹</button>
@@ -266,7 +257,7 @@ background-blend-mode:exclusion,difference,normal;}
 </div>
 <script type="module">
 import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, createStageMotion, pickerFocusScale, createInspectTap, inspectNeighbor, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta } from "/source/diceMotion.js";
-import { bodyColors, numeralColors, fillers as allFillers, createSetDraft, fillerReferences, fillerPreviewImage } from "/source/setPrototype.js";
+import { bodyColors, numeralColors, fillers as allFillers, createSetDraft, fillerPreviewImage } from "/source/setPrototype.js";
 // Preserve legacy glitter configurations; current choices distinguish four stocks.
 const fillers=allFillers.filter(item=>item.id!=='glitter');
 const palette=bodyColors.map(c=>[c.id,c.name,c.previewSwatch,c.shell,c.thumbnail]);
@@ -411,7 +402,7 @@ function inspectFinished(phase){
  if(phase==='group')sceneEl.focus({preventScroll:true});
 }
 // The five pickers share the original palette's scroll-driven focus and loop.
-function createPicker(root,items,{kind,initial=0,content,onSelect,active,dots}){
+function createPicker(root,items,{kind,initial=0,content,onSelect,active}){
  let index=initial,looping=false,drag=null,frame=0,timer=0,width=0,suppressClick=false;
  let focusItems=[];
  const tokens=()=>Array.from(root.querySelectorAll('.picker-item'));
@@ -431,7 +422,6 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,dots}){
    if(b.closest('[data-copy="1"]'))b.setAttribute('aria-selected',String(selected));
   }
   root.setAttribute('aria-activedescendant',kind+'-'+items[index].id);
-  if(dots)Array.from(dots.children).forEach((b,i)=>b.dataset.active=String(i===index));
  }
  function commit(i,notify=true){
   if(i===index)return;
@@ -495,7 +485,6 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,dots}){
   focusItems=tokens().map(item=>{const face=item.firstElementChild;return {item,face,set:window.gsap.quickSetter(face,'--picker-scale')}});
   mark();recenter();width=root.clientWidth;
  }
- if(dots){dots.replaceChildren(...items.map(()=>document.createElement('span')))}
  root.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(update);clearTimeout(timer);timer=setTimeout(settle,180)},{passive:true});
  root.addEventListener('scrollend',settle);
  root.addEventListener('keydown',event=>{
@@ -546,7 +535,7 @@ function selectColor(item){
  window.updateCastColor?.(item[3]);
 }
 colorPicker=createPicker(scroller,palette.map(item=>({id:item[0],name:item[1],item})),{
- kind:'color',initial:palette.indexOf(selected),dots:document.querySelector('.palette-pagination'),active:()=>visualScroll===0,
+ kind:'color',initial:palette.indexOf(selected),active:()=>visualScroll===0,
  content(b,entry){b.style.setProperty('--swatch',entry.item[2]);face(b)},
  onSelect(entry){selectColor(entry.item)}
 });
@@ -558,7 +547,7 @@ const fontOptions=document.querySelector('.font-options'),inkOptions=document.qu
 let fontIndex=0,shapeTarget=null;
 const shapeItems=[{id:'crystal',name:'Crystal'},{id:'pyramid',name:'Pyramid'}];
 const shapePicker=createPicker(shapeOptions,shapeItems,{
- kind:'shape',active:()=>visualScroll===1,dots:document.querySelector('.shape-pagination'),
+ kind:'shape',active:()=>visualScroll===1,
  content(b,item){face(b,'',item.name)},onSelect(item,i){selectShape(i,false,true)}
 });
 const fontRange=()=>Math.max(1,fontScroll.scrollWidth-fontScroll.clientWidth);
@@ -734,7 +723,7 @@ function finishInspectPointer(event){
  }
 }
 for(const type of ['pointerup','pointercancel','lostpointercapture'])screen.addEventListener(type,finishInspectPointer);
-const fillerScroll=document.querySelector('.filler-options'),fillerDots=document.querySelector('.filler-pagination'),fillerCurrent=document.querySelector('.filler-current');
+const fillerScroll=document.querySelector('.filler-options');
 let fillerIndex=0;
 screen.dataset.fillerLayout='carousel';
 function configuration(){
@@ -747,17 +736,10 @@ function selectFiller(index){
  const previous=fillerIndex;
  fillerIndex=Math.max(0,Math.min(fillers.length-1,index));
  screen.dataset.filler=fillers[fillerIndex].id;
- const item=fillers[fillerIndex];
- fillerCurrent.replaceChildren(document.createTextNode(item.id==='none'?item.name:item.name+' · условный образец'));
- if(fillerReferences[item.id]){
-  const a=document.createElement('a');a.href=fillerReferences[item.id];a.target='_blank';a.rel='noopener noreferrer';
-  a.textContent='Источник';a.title=item.id==='glow'?'Ссылка на бело-фиолетовый пигмент; в наличии заявлен синий':'Материал у поставщика';
-  fillerCurrent.append(document.createTextNode(' · '),a);
- }
  if(previous!==fillerIndex&&visualScroll===4&&inspectPhase==='group')window.beginFillerReview?.();
 }
 const fillerPicker=createPicker(fillerScroll,fillers,{
- kind:'filler',active:()=>visualScroll===4,dots:fillerDots,
+ kind:'filler',active:()=>visualScroll===4,
  content(b,item){
   const img=document.createElement('img');img.className='filler-photo';img.src=fillerPreviewImage(item.id);img.alt='';img.draggable=false;
   face(b).append(img);label(b,item.name,'filler-label');
