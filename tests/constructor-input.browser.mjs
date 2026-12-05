@@ -94,6 +94,12 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   console.log('PASS desktop navigation active, inactive, hover, stage change and reduced motion');
 
+  // Load both scripts and an oblique instance of the same bundled variable face.
+  assert.ok(await evaluate('getComputedStyle(document.body).fontFamily.startsWith("Geologica")'));
+  const fontStatus=await send('Runtime.evaluate',{expression:`(async()=>{const text='Abraxas \\u0426\\u0432\\u0435\\u0442 \\u043a\\u043e\\u0440\\u043f\\u0443\\u0441\\u0430';const result=[];for(const spec of ['100 20px Geologica','400 20px Geologica','700 20px Geologica','900 20px Geologica','oblique 12deg 600 20px Geologica']){const faces=await document.fonts.load(spec,text);result.push(faces.length>0&&faces.every(f=>f.status==='loaded'))}return {result,local:performance.getEntriesByType('resource').some(e=>e.name===location.origin+'/fonts/geologica-variable.ttf')}})()`,awaitPromise:true,returnByValue:true});
+  assert.deepEqual(evaluationValue(fontStatus),{result:[true,true,true,true,true],local:true});
+  console.log('PASS self-hosted Geologica Latin/Cyrillic weight and slant');
+
   const initial=await box();
   const regions=()=>evaluate('[".question",".scene-viewport",".picker-viewport"].map(s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})');
   const atmosphere=()=>evaluate('getComputedStyle(document.querySelector(".screen")).getPropertyValue("--atmosphere-color").trim()');

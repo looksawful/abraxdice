@@ -1,5 +1,21 @@
 /* Global decisions only. Pattern-specific knobs intentionally stay undefined
    until a consumer provides them, with local fallbacks in patterns.css. */
+/* Geologica variable: shared by the site and standalone preview. SIL OFL 1.1. */
+@font-face {
+  font-family: Geologica;
+  src: url("./fonts/geologica-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Geologica;
+  src: url("./fonts/geologica-variable.ttf") format("truetype");
+  font-style: oblique 0deg 12deg;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 @layer theme {
   :root {
     /* Dark is the default; the root attribute stores the selected theme. */
@@ -23,8 +39,8 @@
     --color-preview-ink: var(--color-black);
     --color-dice-label: var(--color-white);
 
-    /* Inter contains Cyrillic glyphs. Normal case is the UI default. */
-    --ff-body: Inter, Arial, Helvetica, sans-serif;
+    /* Geologica contains Cyrillic and Latin; normal case is the UI default. */
+    --ff-body: Geologica, Arial, Helvetica, sans-serif;
     --fs-body: 1rem;
     --fs-small: 0.875rem;
     --fs-title: clamp(1.125rem, 1.05rem + 0.3vw, 1.375rem);

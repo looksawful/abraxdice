@@ -157,3 +157,6 @@ npm run dev -- --port 3103
 
 ## Desktop navigation states (05.12)
 White active step, gray inactive, hover and accessible focus; no canvas/mobile changes. DESIGN 8.8.12. Focused Chrome, unit 87/87, typecheck PASS; full browser suite not rerun.
+
+## Geologica variable UI (05.12)
+One self-hosted Geologica variable font shared by main site and prototype. All four original axes and Latin/Cyrillic retained, license in public/fonts/OFL-Geologica.txt. Dice numeral atlases unchanged. DESIGN 8.8.13. Focused Chrome font loading PASS.

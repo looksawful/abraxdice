@@ -278,6 +278,10 @@ Desktop: по повторному уточнению автора нужен и
 
 Active step uses the existing aria-current=step and white token; inactive #a3a3a3, hover #ddd, existing keyboard focus outline retained. Color transition 160ms only with no motion preference. No new JS state, no mobile or canvas changes. RED reproduced all-white steps; GREEN focused Chrome CDP verifies initial colors, real hover, navigation between stages and reduced-motion transition duration. Unit 87/87 and typecheck PASS. Full browser suite not rerun.
 
+#### 8.8.13 Geologica variable UI (05.12)
+
+Geologica is the shared UI typeface in --ff-body; existing weight roles and layout are unchanged. The original, unmodified variable TrueType file is in src/styles/fonts/geologica-variable.ttf (348640 bytes, SHA-256 9124d9e88ac6c11d761f35241713a51d68e2c4ebedce0edaca834717a00959ec). Source: https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/geologica. SIL OFL 1.1 copyright/license: public/fonts/OFL-Geologica.txt. Axes: wght 100..900, slnt -12..0, CRSV 0..1, SHRP 0..100. Cyrillic and Latin included. Local @font-face normal and oblique 0..12deg, font-display swap, relative URL resolves through the Next build and standalone server; removed external Inter stylesheet. Existing physical numeral atlases and dice shaders untouched. RED reproduced old Inter body; GREEN focused Chrome loads actual local file at weights 100/400/700/900 and oblique 600 for mixed Latin/Cyrillic text. Unit 87/87, typecheck, basePath=/abraxdice static build PASS; emitted font file 348640 bytes and exported OFL license confirmed. Full constructor suite passed all 6 compact and 5 wide layout cases, then timed out on the mobile ink swipe (same 85px swipe did not advance selection under either Geologica or Arial in isolated comparison on Titan). Gesture logic unchanged; full suite not green. Safari not checked.
+
 ## 9. Воспроизводимая проверка для последующих исполнителей
 
 Работать в существующей рабочей копии main на Titan, не создавать новые копии. Перед изменениями сверить git remote, git status и актуальный origin/main. Исторические пути не считать рабочими.
