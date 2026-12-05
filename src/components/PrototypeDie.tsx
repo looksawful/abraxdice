@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Filler, NumeralColor } from '@/lib/setPrototype';
 import styles from './DiceSetConstructor.module.css';
+import DiceLoader from './DiceLoader';
 
 const numeralPaint = {
   gold: { standard: '#dfb572', clear: '#b57b35' },
@@ -28,6 +29,14 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
     let disposed = false;
     let cleanup: (() => void) | undefined;
     setState('loading');
+    const showFallback = () => {
+      if (disposed) return;
+      disposed = true;
+      window.clearTimeout(slowLoad);
+      cleanup?.(); cleanup = undefined;
+      setState('fallback');
+    };
+    const slowLoad = window.setTimeout(showFallback, 15000);
     void (async () => {
       try {
         const [THREE, { GLTFLoader }, { OrbitControls }, { frameSetModel, fitSetCamera }] = await Promise.all([
@@ -143,7 +152,10 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
           else render();
         };
         motion.addEventListener('change', schedule); document.addEventListener('visibilitychange', schedule); schedule();
+        const onLost = (event: Event) => { event.preventDefault(); showFallback(); };
+        renderer.domElement.addEventListener('webglcontextlost', onLost);
         cleanup = () => {
+          renderer.domElement.removeEventListener('webglcontextlost', onLost);
           observer.disconnect(); cancelAnimationFrame(frame); controls.dispose();
           controls.removeEventListener('start', startInteraction);
           controls.removeEventListener('end', endInteraction);
@@ -162,16 +174,18 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
           node.material = previous.name.startsWith('Engraving') ? paint : body;
           previous.dispose();
         });
-        group.add(frameSetModel(asset.scene)); render(); setState('ready');
+        group.add(frameSetModel(asset.scene)); render(); window.clearTimeout(slowLoad); setState('ready');
       } catch (error) {
-        if (!disposed) { cleanup?.(); cleanup = undefined; setState('fallback'); }
+        if (disposed) return;
+        showFallback();
         console.warn('Не удалось загрузить модель', error);
       }
     })();
-    return () => { disposed = true; cleanup?.(); };
+    return () => { disposed = true; window.clearTimeout(slowLoad); cleanup?.(); };
   }, [model, filler, passive]);
 
-  return <div ref={hostRef} className={styles.viewer} tabIndex={passive ? undefined : 0} data-passive={passive} data-clear={clear} data-model={model} data-state={state} aria-busy={state === 'loading'} aria-label={passive ? label : `${label}: вращайте мышью или стрелками, масштабируйте колёсиком`}>
-    {state !== 'ready' && <img src={fallback} alt="" className={styles.viewerFallback} />}
+  return <div ref={hostRef} className={styles.viewer} tabIndex={passive ? undefined : 0} data-dice-viewer="" data-passive={passive} data-clear={clear} data-model={model} data-state={state} aria-busy={state === 'loading'} aria-label={passive ? label : `${label}: вращайте мышью или стрелками, масштабируйте колёсиком`}>
+    <DiceLoader active={state === 'loading'} />
+    {state === 'fallback' && <img src={fallback} alt="" className={styles.viewerFallback} />}
   </div>;
 }

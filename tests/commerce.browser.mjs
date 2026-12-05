@@ -138,6 +138,56 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
     const headingEmptyCart = () => until('document.querySelector("main .empty-state h2")?.textContent === "Пока ничего нет"');
     const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")');
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
+    await t.test('3D loader holds the layout, reveals the first frame and uses an image on failure',async()=>{
+      await viewport(1440);
+      await send('Network.enable');
+      await send('Network.setCacheDisabled',{cacheDisabled:true});
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+      const pending=[];
+      const onPaused=event=>{
+        const message=JSON.parse(event.data);
+        if(message.method==='Fetch.requestPaused')pending.push(message.params.requestId);
+      };
+      socket.addEventListener('message',onPaused);
+      const selector='.hero-object [data-model]';
+      const box=()=>evaluate('(()=>{const r=document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()');
+      try{
+        await send('Fetch.enable',{patterns:[{urlPattern:'*/models/set-prototype/*.glb',requestStage:'Request'}]});
+        await open('');
+        for(let i=0;i<100&&!pending.length;i++)await delay(100);
+        assert.ok(pending.length,'real model request intercepted');
+        await until('document.querySelector(".hero-object [data-model]")?.dataset.state==="loading"');
+        const before=await box();
+        const loader=()=>evaluate('(()=>{const el=document.querySelector(".hero-object .dice-loader"),svg=el?.querySelector("svg");return el?{active:el.dataset.active,role:el.getAttribute("role"),value:el.getAttribute("aria-valuenow"),opacity:getComputedStyle(el).opacity,animation:svg&&getComputedStyle(svg).animationName,background:getComputedStyle(el,"::before").backgroundColor}:null})()');
+        const loading=await loader();
+        assert.ok(loading&&loading.active==='true'&&loading.role==='progressbar'&&loading.value===null&&loading.opacity==='1'&&loading.animation!=='none'&&loading.background!=='rgba(0, 0, 0, 0)',JSON.stringify(loading));
+        assert.equal(await evaluate('getComputedStyle(document.querySelector(".hero-object [data-model] canvas")).opacity'),'0');
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+        assert.equal((await loader()).animation,'none');
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+        for(const requestId of pending.splice(0))await send('Fetch.continueRequest',{requestId});
+        await send('Fetch.disable');
+        await until('document.querySelector(".hero-object [data-model]")?.dataset.state==="ready"');
+        await until('getComputedStyle(document.querySelector(".hero-object [data-model] canvas")).opacity==="1"&&getComputedStyle(document.querySelector(".hero-object .dice-loader")).visibility==="hidden"');
+        assert.deepEqual(await box(),before);
+        assert.equal((await loader()).active,'false');
+        await viewport(390,844);
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+        await send('Network.setBlockedURLs',{urls:['*/models/set-prototype/*.glb']});
+        await open('');
+        await until('document.querySelector(".hero-object [data-model]")?.dataset.state==="fallback" && document.querySelector(".hero-object [data-model] img")?.naturalWidth>0');
+        assert.equal((await loader()).active,'false');
+        assert.equal(await evaluate('document.querySelector(".hero-object [data-model]").getAttribute("aria-busy")'),'false');
+        assert.ok(await fits());
+      }finally{
+        for(const requestId of pending.splice(0))try{await send('Fetch.continueRequest',{requestId})}catch{}
+        await send('Fetch.disable');
+        socket.removeEventListener('message',onPaused);
+        await send('Network.setBlockedURLs',{urls:[]});
+        await send('Network.setCacheDisabled',{cacheDisabled:false});
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      }
+    });
     await t.test('public routes and real model assets load',async()=>{
       for(const route of ['', 'catalog/', 'constructor/', 'configure/', 'cart/', 'contacts/', 'delivery/', 'production/', 'product/?item=demo-2', 'terms/', 'cookies/', 'consent/']) {
         const response=await fetch(new URL(route,base));

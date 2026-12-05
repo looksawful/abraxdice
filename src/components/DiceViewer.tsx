@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Orbit } from 'lucide-react';
-import CubeOutline from './CubeOutline';
+import DiceLoader from './DiceLoader';
 import type { DiceConfig } from '@/lib/catalog';
 import type { Vector3 } from 'three';
 import { cssTimeSeconds } from '@/lib/cssTime';
@@ -14,7 +14,6 @@ export default function DiceViewer({ config, continuous = false, animateConfig =
   const configRef = useRef(config);
   const viewerRef = useRef<{ update: (config: DiceConfig) => void } | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [progress, setProgress] = useState(0);
   configRef.current = config;
 
   useEffect(() => { viewerRef.current?.update(config); }, [config]);
@@ -24,7 +23,6 @@ export default function DiceViewer({ config, continuous = false, animateConfig =
     if (!host) return;
     let closed = false;
     setStatus('loading');
-    setProgress(0);
     const slowLoad = window.setTimeout(() => { if (!closed) setStatus(current => current === 'loading' ? 'error' : current); }, 15000);
     let cleanup: (() => void) | undefined;
 
@@ -39,13 +37,11 @@ export default function DiceViewer({ config, continuous = false, animateConfig =
           animateConfig ? import('@/lib/configureMotion') : null,
         ]);
         if (closed) return;
-        setProgress(25);
         const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
         const environment = await new HDRLoader().loadAsync(`${basePath}/environments/catalog-rim.hdr`)
           .catch(() => null);
         if (closed) { environment?.dispose(); return; }
 
-        setProgress(50);
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(39, 1, 0.1, 100);
         camera.position.set(0, 0, continuous ? 10 : 6.6);
@@ -121,15 +117,9 @@ export default function DiceViewer({ config, continuous = false, animateConfig =
           const id = ++request;
           pendingKey = shapeKey;
           const firstModel = !cast;
-          if (firstModel) {
-            setStatus('loading');
-            setProgress(50);
-          }
+          if (firstModel) setStatus('loading');
           try {
-            let completed = 0;
-            const model = await loadCastDie(next, basePath, () => {
-              if (firstModel && !closed && id === request) setProgress(50 + ++completed * 20);
-            }, animateConfig);
+            const model = await loadCastDie(next, basePath, undefined, animateConfig);
             if (closed || id !== request) { model.dispose(); return; }
             model.setShell(configRef.current.shell);
             install(model);
@@ -377,15 +367,12 @@ export default function DiceViewer({ config, continuous = false, animateConfig =
     return () => { closed = true; window.clearTimeout(slowLoad); cleanup?.(); };
   }, []);
 
-  return <div ref={hostRef} className="dice-canvas" role={continuous && status !== 'loading' ? 'img' : 'group'} tabIndex={continuous ? undefined : 0} data-motion="paused"
+  return <div ref={hostRef} className="dice-canvas" data-dice-viewer="" data-state={status} aria-busy={status === 'loading'} role={continuous && status !== 'loading' ? 'img' : 'group'} tabIndex={continuous ? undefined : 0} data-motion="paused"
     aria-label={'3D-модель ' + config.shape.toUpperCase() + (continuous ? '' : '. Вращение перетаскиванием или стрелками, масштаб колёсиком.')}>
     {!continuous && status !== 'loading' && <span className="dice-preview-badge" aria-hidden="true">
       <Orbit className="icon" />3D-превью
     </span>}
-    {status === 'loading' && <div className="dice-loader" role="progressbar" aria-label="Загрузка 3D-модели" aria-valuenow={progress}>
-      <CubeOutline />
-      <span aria-hidden="true">{progress}%</span>
-    </div>}
+    <DiceLoader active={status === 'loading'} />
     {status === 'error' && <div className="canvas-fallback" style={{ backgroundColor: config.shell }} aria-hidden="true">{config.shape.toUpperCase()}</div>}
     {!continuous && <span className="dice-preview-status" role="status" aria-live="polite">{status === 'error' ? '3D недоступно. Показан упрощённый вид кубика.' : ''}</span>}
   </div>;
