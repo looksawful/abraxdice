@@ -679,3 +679,29 @@
  .checkout-consent input { flex-shrink: 0; width: 1.25rem; height: 1.25rem; accent-color: var(--color-accent); }
  @media (max-width: 42rem) { .cart-entry-actions { justify-content: space-between; width: 100%; } .cart-entry-title h2 { font-size: 1.125rem; } }
 }
+
+@layer components {
+ .site-constructor { min-block-size: 100dvh; }
+ .site-constructor main { padding: 0; min-block-size: 0; }
+ .constructor-experience { display: grid; grid-template-rows: minmax(0,1fr) auto; block-size: 100dvh; min-inline-size: 0; color: #fff; background: #101010; }
+ .constructor-experience iframe { inline-size: 100%; block-size: 100%; min-block-size: 0; border: 0; display: block; }
+ .constructor-sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+ .constructor-purchase { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem 1rem; padding: .5rem clamp(.75rem,2vw,2rem) max(.5rem,env(safe-area-inset-bottom)); background: #141414; }
+ .constructor-purchase .constructor-stage-label { margin-inline-end: auto; font-size: .875rem; }
+ .constructor-purchase > button { min-block-size: 2.75rem; }
+ .constructor-purchase > button:not(.button) { color: inherit; background: transparent; border: 0; padding-inline: .5rem; }
+ .constructor-help { position: relative; }
+ .constructor-help summary { display: grid; place-items: center; min-inline-size: 2rem; min-block-size: 2rem; border: 1px solid #666; border-radius: 50%; cursor: pointer; list-style: none; }
+ .constructor-help summary::-webkit-details-marker { display: none; }
+ .constructor-help > div { position: absolute; z-index: 20; inset: auto 0 calc(100% + .75rem) auto; inline-size: min(18rem,75vw); padding: 1rem; border-radius: 1rem; background: #222; color: #fff; }
+ .constructor-help a { color: inherit; text-decoration: underline; }
+ .constructor-purchase [role=alert] { flex-basis: 100%; margin: 0; font-size: .875rem; }
+ .constructor-compact-link { display: none; }
+ @media not all and (min-width:58rem) and (min-height:34rem) {
+  .constructor-compact-link { display: inline-flex; align-items: center; min-block-size: 2rem; font-size: .75rem; color: inherit; }
+  .constructor-purchase { gap: .25rem .5rem; }
+  .constructor-purchase .constructor-stage-label { flex-basis: 100%; order: -1; }
+  .constructor-purchase strong { margin-inline-start: auto; font-size: .875rem; }
+  .constructor-purchase .button { min-inline-size: 0; padding-inline: .75rem; }
+ }
+}

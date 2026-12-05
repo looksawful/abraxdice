@@ -163,3 +163,6 @@ One self-hosted Geologica variable font shared by main site and prototype. All f
 
 ## Individual cube loading skeletons (06.12)
 Intended constructor :4178; legacy /constructor/ is not a parallel design target. Shared CSS and SVG paths, per-die loading/fallback/ready, no motion redesign. DESIGN 8.8.14. Targeted real GLB intercept test, unit/typecheck/build and site browser 16/16 PASS; full preview suite stopped at desktop Filler keyboard glow → moss. No route migration in this change.
+
+## Constructor route replacement (06.12)
+User explicitly requested replacement now. /constructor/ uses the same scene as :4178 via generated static runtime and same-origin iframe; former four-stage UI removed. Existing cart/draft/preset/edit and price retained. Run npm run dev/build to regenerate runtime; after source edits during an existing dev session run node scripts/prepare-constructor.mjs then reload. DESIGN 8.8.15. Titan: unit 87/87, typecheck/build, commerce 17/17 and focused standalone loader PASS. Lilith offline; sync main when available. Interim purchase bar, Safari and full standalone motion regression remain to be accepted.

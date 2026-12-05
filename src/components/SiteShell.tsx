@@ -103,9 +103,10 @@ function SiteChrome({ children }: { children: ReactNode }) {
     root.dataset.theme = next;
     try { localStorage.setItem('abraxdice:theme', next); } catch { /* Storage can be unavailable. */ }
   }
-  return <div className={path === '/constructor' ? "site site-constructor" : "site"}>
+  if(path==='/constructor') return <div className="site site-constructor"><main ref={mainRef}>{children}</main><CookieBanner /></div>;
+  return <div className="site">
     <SiteAurora />
-    <header className={revealed || path === '/constructor' ? "topbar topbar-visible" : "topbar"}>
+    <header className={revealed ? "topbar topbar-visible" : "topbar"}>
       <div className="wrapper topbar-inner cluster">
         <Link href={"/"} className="logo" aria-label="На главную">
           <span style={{ '--logo-mask': `url(${process.env.NEXT_PUBLIC_BASE_PATH || ''}/brand/abraxdice-logo.svg)` } as React.CSSProperties} className="logo-mark" aria-hidden="true" />

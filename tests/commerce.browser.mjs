@@ -50,7 +50,7 @@ const executable = process.env.CHROME_PATH || [
 assert.ok(executable, 'Set CHROME_PATH to an installed Chrome/Chromium executable');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
+test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
   const base = process.env.ABRAXDICE_TEST_URL || await localBase(t);
   const profile = mkdtempSync(join(tmpdir(), 'abraxdice-navigation-'));
   const browser = spawn(executable, [
@@ -61,8 +61,13 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
   let socket, send;
   try {
     const activePort = join(profile, 'DevToolsActivePort');
-    for (let i = 0; i < 150 && !existsSync(activePort); i++) await delay(100);
-    const port = Number(readFileSync(activePort, 'utf8').split('\n')[0]);
+    let port;
+    for (let i = 0; i < 150 && !port; i++) {
+      try { port = Number(readFileSync(activePort, 'utf8').split('\n')[0]); }
+      catch (error) { if (!['EBUSY','ENOENT','EPERM'].includes(error.code)) throw error; }
+      if (!port) await delay(100);
+    }
+    assert.ok(port,'Chrome DevTools port is available');
     const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
     socket = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
@@ -201,19 +206,45 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       }
     });
     const heading = title => until('document.querySelector("h1")?.textContent.trim()==='+JSON.stringify(title));
-    const step = n => until('location.pathname.endsWith("/constructor/") && document.querySelector("[data-dice-set-constructor]")?.dataset.step==='+JSON.stringify(String(n)));
+    const frameExpr = expression => 'document.querySelector("iframe[data-constructor-scene]")?.contentWindow?.eval('+JSON.stringify(expression)+')';
+    const frameEvaluate = expression => evaluate(frameExpr(expression));
+    const frameUntil = expression => until(frameExpr(expression));
+    const step = n => until('location.pathname.endsWith("/constructor/") && document.querySelector("[data-dice-set-constructor]")?.dataset.step==='+JSON.stringify(String(n))+' && document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
+    const key = async (name,code) => {
+      await send('Input.dispatchKeyEvent',{type:'keyDown',key:name,code:name,windowsVirtualKeyCode:code});
+      await send('Input.dispatchKeyEvent',{type:'keyUp',key:name,code:name,windowsVirtualKeyCode:code});
+    };
+    async function frameSelect(kind,id) {
+      const selector={color:'.colors',shape:'.shape-options',font:'.font-options',ink:'.ink-options',filler:'.filler-options'}[kind];
+      const root='document.querySelector('+JSON.stringify(selector)+')';
+      await frameUntil(root+' && !'+root+'.closest("[inert]")');
+      await frameEvaluate(root+'.focus({preventScroll:true})');
+      const target=await frameEvaluate('Number('+root+'.querySelector("[role=option][data-'+kind+'='+id+']").dataset.index)');
+      const selected=i=>root+'.querySelector('+JSON.stringify('[role=option][data-index="'+i+'"]')+')?.getAttribute("aria-selected")==="true"';
+      await key('Home',36); await frameUntil(selected(0));
+      const vertical=await frameEvaluate(root+'.getAttribute("aria-orientation")==="vertical"');
+      for(let i=1;i<=target;i++){await key(vertical?'ArrowDown':'ArrowRight',vertical?40:39);await frameUntil(selected(i))}
+    }
     const price = async () => Number((await evaluate('document.querySelector("[data-dice-set-constructor] strong[aria-live]").textContent')).replace(/\D/g,''));
     const accent = (color, ink) => until('document.documentElement.dataset.setColor==='+JSON.stringify(color)+' && document.documentElement.dataset.setInk==='+JSON.stringify(ink));
     const preview = async () => {
-      await until('document.querySelector("[data-dice-set-constructor] [data-model][data-state=ready] canvas") || document.querySelector("[data-dice-set-constructor] [data-model][data-state=fallback] img")?.complete');
+      await frameUntil('document.querySelector(".scene .die[data-load-state=ready]") || document.querySelector(".scene .die[data-load-state=fallback] img")?.complete');
       assert.ok(await fits());
     };
+    await t.test('constructor route uses the approved five-stage scene',async()=>{
+      await reset(390);
+      await open('constructor/');
+      await until('document.querySelector("iframe[data-constructor-scene]")?.contentWindow?.preview?.dice.length===8');
+      await until('document.querySelector("iframe[data-constructor-scene]").contentDocument.documentElement.dataset.modelsLoaded==="8"');
+      assert.equal(await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelectorAll(".scene canvas").length'),1);
+      assert.ok(await fits());
+    });
     await t.test('legacy constructor links preserve step, preset, edit and fragment',async()=>{
       await reset(390);
       for(const query of ['?step=2&preset=demo-2#preview','?step=4&edit=missing-id']) {
         await send('Page.navigate',{url:new URL('configure/'+query,base).href});
         await until('location.pathname.endsWith("/constructor/") && location.search+location.hash==='+JSON.stringify(query));
-        await step(Number(new URLSearchParams(query.split('#')[0]).get('step')));
+        await step(Number(new URLSearchParams(query.split('#')[0]).get('step'))===4?5:2);
       }
     });
     await t.test('delivery route and legacy link',async()=>{
@@ -262,52 +293,53 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
     });
     await t.test('mobile set configuration, persisted style, price, editing and removal',async()=>{
       await reset(390); await open('constructor/'); await step(1);
-      await exists('[aria-label="Состав набора"]');
-      assert.equal(await evaluate('document.querySelectorAll('+JSON.stringify('[aria-label="Состав набора"] [data-shape]')+').length'),7);
+      await frameUntil('window.preview?.dice.length===8');
+      assert.equal(await frameEvaluate('document.querySelectorAll(".scene .die:not([hidden])").length'),7);
       await accent('red','gold');
       const themeColors = () => evaluate('(() => { const root = getComputedStyle(document.documentElement); return { background: getComputedStyle(document.body).backgroundColor, surface: (() => { const el = document.createElement("div"); el.style.backgroundColor = "var(--color-surface)"; document.body.append(el); const color = getComputedStyle(el).backgroundColor; el.remove(); return color; })(), aurora: root.getPropertyValue("--aurora-primary") }; })()');
-      const redTheme = await themeColors();
-      await press('Синий'); await accent('blue','gold');
-      const blueTheme = await themeColors();
-      assert.equal(blueTheme.background, redTheme.background, 'body color must not tint the page background');
-      assert.equal(blueTheme.surface, redTheme.surface, 'body color must not tint surfaces');
-      assert.notEqual(blueTheme.aurora, redTheme.aurora, 'decorative light still follows the selected body color');
-      assert.equal(await price(),700); await preview();
-      await press('Далее'); await step(2);
-      await until('Array.from(document.querySelectorAll("[data-shape=d4]")).some(e=>e.innerText.includes("Кристалл") && e.querySelector("img")?.src.includes("d4-1-"))');
-      await press('Следующая форма D4');
-      await until('Array.from(document.querySelectorAll("[data-shape=d4]")).some(e=>e.innerText.includes("Пирамида") && e.querySelector("img")?.src.includes("d4-3-"))');
-      await press('Далее'); await step(3);
-      await press('Следующий шрифт'); await until('document.querySelector('+JSON.stringify('select[aria-label="Шрифт набора"]')+')?.value==="avqest"');
-      await press('Серебро'); await accent('blue','silver');
-      await press('Далее'); await step(4); await press('Поталь');
-      await until('Array.from(document.querySelectorAll("button[aria-pressed=true]")).some(e=>e.innerText.trim()==="Поталь")');
-      assert.equal(await price(),1400); assert.ok(await fits());
-      await send('Page.reload'); await step(4); await accent('blue','silver');
-      await until('Array.from(document.querySelectorAll("button[aria-pressed=true]")).some(e=>e.innerText.trim()==="Поталь")');
+      const redTheme=await themeColors();
+      await frameSelect('color','blue');await accent('blue','gold');
+      const blueTheme=await themeColors();
+      assert.equal(blueTheme.background,redTheme.background);
+      assert.equal(blueTheme.surface,redTheme.surface);
+      assert.notEqual(blueTheme.aurora,redTheme.aurora);
+      assert.equal(await price(),700);await preview();
+      await press('Далее');await step(2);
+      await frameUntil('window.preview.configuration.forms.d4==="crystal"');
+      await frameSelect('shape','pyramid');await frameUntil('window.preview.configuration.forms.d4==="pyramid"');
+      await press('Далее');await step(3);
+      await frameSelect('font','avqest');await frameUntil('window.preview.font==="avqest"');
+      await press('Далее');await step(4);
+      await frameSelect('ink','silver');await accent('blue','silver');
+      await press('Далее');await step(5);await frameSelect('filler','foil');
+      await frameUntil('window.preview.configuration.style.filler==="foil"');
+      await until('document.querySelector("[data-dice-set-constructor] strong[aria-live]")?.textContent.replace(/\\D/g,"")==="1400"');
+      assert.equal(await price(),1400);assert.ok(await fits());
+      await send('Page.reload');await step(5);await accent('blue','silver');
+      await frameUntil('window.preview.configuration.style.filler==="foil" && window.preview.configuration.forms.d4==="pyramid"');
       assert.equal(await price(),1400);
-      await press('В корзину'); await atCart(); await count(1);
+      await press('В корзину');await atCart();await count(1);
       assert.match(await cartLine(),/Синий.*AvQest.*Серебро.*Поталь.*Пирамида/);
-      assert.equal(await total(),1400); assert.ok(await fits());
-      const originalId = await evaluate('document.querySelector("main article").dataset.cartId');
-      await press('Изменить набор:',true); await step(1);
-      await press('Зелёный'); await accent('green','silver');
-      await press('Далее'); await step(2); await press('Далее'); await step(3); await press('Далее'); await step(4);
-      await press('Сохранить изменения'); await atCart(); await count(1);
+      assert.equal(await total(),1400);assert.ok(await fits());
+      const originalId=await evaluate('document.querySelector("main article").dataset.cartId');
+      await press('Изменить набор:',true);await step(1);
+      await frameSelect('color','green');await accent('green','silver');
+      for(let n=2;n<=5;n++){await press('Далее');await step(n)}
+      await press('Сохранить изменения');await atCart();await count(1);
       assert.match(await cartLine(),/Зелёный.*AvQest.*Серебро.*Поталь.*Пирамида/);
       assert.equal(await evaluate('document.querySelector("main article").dataset.cartId'),originalId);
       assert.equal(await total(),1400);
-      await send('Page.reload'); await atCart(); await count(1); await accent('green','silver');
-      await press('Удалить набор:',true); await count(0);
+      await send('Page.reload');await atCart();await count(1);await accent('green','silver');
+      await press('Удалить набор:',true);await count(0);
       await until('document.body.innerText.includes("Пока ничего нет")');
-      await send('Page.reload'); await count(0);
+      await send('Page.reload');await count(0);
       await until('document.body.innerText.includes("Пока ничего нет")');
     });
     await t.test('preset draft is session-scoped, survives reload and leaves the ready-made product unchanged',async()=>{
       await reset(390); await open('product/?item=demo-2'); await heading('Набор 02');
       assert.match(await evaluate('document.body.innerText'),/Наличие уточняется/);
       await press('Создать похожий набор'); await step(1); await accent('green','gold');
-      await press('Синий'); await accent('blue','gold');
+      await frameSelect('color','blue'); await accent('blue','gold');
       await send('Page.reload'); await step(1); await accent('blue','gold');
       await open('product/?item=demo-2'); await heading('Набор 02');
       assert.match(await evaluate('document.querySelector(".product-specs").innerText'),/Зелёный/);
@@ -317,20 +349,15 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
       assert.ok(await evaluate('Object.keys(sessionStorage).some(key=>key.startsWith("abraxdice:set-draft"))'));
     });
     await t.test('desktop set remains complete; responsive sizes fit',async()=>{
-      await reset(); await open('constructor/?step=2'); await step(2);
-      const wheel='[aria-label="Набор из семи кубиков, D20 в центре"]';
-      await exists(wheel);
-      await preview();
-      const model = await evaluate('document.querySelector('+JSON.stringify(wheel)+').querySelector("[data-model]").dataset.model');
-      assert.equal(model,'d20');
-      assert.equal(await evaluate('document.querySelector('+JSON.stringify(wheel)+').querySelectorAll("[data-shape]").length'),6);
-      await press('Следующая форма D4');
-      await until('document.querySelector('+JSON.stringify(wheel)+').querySelector("[data-shape=d4]").innerText.includes("Пирамида")');
-      assert.equal(await evaluate('document.querySelector('+JSON.stringify(wheel)+').querySelector("[data-model]").dataset.model'),model);
-      for(const [w,h] of [[320,800],[390,844],[768,1024],[844,390],[1024,768],[1440,900]]) {
-        await viewport(w,h); await until('innerWidth==='+w); assert.ok(await fits(),`${w}x${h}: page overflows`);
+      await reset();await open('constructor/?step=2');await step(2);await preview();
+      assert.equal(await frameEvaluate('window.preview.dice.length'),8);
+      assert.equal(await frameEvaluate('document.querySelectorAll(".scene canvas").length'),1);
+      await frameSelect('shape','pyramid');await frameUntil('window.preview.configuration.forms.d4==="pyramid"');
+      for(const [w,h] of [[320,800],[390,844],[768,1024],[844,390],[1024,768],[1440,900]]){
+        await viewport(w,h);await until('innerWidth==='+w);assert.ok(await fits(),w+'x'+h+': page overflows');
+        assert.ok(await frameEvaluate('document.documentElement.scrollWidth<=innerWidth'),w+'x'+h+': scene overflows');
       }
-      await press('Как оформить индивидуальный заказ'); await exists('details[open]');
+      await press('Как оформить индивидуальный заказ');await exists('details[open]');
     });
     await t.test('mobile cookie notice and persisted theme',async()=>{
       await fresh(320);
@@ -378,10 +405,11 @@ test('abraxdice buyer journeys', { timeout: 120000 }, async t => {
             await exists(notice); await press('Принять'); await absent(notice);
           } else {
             await open('constructor/'); await step(1);
-            await press('Синий'); await accent('blue','gold');
+            await frameSelect('color','blue'); await accent('blue','gold');
             await press('Далее'); await step(2);
             await press('Далее'); await step(3);
             await press('Далее'); await step(4);
+            await press('Далее'); await step(5);
           }
           await press('В корзину'); await atCart(); await count(1);
           assert.equal(await total(),700);
