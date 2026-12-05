@@ -69,6 +69,31 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await delay(400);
   await evaluate('window.inputTrace=[];window.addEventListener("wheel",e=>window.inputTrace.push({target:e.target.className,dx:e.deltaX,dy:e.deltaY,shift:e.shiftKey,x:e.clientX,y:e.clientY}),true)');
 
+  const navColors=()=>evaluate('[...document.querySelectorAll(".desktop-steps button")].map(b=>getComputedStyle(b).color)');
+  const assertNavColors=async()=>{
+   await until('document.querySelectorAll(".desktop-steps [aria-current=step]").length===1');
+   const active=await evaluate('Number(document.querySelector(".desktop-steps [aria-current=step]").dataset.stageTarget)');
+   assert.deepEqual(await navColors(),Array.from({length:5},(_,i)=>i===active?'rgb(255, 255, 255)':'rgb(163, 163, 163)'));
+  };
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:1270,y:0});
+  await assertNavColors();
+  const navPoint=await evaluate('(()=>{const r=document.querySelector(".desktop-steps button:not([aria-current])").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',...navPoint});
+  await until('document.querySelector(".desktop-steps button:hover")&&getComputedStyle(document.querySelector(".desktop-steps button:hover")).color==="rgb(221, 221, 221)"');
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:1270,y:0});
+  await until('getComputedStyle(document.querySelector(".desktop-steps button:not([aria-current])")).color==="rgb(163, 163, 163)"');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".desktop-steps button")).transitionDuration'),'0.16s');
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".desktop-steps button")).transitionDuration'),'0s');
+  await evaluate('document.querySelectorAll(".desktop-steps button")[1].click()');
+  await stage('shape','.shape-options');
+  await assertNavColors();
+  await evaluate('document.querySelectorAll(".desktop-steps button")[0].click()');
+  await stage('color','.colors');
+  await assertNavColors();
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  console.log('PASS desktop navigation active, inactive, hover, stage change and reduced motion');
+
   const initial=await box();
   const regions=()=>evaluate('[".question",".scene-viewport",".picker-viewport"].map(s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})');
   const atmosphere=()=>evaluate('getComputedStyle(document.querySelector(".screen")).getPropertyValue("--atmosphere-color").trim()');

@@ -154,3 +154,6 @@ npm run dev -- --port 3103
 
 Актуальный код ea5fd06 сохранён; история acce340 объединена, его компактные тесты адаптированы к набору. Два запускаемых файла и существующий контракт TypeScript; новые зависимости не добавлены. Исторические результаты выше не являются текущей приёмкой.
 Проверка на Lilith: 24/24 Node, 6/6 Chromium, typecheck и статическая сборка с NEXT_PUBLIC_BASE_PATH=/abraxdice — успешно; src/public идентичны ea5fd06. npm audit --omit=dev: 1 moderate Next.js, серверные механизмы не используются в статическом Pages; обновление зависимости вынесено из этого изменения. Физические устройства и Safari не проверены.
+
+## Desktop navigation states (05.12)
+White active step, gray inactive, hover and accessible focus; no canvas/mobile changes. DESIGN 8.8.12. Focused Chrome, unit 87/87, typecheck PASS; full browser suite not rerun.

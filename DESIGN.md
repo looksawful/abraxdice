@@ -274,6 +274,10 @@ Desktop: по повторному уточнению автора нужен и
 
 В `prototypes/color/index.html` палитра фона локальна для `.screen` и зависит только от `data-body`. Правила `theme` задают 12 тёмных оттенков; `components` собирает прежний вертикальный градиент и меняет только его направление, пропорцию и нейтральный тон при широкой компоновке (58rem × 34rem). Переменные desktop-варианта находятся в том же слое, что и базовые переменные атмосферы: последующий слой может их переопределить без борьбы с правилами вне слоёв. `@property --atmosphere-color` сохраняет интерполяцию цвета; длительность перехода 860 мс. Переход цвета и индикатора D4 (180 мс) задаётся только при `prefers-reduced-motion: no-preference`; при `reduce` оба становятся мгновенными. Остальная CSS-компоновка, цвета, материалы и движение canvas не менялись. Локальные переменные не перенесены в глобальные токены сайта. Это применение локального scope переменных и явного каскада, описанных [Kevin Powell](https://css-fundamentals.kevinpowell.co/1-essentials/custom-properties/), а не новый визуальный дизайн.
 
+#### 8.8.12 Desktop step navigation states (05.12)
+
+Active step uses the existing aria-current=step and white token; inactive #a3a3a3, hover #ddd, existing keyboard focus outline retained. Color transition 160ms only with no motion preference. No new JS state, no mobile or canvas changes. RED reproduced all-white steps; GREEN focused Chrome CDP verifies initial colors, real hover, navigation between stages and reduced-motion transition duration. Unit 87/87 and typecheck PASS. Full browser suite not rerun.
+
 ## 9. Воспроизводимая проверка для последующих исполнителей
 
 Работать в существующей рабочей копии main на Titan, не создавать новые копии. Перед изменениями сверить git remote, git status и актуальный origin/main. Исторические пути не считать рабочими.
