@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>abraxdice — Конструктор</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/dice-loader.css">
 <style>
 @layer theme, base, layouts, components, utilities;
 
@@ -101,7 +102,10 @@ background-blend-mode:exclusion,difference,normal;}
 .dice-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:-1;transform:scale(1.38);transform-origin:center;mask-image:linear-gradient(to bottom,#000 0%,#000 85%,transparent 94%)}
 .die{position:absolute;transform:translate(-50%,-50%);width:var(--size);height:var(--size);pointer-events:none}
 .die img{width:100%;height:100%;object-fit:contain}
-.die.ready img{visibility:hidden}
+.die[data-load-state=loading] img,.die[data-load-state=ready] img{visibility:hidden}
+.die .dice-loader::before{inline-size:100%;max-block-size:100%;border-radius:22%;background:color-mix(in srgb,currentColor 10%,transparent)}
+.die .dice-loader-content{inline-size:100%}
+.die .dice-loader svg{inline-size:min(42%,3rem)}
 .screen[data-body=clear] .die img{filter:grayscale(1) brightness(2)}
 .scene canvas{position:absolute;left:-6%;top:-6%;display:block;width:112%;height:112%;pointer-events:none}
 .scene canvas[hidden]{display:none!important}
@@ -459,7 +463,7 @@ background-blend-mode:exclusion,difference,normal;}
 </nav>
 <nav class="trajectory-controls" aria-label="Варианты траектории (отладка)" hidden inert aria-hidden="true"></nav>
 <div class="scene-viewport">
-<section class="scene" aria-label="Семь кубиков на общей пространственной траектории">
+<section class="scene" aria-busy="true" aria-label="Семь кубиков на общей пространственной траектории">
 <svg class="dice-lines" viewBox="60.8976 91.2563 214 214" aria-hidden="true" style="display:none">
 <ellipse cx="132.119" cy="184.01" rx="88.8333" ry="0.42" transform="rotate(-68.2874 132.119 184.01)" fill="#D9D9D9"/>
 <ellipse cx="156.729" cy="161.402" rx="88.8332" ry="0.42" transform="rotate(-16.8588 156.729 161.402)" fill="#D9D9D9"/>
@@ -518,6 +522,7 @@ background-blend-mode:exclusion,difference,normal;}
 <script type="module">
 import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, createStageMotion, pickerFocusScale, createInspectTap, inspectNeighbor, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta } from "/source/diceMotion.js";
 import { bodyColors, numeralColors, fillers as allFillers, createSetDraft, fillerPreviewImage } from "/source/setPrototype.js";
+import { cubeOutlinePaths } from "/source/cubeOutline.js";
 // Preserve legacy glitter configurations; current choices distinguish four stocks.
 const fillers=allFillers.filter(item=>item.id!=='glitter');
 const palette=bodyColors.map(c=>[c.id,c.name,c.previewSwatch,c.shell,c.thumbnail]);
@@ -602,8 +607,20 @@ for(const {id,label} of PATHS){
 let selected=palette.find(item=>item[0]==='red');
 for(const die of dice){
  const el=document.createElement('div');el.className='die';el.dataset.die=die.label;if(die.variant)el.dataset.variant=die.variant;
- const img=new Image();img.alt=die.label;el.append(img);sceneEl.append(el);die.el=el;die.img=img;
+ const img=new Image();img.alt=die.label;
+ const loader=document.createElement('div');loader.className='dice-loader';loader.dataset.active='true';loader.setAttribute('aria-hidden','true');
+ loader.innerHTML='<div class="dice-loader-content"><svg viewBox="0 0 48 48" width="45" height="48" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">'+cubeOutlinePaths.map(d=>'<path d="'+d+'"/>').join('')+'</svg></div>';
+ el.dataset.loadState='loading';el.append(img,loader);sceneEl.append(el);die.el=el;die.img=img;die.loader=loader;
 }
+function setDieState(die,state){
+ if(die.el.dataset.loadState===state)return;
+ if(state==='ready'&&die.el.dataset.loadState==='loading')die.loaderFadeUntil=performance.now()+280;
+ die.el.dataset.loadState=state;die.loader.dataset.active=String(state==='loading');
+ const busy=dice.some(d=>d.el.dataset.loadState==='loading');
+ sceneEl.setAttribute('aria-busy',String(busy));
+ if(!busy)clearTimeout(loaderTimeout);
+}
+const loaderTimeout=setTimeout(()=>{for(const die of dice)if(die.el.dataset.loadState==='loading')setDieState(die,'fallback')},15000);
 setPath(path);
 const scroller=document.querySelector('.colors'),paletteMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let visualScroll=0,scrollTarget=0,scrollRaf=0,scrollLast=0,horizontal=0,shapeDrag=null;
@@ -1365,7 +1382,7 @@ if(debugPaths){
   sceneMotion.durations[Number(input.dataset.motionDuration)]=value;input.value=String(value);
  });}
 }
-window.preview={dice,palette,get selected(){return selected},selectColor,get path(){return path},setPath,reflectPath,setFallback,get scrollState(){return scrollState},advanceScene,setCanvasClock(active){canvasClock=active;if(!active&&!scenePaused){sceneMotion.request(Math.round(scrollTarget),true);scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);reflectControls(visualScroll)}},get sceneMoving(){return sceneMotion.moving},get sceneProgress(){return sceneMotion.progress},get motionPaused(){return scenePaused},get groupDirection(){return window.readGroupDirection?.()??fallbackFlow.direction},get groupVelocity(){return window.readGroupVelocity?.()??fallbackFlow.velocity},get inspectPhase(){return inspectPhase},get inspectIndex(){return inspectIndex},inspectFinished,grabReady,grabFinished(){screen.dataset.grab="false";reflectControls(visualScroll)},cancelGrabPointer,get focusIndex(){return focusIndex},orbitSlots,chooseFocus,get font(){return activeFont},get ink(){return activeInk},get filler(){return fillers[fillerIndex].id},get fillerLayout(){return 'carousel'},get configuration(){return configuration()}};
+window.preview={dice,palette,setDieState,get selected(){return selected},selectColor,get path(){return path},setPath,reflectPath,setFallback,get scrollState(){return scrollState},advanceScene,setCanvasClock(active){canvasClock=active;if(!active&&!scenePaused){sceneMotion.request(Math.round(scrollTarget),true);scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);reflectControls(visualScroll)}},get sceneMoving(){return sceneMotion.moving},get sceneProgress(){return sceneMotion.progress},get motionPaused(){return scenePaused},get groupDirection(){return window.readGroupDirection?.()??fallbackFlow.direction},get groupVelocity(){return window.readGroupVelocity?.()??fallbackFlow.velocity},get inspectPhase(){return inspectPhase},get inspectIndex(){return inspectIndex},inspectFinished,grabReady,grabFinished(){screen.dataset.grab="false";reflectControls(visualScroll)},cancelGrabPointer,get focusIndex(){return focusIndex},orbitSlots,chooseFocus,get font(){return activeFont},get ink(){return activeInk},get filler(){return fillers[fillerIndex].id},get fillerLayout(){return 'carousel'},get configuration(){return configuration()}};
 applyScroll(0);readScroll();
 </script>
 <script type="module">
@@ -1385,7 +1402,7 @@ try{
  renderer.setClearColor(0xffffff,0);
  renderer.domElement.setAttribute('aria-hidden','true');
  sceneEl.append(renderer.domElement);
-}catch(error){document.documentElement.dataset.graphics='fallback';console.warn('WebGL unavailable',error.message);}
+}catch(error){for(const die of dice)window.preview.setDieState(die,'fallback');document.documentElement.dataset.graphics='fallback';console.warn('WebGL unavailable',error.message);}
 if(renderer){
  const world=new THREE.Scene(),camera=new THREE.PerspectiveCamera(2*Math.atan(CAMERA_HALF_SPAN/CAMERA_DISTANCE)*180/Math.PI,1,.1,10);
  camera.position.set(0,0,CAMERA_DISTANCE);
@@ -1622,7 +1639,7 @@ window.endGrab=()=>{
     die.object.scale.setScalar(Math.max(.00001,pose.radius));
     die.object.quaternion.copy(quaternion);
    }
-   if(syncFallback||!die.object)window.preview.setFallback(die,pose);
+   if(syncFallback||!die.object||die.el.dataset.loadState!=='ready'||performance.now()<die.loaderFadeUntil)window.preview.setFallback(die,pose);
   });
   // Only the front die reserves touch input; all other surfaces keep native panning.
   const hit=document.querySelector('.grab-hit');
@@ -1646,7 +1663,7 @@ window.endGrab=()=>{
  }
  window.updatePath=()=>{flow.request(window.preview.path,!loaded||motion.matches||lost||document.hidden);syncMorphState();positionFlow(true);render()};
  syncMorphState();
- const render=()=>{if(!lost&&!document.hidden)renderer.render(world,camera)};
+ const render=()=>{if(!lost&&!document.hidden){renderer.render(world,camera);for(const die of dice)if(die.cast&&die.el.dataset.loadState!=='ready')window.preview.setDieState(die,'ready')}};
  window.updateConstructor=()=>{
   const state=window.preview.scrollState;
   if(motion.matches||lost)swap=null;
@@ -1758,8 +1775,8 @@ window.endGrab=()=>{
  if(state.numeralTransition===0){faceTime=0;swap=null;manualFace=null}
  if(state.fillerTransition===1&&manualFace){manualFace=null;faceTime=0}
  syncMorphState();positionFlow();advancePaint(time);render()}
- renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;positionFlow(true);renderer.domElement.hidden=true;for(const die of dice)die.el.classList.remove('ready');document.documentElement.dataset.graphics='fallback';schedule()});
- renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;renderer.domElement.hidden=false;for(const die of dice)if(die.cast)die.el.classList.add('ready');document.documentElement.dataset.graphics='cast';schedule()});
+ renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;positionFlow(true);renderer.domElement.hidden=true;for(const die of dice)window.preview.setDieState(die,'fallback');document.documentElement.dataset.graphics='fallback';schedule()});
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;renderer.domElement.hidden=false;document.documentElement.dataset.graphics='cast';schedule()});
  motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);
  async function mount(die,index){try{
  const cast=await loadCastDie({shape:die.shape,shell:activeShell,font:'nova-flat'},'',undefined,true,die.shapeModel);
@@ -1768,8 +1785,8 @@ window.endGrab=()=>{
  world.add(pivot);die.cast=cast;die.object=pivot;
  die.faceQuats=cast.faceFrames.map(frameQuaternion);die.faceOrder=facePreviewOrder(cast.faceFrames.map(f=>f.normal));
  cast.setInk(window.preview.ink);positionFlow();
- render();if(!lost)die.el.classList.add('ready');
- }catch(error){console.warn('Cast fallback',die.shape,error.message)}}
+ render();
+ }catch(error){window.preview.setDieState(die,'fallback');console.warn('Cast fallback',die.shape,error.message)}}
  await mount(dice[5],5);await Promise.all(dice.map((die,i)=>i===5?null:mount(die,i)));
  document.documentElement.dataset.graphics=dice.every(d=>d.cast)?'cast':'partial';
  document.documentElement.dataset.modelsLoaded=String(dice.filter(d=>d.cast).length);loaded=true;if(paintedShell!==activeShell)commitPaint(activeShell);document.documentElement.dataset.loadedFont='nova-flat';if(window.preview.font!=='nova-flat')void changeFont(window.preview.font);schedule();

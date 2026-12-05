@@ -1,0 +1,49 @@
+@layer components {
+  /* A single lightweight placeholder, sized within the existing viewer. */
+  [data-dice-viewer] > canvas { opacity: 0; }
+  [data-dice-viewer][data-state="ready"] > canvas { opacity: 1; }
+  .dice-loader {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--color-text);
+    font-size: var(--fs-small);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: none;
+  }
+  .dice-loader::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: min(78%, 17rem);
+    max-block-size: 78%;
+    aspect-ratio: 1;
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, currentColor 5.5%, transparent);
+  }
+  .dice-loader-content {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.875rem;
+  }
+  .dice-loader svg {
+    display: block;
+    inline-size: clamp(2rem, 8vw, 3rem);
+    block-size: auto;
+    opacity: .85;
+    transform-origin: center;
+  }
+  .dice-loader span { opacity: .65; }
+  .dice-loader[data-active="false"] { opacity: 0; visibility: hidden; }
+  @keyframes dice-loader-turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .dice-loader { transition: opacity 280ms ease, visibility 280ms; }
+    .dice-loader[data-active="true"] svg { animation: dice-loader-turn 1.8s linear infinite; }
+    [data-dice-viewer] > canvas { transition: opacity 300ms ease; }
+  }
+}

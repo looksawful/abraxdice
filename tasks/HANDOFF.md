@@ -160,3 +160,6 @@ White active step, gray inactive, hover and accessible focus; no canvas/mobile c
 
 ## Geologica variable UI (05.12)
 One self-hosted Geologica variable font shared by main site and prototype. All four original axes and Latin/Cyrillic retained, license in public/fonts/OFL-Geologica.txt. Dice numeral atlases unchanged. DESIGN 8.8.13. Focused Chrome font loading PASS.
+
+## Individual cube loading skeletons (06.12)
+Intended constructor :4178; legacy /constructor/ is not a parallel design target. Shared CSS and SVG paths, per-die loading/fallback/ready, no motion redesign. DESIGN 8.8.14. Targeted real GLB intercept test, unit/typecheck/build and site browser 16/16 PASS; full preview suite stopped at desktop Filler keyboard glow → moss. No route migration in this change.

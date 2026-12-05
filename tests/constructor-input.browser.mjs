@@ -43,6 +43,44 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await send('Runtime.enable');await send('Page.enable');await send('Page.bringToFront');await send('Emulation.setFocusEmulationEnabled',{enabled:true});
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   await send('Emulation.setDeviceMetricsOverride',{width:1280,height:779,deviceScaleFactor:1.25,mobile:false});
+  // Hold real model requests to observe the loading and partial-success states.
+  const paused=[];
+  const onPaused=e=>{const m=JSON.parse(e.data);if(m.method==='Fetch.requestPaused')paused.push(m.params)};
+  socket.addEventListener('message',onPaused);
+  await send('Network.enable');
+  await send('Network.setCacheDisabled',{cacheDisabled:true});
+  await send('Fetch.enable',{patterns:[{urlPattern:'*/models/*/*.glb*',requestStage:'Request'}]});
+  try{
+   await send('Page.navigate',{url:base});
+   for(let i=0;i<100&&!paused.some(p=>p.request.url.includes('/d20.glb'));i++)await delay(100);
+   const first=paused.find(p=>p.request.url.includes('/d20.glb'));
+   assert.ok(first,'real D20 request intercepted');
+   const states=()=>evaluate('[...document.querySelectorAll(".scene .die")].filter(d=>!d.hidden).map(d=>({label:d.dataset.die,state:d.dataset.loadState,loader:!!d.querySelector(".dice-loader"),animation:getComputedStyle(d.querySelector(".dice-loader svg")||d).animationName,img:getComputedStyle(d.querySelector("img")).visibility}))');
+   const initial=await states();
+   assert.ok(initial.length===7&&initial.every(d=>d.state==='loading'&&d.loader&&d.animation!=='none'&&d.img==='hidden'),JSON.stringify(initial));
+   assert.equal(await evaluate('document.querySelector(".die[data-variant=pyramid]").hidden'),true);
+   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+   assert.ok((await states()).every(d=>d.animation==='none'));
+   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+   await send('Fetch.continueRequest',{requestId:first.requestId});
+   await until('document.querySelector(".die[data-die=D20]").dataset.loadState==="ready"');
+   assert.ok((await states()).some(d=>d.state==='loading'),'other models still loading');
+   for(let i=0;i<100&&!paused.some(p=>p.request.url.includes('/d8.glb'));i++)await delay(100);
+   const fail=paused.find(p=>p.request.url.includes('/d8.glb'));
+   assert.ok(fail,'D8 request intercepted');
+   await send('Fetch.failRequest',{requestId:fail.requestId,errorReason:'Failed'});
+   for(const p of paused)if(p!==first&&p!==fail)await send('Fetch.continueRequest',{requestId:p.requestId});
+   await send('Fetch.disable');
+   await until('document.documentElement.dataset.modelsLoaded==="7"');
+   await until('document.querySelector(".die[data-die=D8]").dataset.loadState==="fallback" && document.querySelector(".die[data-die=D8] img").naturalWidth>0');
+   assert.equal(await evaluate('document.querySelector(".scene").getAttribute("aria-busy")'),'false');
+   assert.equal(await evaluate('document.querySelectorAll(".scene canvas").length'),1);
+   console.log('PASS per-die loading, reduced motion, progressive reveal and partial fallback');
+  }finally{
+   await send('Fetch.disable');
+   socket.removeEventListener('message',onPaused);
+   await send('Network.setCacheDisabled',{cacheDisabled:false});
+  }
   await send('Page.navigate',{url:base});
   await until('document.documentElement.dataset.modelsLoaded==="8"');
   await until('document.visibilityState==="visible"&&document.hasFocus()');
