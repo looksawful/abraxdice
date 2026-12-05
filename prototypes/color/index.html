@@ -5,10 +5,73 @@
 <title>abraxdice — Конструктор</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="/tokens.css">
 <style>
-/* Only the preview atmosphere, never the material or shared product tokens.
-   Dark tonal companions to the existing body palette; red is calibrated to
-   the authored reference. The other hues are provisional. */
-@property --atmosphere-color{syntax:"<color>";inherits:false;initial-value:#50090a}
+@layer theme, base, layouts, components, utilities;
+
+@property --atmosphere-color {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #50090a;
+}
+
+@layer theme {
+  /* The preview atmosphere has its own palette keyed by body color. */
+  .screen { --atmosphere-color: #50090a; }
+  .screen[data-body="black"] { --atmosphere-color: #17171b; }
+  .screen[data-body="green"] { --atmosphere-color: #0a3522; }
+  .screen[data-body="blue"] { --atmosphere-color: #0a2450; }
+  .screen[data-body="purple"] { --atmosphere-color: #331541; }
+  .screen[data-body="amber"] { --atmosphere-color: #513008; }
+  .screen[data-body="clear"] { --atmosphere-color: #303236; }
+  .screen[data-body="water-blue"] { --atmosphere-color: #14394b; }
+  .screen[data-body="water-turquoise"] { --atmosphere-color: #0b3e39; }
+  .screen[data-body="yellow"] { --atmosphere-color: #484006; }
+  .screen[data-body="brown"] { --atmosphere-color: #3a2016; }
+  .screen[data-body="warm-red"] { --atmosphere-color: #591b0d; }
+}
+
+@layer components {
+  .screen {
+    --atmosphere-direction: to bottom;
+    --atmosphere-shade: #080909;
+    --atmosphere-start: var(--atmosphere-color);
+    --atmosphere-end: var(--atmosphere-shade);
+    --atmosphere-end-stop: 86%;
+    --atmosphere-color-share: 60%;
+    --atmosphere-duration: 860ms;
+    background-color: #080909;
+  }
+
+  @supports (color: color-mix(in srgb, black, white)) {
+    .screen {
+      background-image: linear-gradient(
+        var(--atmosphere-direction),
+        var(--atmosphere-start) 0%,
+        color-mix(in srgb, var(--atmosphere-color) var(--atmosphere-color-share), var(--atmosphere-shade)) 48%,
+        var(--atmosphere-end) var(--atmosphere-end-stop)
+      );
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .screen { transition: --atmosphere-color var(--atmosphere-duration) ease-in-out; }
+    .shape-pagination { --shape-indicator-duration: 180ms; }
+    .shape-pagination button::before {
+      transition: inline-size var(--shape-indicator-duration) ease, opacity var(--shape-indicator-duration) ease;
+    }
+  }
+
+  @media (min-width: 58rem) and (min-height: 34rem) {
+    .screen {
+      --atmosphere-direction: to right;
+      --atmosphere-shade: #080505;
+      --atmosphere-start: var(--atmosphere-shade);
+      --atmosphere-end: var(--atmosphere-color);
+      --atmosphere-end-stop: 100%;
+      --atmosphere-color-share: 52%;
+    }
+  }
+}
+
 *{box-sizing:border-box}
 html{color-scheme:dark;background:#101010}
 body{margin:0;min-height:100svh;font-family:var(--ff-body);color:var(--color-text);background:#101010}
@@ -18,23 +81,7 @@ html{scroll-snap-type:y mandatory}
 .scroll-track{position:relative;margin-inline:auto;--screen-width:min(100%,390px);--screen-height:min(844px,100svh);width:var(--screen-width);height:calc(100dvh + 4 * var(--screen-height))}
 .scroll-stop{position:absolute;inset-inline:0;height:1px;pointer-events:none;scroll-snap-align:start}
 .scroll-stop:nth-child(1){top:0}.scroll-stop:nth-child(2){top:var(--screen-height)}.scroll-stop:nth-child(3){top:calc(2 * var(--screen-height))}.scroll-stop:nth-child(4){top:calc(3 * var(--screen-height))}.scroll-stop:nth-child(5){top:calc(4 * var(--screen-height))}
-.screen{position:fixed;inset:calc((100svh - var(--screen-height))/2) 0 auto;margin-inline:auto;inline-size:var(--screen-width);block-size:var(--screen-height);display:grid;grid-template:auto minmax(0,1fr) auto / minmax(0,1fr);isolation:isolate;overflow:clip;background:var(--color-background);container-type:inline-size}
-/* One colour source (data-body), two spatial gradient directions. */
-.screen{--atmosphere-color:#50090a;
- background:#080909;
- background-image:linear-gradient(to bottom,var(--atmosphere-color) 0%,color-mix(in srgb,var(--atmosphere-color) 60%,#080909) 48%,#080909 86%);
- transition:--atmosphere-color .86s ease-in-out}
-.screen[data-body=black]{--atmosphere-color:#17171b}
-.screen[data-body=green]{--atmosphere-color:#0a3522}
-.screen[data-body=blue]{--atmosphere-color:#0a2450}
-.screen[data-body=purple]{--atmosphere-color:#331541}
-.screen[data-body=amber]{--atmosphere-color:#513008}
-.screen[data-body=clear]{--atmosphere-color:#303236}
-.screen[data-body=water-blue]{--atmosphere-color:#14394b}
-.screen[data-body=water-turquoise]{--atmosphere-color:#0b3e39}
-.screen[data-body=yellow]{--atmosphere-color:#484006}
-.screen[data-body=brown]{--atmosphere-color:#3a2016}
-.screen[data-body=warm-red]{--atmosphere-color:#591b0d}
+.screen{position:fixed;inset:calc((100svh - var(--screen-height))/2) 0 auto;margin-inline:auto;inline-size:var(--screen-width);block-size:var(--screen-height);display:grid;grid-template:auto minmax(0,1fr) auto / minmax(0,1fr);isolation:isolate;overflow:clip;container-type:inline-size}
 @media(max-width:479px){.scroll-track{--screen-width:100%;--screen-height:100svh}}
 /* The two source stars are separate. Each uses the same authored gradients and
    polygon. Interpolated masks crossfade adjacent Gaussian blur levels in
@@ -66,7 +113,7 @@ background-blend-mode:exclusion,difference,normal;}
 .shape-pagination{position:absolute;z-index:5;inset:auto 0 max(4px,1.8vh);display:flex;align-items:center;justify-content:center;gap:4px;pointer-events:none}
 .shape-pagination[hidden],.screen[data-grab=true] .shape-pagination{display:none}
 .shape-pagination button{display:grid;place-items:center;inline-size:52px;min-block-size:44px;padding:0;border:0;background:transparent;color:inherit;pointer-events:auto}
-.shape-pagination button::before{content:"";inline-size:12px;block-size:12px;border-radius:999px;background:currentColor;opacity:.38;transition:inline-size .18s ease,opacity .18s ease}
+.shape-pagination button::before{content:"";inline-size:12px;block-size:12px;border-radius:999px;background:currentColor;opacity:.38}
 .shape-pagination button[aria-pressed=true]::before{inline-size:40px;opacity:.95}
 @media(min-width:58rem) and (min-height:34rem){.shape-pagination{bottom:1.5rem;gap:8px}.shape-pagination button{inline-size:76px}.shape-pagination button::before{inline-size:14px;block-size:14px}.shape-pagination button[aria-pressed=true]::before{inline-size:64px}}
 .shape-scroll>span{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
@@ -172,7 +219,6 @@ background-blend-mode:exclusion,difference,normal;}
 .die[hidden]{display:none}
 [inert]{pointer-events:none}
 @media(max-height:650px){.question{font-size:15px}.color-token{height:56px}.color-token .picker-face{width:36px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .color-panel[data-surface-hidden="true"]{background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0}.color-panel[data-surface-hidden="true"]::before,.color-panel[data-surface-hidden="true"]::after{display:none}
 /* Temporary comparison control, not part of the production UI. */
 .trajectory-controls{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 58px);inset-inline:4%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;z-index:3}
@@ -237,7 +283,6 @@ background-blend-mode:exclusion,difference,normal;}
  .screen{--layout-pad:clamp(1rem,2vw,2rem);--layout-gap:clamp(.75rem,1.3vw,1.5rem);
   --nav-min:9rem;--picker-min:clamp(20rem,27vw,26rem);--scene-min:24rem;--scene-height-min:20rem;
   inset:0 0 auto;block-size:100svh;padding:var(--layout-pad);gap:var(--layout-gap);
-  background-image:linear-gradient(to right,#080505 0%,color-mix(in srgb,var(--atmosphere-color) 52%,#080505) 48%,var(--atmosphere-color) 100%);
   grid-template:
    "header header header" auto
    "steps picker question" auto

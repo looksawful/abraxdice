@@ -41,6 +41,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const evaluate=async expression=>evaluationValue(await send('Runtime.evaluate',{expression,returnByValue:true}));
   const until=expression=>waitForValue(evaluate,expression,{attempts:100,check:()=>assert.deepEqual(errors,[]),onTimeout:async()=>JSON.stringify(await evaluate('({trace:window.inputTrace,focus:document.hasFocus(),visibility:document.visibilityState,y:scrollY,color:window.preview.selected[0],colorX:document.querySelector(".colors").scrollLeft,colorHit:(()=>{const r=document.querySelector(".colors").getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,200)})(),stage:window.preview.scrollState,filler:window.preview.filler,x:document.querySelector(".filler-options").scrollLeft,rect:[...document.querySelectorAll(".filler-option")].map(e=>[e.dataset.filler,e.getBoundingClientRect().x]),hit:(()=>{const r=document.querySelector(".filler-options").getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,200)})()})'))});
   await send('Runtime.enable');await send('Page.enable');await send('Page.bringToFront');await send('Emulation.setFocusEmulationEnabled',{enabled:true});
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   await send('Emulation.setDeviceMetricsOverride',{width:1280,height:779,deviceScaleFactor:1.25,mobile:false});
   await send('Page.navigate',{url:base});
   await until('document.documentElement.dataset.modelsLoaded==="8"');
@@ -71,6 +72,20 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const initial=await box();
   const regions=()=>evaluate('[".question",".scene-viewport",".picker-viewport"].map(s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})');
   const atmosphere=()=>evaluate('getComputedStyle(document.querySelector(".screen")).getPropertyValue("--atmosphere-color").trim()');
+  const cssMotionDurations=()=>evaluate(`[
+    getComputedStyle(document.querySelector('.screen')).transitionDuration,
+    getComputedStyle(document.querySelector('.shape-pagination button'), '::before').transitionDuration
+  ]`);
+  assert.deepEqual(await cssMotionDurations(), ['0.86s', '0.18s, 0.18s']);
+  const layeredAtmosphereOverride=await evaluate(`(()=>{
+    const style=document.createElement('style');
+    style.textContent='@layer utilities { .screen { --atmosphere-direction: to bottom; } }';
+    document.head.append(style);
+    const direction=getComputedStyle(document.querySelector('.screen')).getPropertyValue('--atmosphere-direction').trim();
+    style.remove();
+    return direction;
+  })()`);
+  assert.equal(layeredAtmosphereOverride,'to bottom','desktop atmosphere follows the declared layer order');
   const assertAtmosphere=async(vertical=false)=>{
    const a=await evaluate('(()=>{const css=s=>getComputedStyle(document.querySelector(s)),q=css(".question"),screen=css(".screen");return {gradient:screen.backgroundImage,fill:q.backgroundColor,radius:parseFloat(q.borderTopLeftRadius),border:q.borderTopColor,menu:[".desktop-header",".desktop-steps",".picker-viewport"].every(s=>css(s).backgroundColor==="rgba(0, 0, 0, 0)"),panels:[...document.querySelectorAll(".color-panel")].every(e=>getComputedStyle(e).backgroundColor==="rgba(0, 0, 0, 0)")} })()');
    assert.ok((vertical?(a.gradient.startsWith("linear-gradient(rgb(")||a.gradient.startsWith("linear-gradient(to bottom,")||a.gradient.startsWith("linear-gradient(180deg,")):a.gradient.startsWith("linear-gradient(to right,"))&&a.fill.startsWith("rgba(")&&a.radius>=26&&a.border==="rgba(0, 0, 0, 0)"&&a.menu&&a.panels,JSON.stringify(a));
@@ -469,6 +484,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   await stage('numerals','.font-panel');
   // Freeze motion for a deterministic real pointer hit, not a direct state setter.
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  assert.deepEqual(await cssMotionDurations(), ['0s', '0s']);
   await until('document.querySelector(".colors").dataset.looping==="false"');
   for(const selector of selectors){
    const p=await inspect(selector);assert.equal(p.loop,selector==='.shape-options'?'true':'false');assert.equal(p.copies,1);assert.equal(p.selected,1);assert.equal(p.scale,1);
