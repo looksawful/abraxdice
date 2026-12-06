@@ -166,10 +166,9 @@ test('engraved assets resolve by physical form and the exact selected font',()=>
   assert.ok(mesh.name.toUpperCase().includes(suffix[font]),`${asset}: ${mesh.name}`);
   assert.ok(mesh.primitives.some(primitive=>json.materials[primitive.material].name.startsWith('Engraving')),asset);
  }
- assert.equal(assets.size,27);
+ assert.equal(assets.size,28);
  assert.deepEqual(missing,[
   ['d4','crystal','renata-cat'],['d4','pyramid','nova-flat'],
   ['d4','pyramid','avqest'],['d4','pyramid','gothica'],
-  ['d10','pentagonal-trapezohedron','avqest'],
  ]);
 });

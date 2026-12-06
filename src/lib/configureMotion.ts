@@ -117,7 +117,7 @@ export function createConfigureMotion(options: Options) {
       const next = await loadCastDie(config, basePath, undefined, true);
       loading = false;
       if (disposed || desired.shape !== config.shape) { next.dispose(); sync(); return; }
-      options.prepareTexture(next.texture);
+      if (next.texture) options.prepareTexture(next.texture);
       throwShape(next, config);
     } catch (error) {
       loading = false;

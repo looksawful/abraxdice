@@ -200,8 +200,7 @@ const modelAssetsByShape: { [T in DiceType]: Record<DiceShape<T>, ModelAssets> }
   },
   d6: { cube: fontModels('d6', 'd6-1') },
   d8: { octahedron: fontModels('d8') },
-  // d10-avqest.glb incorrectly marks the entire zero face as engraving.
-  d10: { 'pentagonal-trapezohedron': { ...fontModels('d10'), avqest: null } },
+  d10: { 'pentagonal-trapezohedron': fontModels('d10') },
   d12: { dodecahedron: fontModels('d12') },
   d20: { icosahedron: fontModels('d20') },
   'd%': { 'pentagonal-trapezohedron': fontModels('d00') },
@@ -214,7 +213,7 @@ export function getEngravedSetModel<T extends DiceType>(diceType: T, form: DiceS
 export function getSetModel<T extends DiceType>(diceType: T, configuration: SetConfiguration): string {
   const form = configuration.forms[diceType];
   return getEngravedSetModel(diceType, form, configuration.style.numeralFont)
-    ?? (diceType === 'd4' ? form === 'pyramid' ? 'd4-3' : 'd4-1' : 'd10');
+    ?? (form === 'pyramid' ? 'd4-3' : 'd4-1');
 }
 export function setThumbnail(diceType: DiceType, configuration: SetConfiguration): string {
   const { bodyColor, numeralColor } = configuration.style;
