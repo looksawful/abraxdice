@@ -124,8 +124,8 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         host.addEventListener('keydown', keys);
         recolor.current = (next, nextInk, isClear) => {
           body.color.set(next);
-          body.transparent = isClear || filler !== 'none';
-          body.opacity = isClear ? 0.87 : filler !== 'none' ? 0.72 : 1;
+          body.transparent = !isClear && filler !== 'none';
+          body.opacity = body.transparent ? 0.72 : 1;
           body.roughness = isClear ? 0.3 : 0.42;
           body.depthWrite = !body.transparent;
           body.needsUpdate = true;

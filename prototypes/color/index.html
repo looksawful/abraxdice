@@ -523,11 +523,12 @@ background-blend-mode:exclusion,difference,normal;}
 </div>
 <script type="module">
 import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, createStageMotion, pickerFocusScale, createInspectTap, inspectNeighbor, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta } from "/source/diceMotion.js";
-import { bodyColors, numeralColors, fillers as allFillers, createSetDraft, fillerPreviewImage } from "/source/setPrototype.js";
+import { bodyColors, availableBodyColors, numeralColors, fillers as allFillers, createSetDraft, fillerPreviewImage } from "/source/setPrototype.js";
 import { cubeOutlinePaths } from "/source/cubeOutline.js";
 // Preserve legacy glitter configurations; current choices distinguish four stocks.
 const fillers=allFillers.filter(item=>item.id!=='glitter');
-const palette=bodyColors.map(c=>[c.id,c.name,c.previewSwatch,c.shell,c.thumbnail]);
+const allPalette=bodyColors.map(c=>[c.id,c.name,c.previewSwatch,c.shell,c.thumbnail]);
+const palette=allPalette.filter(c=>availableBodyColors.some(color=>color.id===c[0]));
 const screen=document.querySelector('.screen'),sceneEl=document.querySelector('.scene');
 const assetBase=window.constructorAssetBase||'';
 let bridgeEnabled=false,lastBridgeState='',legacyFiller=null;
@@ -688,7 +689,7 @@ function inspectFinished(phase){
 const widePickers=matchMedia('(min-width:58rem) and (min-height:34rem)');
 // The five pickers share the original palette's scroll-driven focus and loop.
 function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueCycle=false,onActivate}){
- let index=initial,looping=false,drag=null,frame=0,timer=0,extent=0,suppressClick=false;
+ let index=initial,looping=false,drag=null,frame=0,timer=0,extent=0,suppressClick=false,unselectedGesture=false;
  let focusItems=[];
  const gallery=kind==='shape'?null:kind==='font'?'font':'round';
  const current=gallery?document.createElement('p'):null;
@@ -729,12 +730,13 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
    b.dataset.selected=String(selected);
    if(b.closest('[data-copy="1"]'))b.setAttribute('aria-selected',String(selected));
   }
-  if(current)current.textContent=items[index].name;
-  root.setAttribute('aria-activedescendant',kind+'-'+items[index].id);
+  if(current)current.textContent=items[index]?.name??'Выберите доступный цвет';
+  if(index>=0)root.setAttribute('aria-activedescendant',kind+'-'+items[index].id);
+  else root.removeAttribute('aria-activedescendant');
  }
  function commit(i,notify=true){
   if(i===index)return;
-  index=i;mark();if(notify)onSelect(items[i],i);
+  index=i;unselectedGesture=false;mark();if(notify&&i>=0)onSelect(items[i],i);
  }
  function center(b,animate=false){
   if(!b)return;
@@ -744,13 +746,14 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
  }
  function update(){
   frame=0;focus();
-  if(!active()||(uniqueCycle&&drag))return;
+  if(!active()||(uniqueCycle&&drag)||(index<0&&!unselectedGesture))return;
   const b=nearest();if(b)commit(Number(b.dataset.index));
  }
  function settle(){
   clearTimeout(timer);
   if(drag||!active())return;
   update();
+  if(index<0)return;
   const b=nearest();if(!b)return;
   if(looping&&b.closest('[data-copy]').dataset.copy!=='1')center(middle(index));
   else if(Math.abs(position(b)-scroll())>2)center(b);
@@ -762,6 +765,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
  function recenter(){center(middle(index))}
  function go(i,animate=true){
   i=looping?((i%items.length)+items.length)%items.length:Math.max(0,Math.min(items.length-1,i));
+  if(index<0)commit(i);
   const b=nearest(),all=tokens();
   // Choose closest physical copy of the requested logical item.
   const target=all.filter(t=>Number(t.dataset.index)===i).reduce((best,t)=>!best||Math.abs(position(t)-scroll())<Math.abs(position(best)-scroll())?t:best,null);
@@ -770,6 +774,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
  }
  function step(dir){
   if(!active())return;
+  if(index<0){go(Number(nearest()?.dataset.index??0)+dir);return}
   if(uniqueCycle){go(index+dir);return}
   const b=nearest(),all=tokens();
   const adjacent=all[all.indexOf(b)+dir];
@@ -798,7 +803,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
  root.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(update);clearTimeout(timer);timer=setTimeout(settle,180)},{passive:true});
  root.addEventListener('scrollend',settle);
  root.addEventListener('keydown',event=>{
-  if(active()&&(event.key==='Enter'||event.key===' ')&&onActivate?.(items[index])){event.preventDefault();return}
+  if(active()&&index>=0&&(event.key==='Enter'||event.key===' ')&&onActivate?.(items[index])){event.preventDefault();return}
   if(!active()||![...(vertical()?['ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight']),'Home','End'].includes(event.key))return;
   event.preventDefault();
   if(event.key==='Home'||event.key==='End')go(event.key==='Home'?0:items.length-1);
@@ -806,9 +811,10 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
  });
  root.addEventListener('click',event=>{
   const b=event.target.closest('.picker-item');
-  if(b&&!suppressClick&&active()){if(Number(b.dataset.index)===index&&onActivate?.(items[index]))return;center(b,true)}
+  if(b&&!suppressClick&&active()){if(index<0)commit(Number(b.dataset.index));if(Number(b.dataset.index)===index&&onActivate?.(items[index]))return;center(b,true)}
  });
  root.addEventListener('pointerdown',event=>{
+  if(index<0&&event.isPrimary&&event.button===0&&active())unselectedGesture=true;
   if((event.pointerType==='mouse'||(uniqueCycle&&event.pointerType==='touch'))&&event.isPrimary&&event.button===0&&active()){
    suppressClick=false;drag={id:event.pointerId,start:vertical()?event.clientY:event.clientX,cross:vertical()?event.clientX:event.clientY,offset:scroll(),index,moved:false};
   }
@@ -1403,7 +1409,7 @@ function emitConstructorState(){
 function initializeConstructor(config,index){
  if(!config?.style||!config.forms||!Number.isInteger(index)||index<0||index>4)return;
  bridgeEnabled=false;
- const color=palette.find(item=>item[0]===config.style.bodyColor);
+ const color=allPalette.find(item=>item[0]===config.style.bodyColor);
  if(color)selectColor(color);
  const font=fonts.findIndex(item=>item[0]===config.style.numeralFont);
  if(font>=0)chooseFont(font);

@@ -1,9 +1,9 @@
-import { diceTypes, numeralFonts, bodyColors } from '@/lib/setPrototype';
+import { diceTypes, numeralFonts, availableBodyColors } from '@/lib/setPrototype';
 
 // Карточки сохраняют текущую сетку; изображения добавим отдельным проходом.
 const cards = [
   { title: 'Выбирайте любую форму', text: `Мы выпускаем кубики в форм-факторах ${diceTypes.map(shape => shape.toUpperCase()).join(', ')}.` },
-  { title: `Выбирайте из ${bodyColors.length} цветов`, text: `Доступные цвета: ${bodyColors.map(color => color.name.toLowerCase()).join(', ')}.` },
+  { title: `Выбирайте из ${availableBodyColors.length} цветов`, text: `Доступные цвета: ${availableBodyColors.map(color => color.name.toLowerCase()).join(', ')}.` },
   { title: 'Выбирайте шрифт', text: `Мы предлагаем на выбор шрифты: ${numeralFonts.map(font => font.name).join(', ')}.` },
   { title: 'Качественные материалы', text: 'Тщательно подбираем материалы и уделяем внимание каждой детали: от чёткости граней до аккуратной финишной обработки.' },
   { title: 'Доставка по Москве и регионам', text: 'Получение готового набора или набора на заказ — от трёх дней.' },

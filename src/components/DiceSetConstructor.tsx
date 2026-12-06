@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { SET_ACCENT_KEY, SET_DRAFT_KEY, canConfigureSet, cloneSet, createSetDraft, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, type SetConfiguration } from '@/lib/setPrototype';
+import { SET_ACCENT_KEY, SET_DRAFT_KEY, availableBodyColors, canConfigureSet, cloneSet, createSetDraft, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, type SetConfiguration } from '@/lib/setPrototype';
 import { useCart } from './CartState';
 import TopbarBrand from './TopbarBrand';
 
@@ -95,6 +95,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
       <strong aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
       {stage>0&&<button type="button" onClick={()=>navigate(stage-1)} disabled={!ready} aria-label="Предыдущий этап">Назад</button>}
       <button type="button" className="button button-fill" disabled={!ready||Boolean(error)||!canConfigureSet(draft)} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?'Сохранить изменения':'В корзину'):'Далее'}</button>
+      {!availableBodyColors.some(color=>color.id===draft.style.bodyColor)&&<p role="status">Этот цвет пока недоступен. Выберите другой цвет корпуса.</p>}
       {error&&<p role="alert">{error}</p>}
     </div>
   </section>;

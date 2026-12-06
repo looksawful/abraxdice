@@ -10,7 +10,7 @@ import ContactContent from './ContactContent';
 import Benefits from './Benefits';
 import DeliveryInfo from './DeliveryInfo';
 import ScrollProgress from './ScrollProgress';
-import { createSetDraft, readSetAccent, SET_ACCENT_KEY, bodyColors, getSetModel, setThumbnail } from '@/lib/setPrototype';
+import { createSetDraft, readSetAccent, SET_ACCENT_KEY, bodyColors, availableBodyColors, getSetModel, setThumbnail } from '@/lib/setPrototype';
 
 export default function Storefront() {
   const [heroConfig, setHeroConfig] = useState(createSetDraft);
@@ -18,12 +18,12 @@ export default function Storefront() {
     try {
       const saved = createSetDraft();
       const accent = readSetAccent(localStorage.getItem(SET_ACCENT_KEY), saved);
-      setHeroConfig(accent ? { ...saved, style: { ...saved.style, ...accent } } : saved);
+      setHeroConfig(accent && availableBodyColors.some(color => color.id === accent.bodyColor) ? { ...saved, style: { ...saved.style, ...accent } } : saved);
     } catch {}
   }, []);
   const moveHero = (direction: number) => setHeroConfig(current => {
-    const index = bodyColors.findIndex(color => color.id === current.style.bodyColor);
-    return { ...current, style: { ...current.style, bodyColor: bodyColors[(index + direction + bodyColors.length) % bodyColors.length].id } };
+    const index = availableBodyColors.findIndex(color => color.id === current.style.bodyColor);
+    return { ...current, style: { ...current.style, bodyColor: availableBodyColors[(index + direction + availableBodyColors.length) % availableBodyColors.length].id } };
   });
   return <>
     <section className="wrapper hero hero-centered" aria-labelledby="hero-title">

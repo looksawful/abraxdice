@@ -123,3 +123,19 @@ test('every filler including the four glitter colors has a valid local preview i
   assert.equal(asset.toString('ascii',8,12),'WEBP',item.id);
  }
 });
+
+import { availableBodyColors } from '../src/lib/setPrototype.ts';
+
+test('only seven approved body colors are offered; deferred draft and cart colors remain readable',()=>{
+ const approved=['amber','black','blue','clear','green','purple','red'];
+ assert.deepEqual(availableBodyColors.map(c=>c.id).sort(),approved);
+ for(const id of ['water-blue','water-turquoise','yellow','brown','warm-red']){
+  const draft=createSetDraft();draft.style.bodyColor=id;
+  assert.deepEqual(readSetDraft(JSON.stringify(draft)),draft);
+  assert.deepEqual(readSetCart(JSON.stringify([{id:'old',config:draft,quantity:1}]))[0].config,draft);
+  assert.equal(canConfigureSet(draft),false);
+ }
+ const neutral=createSetDraft();neutral.style.bodyColor='clear';
+ assert.equal(canConfigureSet(neutral),true);
+ assert.equal(availableBodyColors.find(c=>c.id==='clear').opaque,true);
+});

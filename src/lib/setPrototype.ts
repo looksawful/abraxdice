@@ -1,15 +1,18 @@
 import { diceTypes, type DiceType } from './catalog.ts';
 
 // Physical choices and provisional on-screen optics share stable IDs.
-// Existing calibration is preserved; additional toner hues await cast samples.
-export const bodyColors = [
+// Only these colors are currently offered. Preserve retired IDs for saved configurations.
+export const availableBodyColors = [
   { id: 'black', name: 'Чёрный', swatch: '#000000', preview: '#333438', shell: '#000000', previewSwatch: '#000000', tint: '#55515e', rim: [.78,.87,1], thumbnail: 'black' },
   { id: 'green', name: 'Зелёный', swatch: '#196641', preview: '#186b45', shell: '#196641', previewSwatch: '#1E6542', tint: '#58d096', rim: [.38,1,.66], thumbnail: 'green' },
   { id: 'red', name: 'Красный', swatch: '#a62d35', preview: '#a62d35', shell: '#A62D35', previewSwatch: '#A52F37', tint: '#dc5965', rim: [1,.39,.36], thumbnail: 'red' },
   { id: 'blue', name: 'Синий', swatch: '#215ba8', preview: '#245da9', shell: '#215BA8', previewSwatch: '#205DA6', tint: '#6aa7ed', rim: [.37,.67,1], thumbnail: 'blue' },
   { id: 'purple', name: 'Фиолетовый', swatch: '#70468b', preview: '#70468b', shell: '#70468b', previewSwatch: '#6F488A', tint: '#b18bce', rim: [.68,.4,1], thumbnail: 'purple' },
   { id: 'amber', name: 'Янтарный', swatch: '#c48625', preview: '#c48625', shell: '#c48625', previewSwatch: '#C3862E', tint: '#efbf79', rim: [1,.68,.33], thumbnail: 'amber' },
-  { id: 'clear', name: 'Бесцветный', swatch: '#c8ced2', preview: '#d7dfe4', shell: '#c8ced2', previewSwatch: '#C8CED2', tint: '#e5e6e8', rim: [1,1,1], thumbnail: 'black' },
+  { id: 'clear', name: 'Бесцветный', swatch: '#c8ced2', preview: '#d7dfe4', shell: '#c8ced2', previewSwatch: '#C8CED2', tint: '#e5e6e8', rim: [1,1,1], thumbnail: 'black', opaque: true },
+] as const;
+export const bodyColors = [
+  ...availableBodyColors,
   { id: 'water-blue', name: 'Синяя вода', swatch: '#63add9', preview: '#63add9', shell: '#63add9', previewSwatch: '#63add9', tint: '#a1d9fa', rim: [.55,.83,1], thumbnail: 'blue' },
   { id: 'water-turquoise', name: 'Бирюзовая вода', swatch: '#33b9ae', preview: '#33b9ae', shell: '#33b9ae', previewSwatch: '#33b9ae', tint: '#83e7dc', rim: [.35,1,.91], thumbnail: 'green' },
   { id: 'yellow', name: 'Жёлтый', swatch: '#dbbd32', preview: '#dbbd32', shell: '#dbbd32', previewSwatch: '#dbbd32', tint: '#f3e28c', rim: [1,.91,.35], thumbnail: 'amber' },
@@ -104,7 +107,8 @@ export function getOrderableShapes<T extends DiceType>(diceType: T) {
   return getDiceShapes(diceType).filter(shape => shape.orderAvailability === 'available');
 }
 export function canConfigureSet(configuration: SetConfiguration): boolean {
-  return diceTypes.every(diceType => getOrderableShapes(diceType).some(shape => shape.id === configuration.forms[diceType]));
+  return availableBodyColors.some(color => color.id === configuration.style.bodyColor)
+    && diceTypes.every(diceType => getOrderableShapes(diceType).some(shape => shape.id === configuration.forms[diceType]));
 }
 
 export const SET_DRAFT_KEY = 'abraxdice:set-draft:v2';

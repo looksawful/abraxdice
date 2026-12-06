@@ -184,10 +184,17 @@ test('constructor input works at fractional desktop snap positions', {timeout:15
   const redAtmosphere=await atmosphere();
   assert.ok(redAtmosphere&&redAtmosphere!=="transparent",'initial red atmosphere');
   const atmosphericPalette=await evaluate(`(()=>{const screen=document.querySelector(".screen"),temp=document.createElement("div");temp.className="screen";temp.style.cssText="visibility:hidden;transition:none";screen.parentElement.append(temp);const ids=[...new Set([...document.querySelectorAll(".colors [data-color]")].map(e=>e.dataset.color))];const result=ids.map(id=>{temp.dataset.body=id;return getComputedStyle(temp).getPropertyValue("--atmosphere-color").trim()});temp.remove();return result})()`);
-  assert.equal(atmosphericPalette.length,12);
-  assert.equal(new Set(atmosphericPalette).size,12,'each body pigment has a distinct dark atmosphere');
+  assert.equal(atmosphericPalette.length,7);
+  assert.equal(new Set(atmosphericPalette).size,7,'each body pigment has a distinct dark atmosphere');
   assert.ok(atmosphericPalette.every(c=>c.startsWith("rgb(")&&Math.max(...c.match(/\d+/g).map(Number))<=100),'atmospheres stay dark');
 
+  assert.deepEqual(await evaluate('window.preview.palette.map(c=>c[0]).sort()'),['amber','black','blue','clear','green','purple','red']);
+  await evaluate('window.preview.selectColor(window.preview.palette.find(c=>c[0]==="clear"))');
+  await until('document.documentElement.dataset.paintShell==="#c8ced2"');
+  assert.ok(await evaluate('window.preview.dice.every(d=>d.cast?.bodyOpacity===1)'));
+  await evaluate('window.preview.selectColor(window.preview.palette.find(c=>c[0]==="red"))');
+  await until('document.documentElement.dataset.paintShell==="#A62D35"');
+  assert.ok(await evaluate('window.preview.dice.every(d=>d.cast?.bodyOpacity===0)'));
   const initialRegions=await regions();
   const wideComposition=()=>evaluate('(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect(),screen=rect(".screen"),q=rect(".question"),v=rect(".scene-viewport"),p=rect(".picker-viewport"),c=rect(".scene");return {wide:screen.width>=document.documentElement.clientWidth-1,left:p.right<=v.left+1,right:v.x>screen.x+screen.width/3,aligned:Math.abs(q.x+q.width/2-v.x-v.width/2)<2,above:q.bottom<=v.top+1,fit:c.width<=Math.min(v.width,v.height)+1,scene:c.width,overflow:document.documentElement.scrollWidth>innerWidth,count:document.querySelectorAll(".scene canvas").length}})()');
   const assertWideComposition=async()=>{const p=await wideComposition();assert.ok(p.wide&&p.left&&p.right&&p.aligned&&p.above&&p.fit&&!p.overflow&&p.count===1,JSON.stringify(p));return p};

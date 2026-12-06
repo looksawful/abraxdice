@@ -174,6 +174,34 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await until('document.querySelector(".constructor-purchase .topbar-brand img")?.naturalWidth>0');
       assert.ok(await fits());
     });
+    await t.test('approved palette and retired draft compatibility',async()=>{
+      await reset(1440);
+      assert.ok(await evaluate('document.body.innerText.includes("Выбирайте из 7 цветов")'));
+      const names=[];
+      for(let i=0;i<7;i++){
+        names.push(await evaluate('document.querySelector(".hero-slider-controls span").textContent'));
+        await press('Следующий кубик');
+      }
+      assert.equal(new Set(names).size,7);
+      assert.deepEqual(names.sort(),['Бесцветный','Зелёный','Красный','Синий','Фиолетовый','Чёрный','Янтарный'].sort());
+      await open('constructor/');
+      const preview='document.querySelector("iframe[data-constructor-scene]")?.contentWindow?.preview';
+      await until(preview+'?.configuration');
+      await evaluate('(()=>{const draft='+preview+'.configuration;draft.style.bodyColor="water-blue";sessionStorage.setItem("abraxdice:set-draft:v2:create",JSON.stringify(draft));return true})()');
+      await send('Page.reload');
+      await until(preview+'?.configuration?.style?.bodyColor==="water-blue"');
+      await delay(350);
+      assert.equal(await evaluate(preview+'.configuration.style.bodyColor'),'water-blue');
+      assert.deepEqual(await evaluate(preview+'.palette.map(c=>c[0]).sort()'),['amber','black','blue','clear','green','purple','red']);
+      assert.equal(await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelectorAll(".colors [aria-selected=true]").length'),0);
+      assert.ok(await evaluate('document.querySelector(".constructor-purchase").innerText.includes("Этот цвет пока недоступен")'));
+      assert.ok(await evaluate('document.querySelector(".constructor-purchase .button-fill").disabled'));
+      await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelector(\'.colors [data-copy="1"] [data-color="clear"]\').click()');
+      await until(preview+'.configuration.style.bodyColor==="clear"');
+      await until('!document.querySelector(".constructor-purchase .button-fill").disabled');
+      assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("abraxdice:set-draft:v2:create")).style.bodyColor'),'clear');
+      await evaluate('sessionStorage.removeItem("abraxdice:set-draft:v2:create")');
+    });
     await t.test('3D loader holds the layout, reveals the first frame and uses an image on failure',async()=>{
       await viewport(1440);
       await send('Network.enable');

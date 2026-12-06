@@ -8,11 +8,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import type { DiceConfig } from './catalog';
-import { bodyColors, numeralColors, type CastShell, type NumeralColor } from './setPrototype.ts';
+import { bodyColors, availableBodyColors, numeralColors, type CastShell, type NumeralColor } from './setPrototype.ts';
 import { rimFilters } from './rimLight';
 
 import { numeralDissolve, numeralHighlight, numeralUniforms, pigmentRefraction, pigmentUniforms } from './diceTransitionShaders';
 
+const opaqueShell = availableBodyColors.find(color=>color.id==='clear')!.shell;
 const castTints = Object.fromEntries(bodyColors.map(color => [color.shell,color.tint])) as Record<CastShell,string>;
 
 const redTint = new Color(castTints['#A62D35']);
@@ -128,8 +129,10 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
   const rimFilter = new Vector3(1, 1, 1);
   const dyeDensity = new Vector3();
   const effects = { ink: { value: 1 }, glint: { value: 1.7 } };
+  const opaqueBody = { value: 0 }, opaqueColor = { value: new Color(opaqueShell) };
   const paint = {
     uNextTint: { value: new Color() },
+    uNextOpaqueBody: { value: 0 },
     uNextDye: { value: new Vector3() },
     uNextRim: { value: new Vector3() },
     uNextDistance: { value: 1 },
@@ -143,6 +146,8 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
     shader.uniforms.uRimFilter = { value: rimFilter };
     shader.uniforms.uDyeDensity = { value: dyeDensity };
     shader.uniforms.uCastScale = { value: castScale };
+    shader.uniforms.uOpaqueBody = opaqueBody;
+    shader.uniforms.uOpaqueColor = opaqueColor;
     if (animated) Object.assign(shader.uniforms, paint);
     shader.vertexShader = 'varying vec3 vCastPosition;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nvCastPosition = position;',
@@ -154,6 +159,9 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
       uniform vec3 uRimFilter;
       uniform vec3 uDyeDensity;
       uniform float uCastScale;
+      uniform float uOpaqueBody;
+      uniform vec3 uOpaqueColor;
+      ${animated ? 'uniform float uNextOpaqueBody;' : ''}
       ${animated ? pigmentUniforms : ''}
 
       float pathThroughCast(vec3 start, vec3 ray) {
@@ -197,7 +205,11 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
         float depth = clamp(-dot(offset, direction) / dot(direction, direction), 0.0, path);
         return 1.0 - smoothstep(0.18, 1.0, length(offset + depth * direction));
       }
-    ` + shader.fragmentShader.replace('#include <lights_fragment_end>', `
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      float castOpaque = ${animated ? 'mix(uOpaqueBody, uNextOpaqueBody, uPaintFlow)' : 'uOpaqueBody'};
+      diffuseColor.rgb = mix(diffuseColor.rgb, uOpaqueColor, castOpaque);
+    `).replace('#include <lights_fragment_end>', `
       #include <lights_fragment_end>
       float grazing = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
       vec3 rim = ${animated ? 'mix(uRimFilter, uNextRim, uPaintFlow)' : 'uRimFilter'};
@@ -239,6 +251,8 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
           // An internal glint stays legible even where the transmitted background is dark.
           vec3 bubbleLight = 0.10 * sqrt(material.attenuationColor);
           transmitted.rgb += bubbleLight * bubbles.x;
+          // Keep the color transition smooth while fully suppressing transmitted light in neutral resin.
+          material.transmission *= 1.0 - castOpaque;
           material.transmissionAlpha = mix
         `),
     );
@@ -299,8 +313,11 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
     faceFrames: markings.map(({normal,up,label})=>({normal,up,label})),
     effects,
     paintProgress: paint.uPaintFlow,
+    get bodyOpacity(){return opaqueBody.value},
     texture: map,
     setShell(shell: CastShell) {
+      opaqueBody.value = shell === opaqueShell ? 1 : 0;
+      paint.uNextOpaqueBody.value = opaqueBody.value;
       const [r, g, b] = rimFilters[shell];
       rimFilter.set(r, g, b);
       setDye(dyeDensity, surface.attenuationColor.set(castTints[shell]));
@@ -308,6 +325,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
       paint.uPaintFlow.value = 0;
     },
     preparePaint(shell: CastShell) {
+      paint.uNextOpaqueBody.value = shell === opaqueShell ? 1 : 0;
       const [r, g, b] = rimFilters[shell];
       setDye(paint.uNextDye.value, paint.uNextTint.value.set(castTints[shell]));
       paint.uNextRim.value.set(r, g, b);
