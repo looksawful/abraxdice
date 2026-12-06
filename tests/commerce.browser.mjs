@@ -312,6 +312,24 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await until('document.querySelector("iframe[data-constructor-scene]")?.contentWindow?.preview?.dice.length===8');
       await until('document.querySelector("iframe[data-constructor-scene]").contentDocument.documentElement.dataset.modelsLoaded==="8"');
       assert.equal(await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelectorAll(".scene canvas").length'),1);
+      const engraving = await frameEvaluate(`(() => {
+        const die = window.preview.dice.find(d => d.shape === 'd20');
+        const layers = [];
+        die.cast.scene.traverse(node => {
+          if (node.isMesh && node.visible) layers.push({
+            transmission: node.material.transmission ?? 0,
+            alphaPass: node.material.transparent,
+            opacity: node.material.opacity,
+            depthTest: node.material.depthTest,
+            castsShadow: node.castShadow,
+          });
+        });
+        return layers;
+      })()`);
+      assert.ok(engraving.some(layer => layer.transmission > 0), 'Resin still refracts the scene');
+      assert.deepEqual(engraving.filter(layer => layer.transmission === 0), [{
+        transmission: 0, alphaPass: true, opacity: 1, depthTest: true, castsShadow: false,
+      }], 'Engraving stays solid and depth-tested without entering the transmission pass');
       assert.ok(await fits());
     });
     await t.test('legacy constructor links preserve step, preset, edit and fragment',async()=>{

@@ -312,7 +312,10 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
     color: '#d49b38', metalness: 0.69, roughness: 0.33, map,
     transparent: true, alphaTest: 0.28,
   });
-  const engravedGold=sourceModel?new MeshStandardMaterial({color:'#d49b38',metalness:.69,roughness:.33}):null;
+  // Render solid ink after transmission, not in the opaque buffer sampled by the resin.
+  const engravedGold=sourceModel?new MeshStandardMaterial({
+    color:'#d49b38',metalness:.69,roughness:.33,transparent:true,opacity:1,
+  }):null;
   if (animated) gold.onBeforeCompile = shader => {
     shader.uniforms.uInk = effects.ink;
     shader.uniforms.uGlint = effects.glint;
