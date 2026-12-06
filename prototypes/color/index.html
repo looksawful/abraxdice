@@ -5,6 +5,7 @@
 <title>abraxdice — Конструктор</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/dice-loader.css">
+<link rel="stylesheet" href="/topbar.css">
 <style>
 @layer theme, base, layouts, components, utilities;
 
@@ -282,7 +283,7 @@ background-blend-mode:exclusion,difference,normal;}
 /* Menu and carousel share the screen's atmosphere, not a second surface. */
 .desktop-header,.desktop-steps,.picker-viewport{background:transparent;box-shadow:none;border:0}
 .desktop-header,.desktop-steps,.swatch-label{display:none}
-.desktop-header button{background:transparent;color:inherit;border:0;padding:0;pointer-events:auto;font:inherit}
+.desktop-header button{pointer-events:auto}
 @media(min-width:58rem) and (min-height:34rem){
  .scroll-track{--screen-width:100%}
  .screen{--layout-pad:clamp(1rem,2vw,2rem);--layout-gap:clamp(.75rem,1.3vw,1.5rem);
@@ -293,7 +294,7 @@ background-blend-mode:exclusion,difference,normal;}
    "steps picker question" auto
    "steps picker scene" minmax(var(--scene-height-min),1fr)
    / minmax(var(--nav-min),.7fr) minmax(var(--picker-min),1.5fr) minmax(var(--scene-min),3.8fr)}
- .desktop-header{grid-area:header;display:flex;align-items:center;justify-content:space-between;font-size:clamp(1rem,1vw,1.125rem)}
+ .desktop-header{grid-area:header;display:flex;align-items:center;justify-content:space-between}
  .desktop-steps{grid-area:steps;display:grid;align-content:center;justify-items:start;gap:0;min-inline-size:0;font-size:clamp(1rem,1vw,1.125rem)}
  .desktop-steps button{min-block-size:44px;background:transparent;color:#a3a3a3;border:0;text-align:start;padding-inline:0}
  .desktop-steps button[aria-current=step]{color:var(--color-white)}
@@ -429,7 +430,7 @@ background-blend-mode:exclusion,difference,normal;}
 <div class="scroll-track">
 <div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" id="numerals" aria-hidden="true"></div><div class="scroll-stop" id="ink" aria-hidden="true"></div><div class="scroll-stop" id="filler" aria-hidden="true"></div>
 <main class="screen" data-body="red" data-stage="color" aria-label="Конструктор">
-<header class="desktop-header"><span>abraxdice</span><span>Корзина</span></header>
+<header class="desktop-header topbar-surface"><span class="topbar-brand"><img src="../brand/abraxdice-logo.svg" alt="abraxdice" width="30" height="32"></span><span class="topbar-cart">Корзина</span></header>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
 <filter id="source-opacity" x="-150%" y="-150%" width="400%" height="400%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="4.3"/></feComponentTransfer></filter>
 <!-- Progressive defocus across each disc, not between carousel items.
@@ -1426,7 +1427,7 @@ if(window.parent!==window){
  const header=document.querySelector('.desktop-header');
  for(const [i,route] of ['/', '/cart'].entries()){
   const label=header.children[i],button=document.createElement('button');
-  button.type='button';button.textContent=label.textContent;button.addEventListener('click',()=>window.parent.postMessage({type:'abraxdice:constructor-route',route},location.origin));label.replaceWith(button);
+  button.type='button';button.className=label.className;button.replaceChildren(...label.childNodes);if(i===0)button.setAttribute('aria-label','На главную');button.addEventListener('click',()=>window.parent.postMessage({type:'abraxdice:constructor-route',route},location.origin));label.replaceWith(button);
  }
  announce();
 }

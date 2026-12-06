@@ -46,22 +46,12 @@
     transition: transform 0.28s ease, opacity 0.28s ease;
   }
   .topbar.topbar-visible, .topbar:focus-within {
-    background: var(--color-background);
+    background: transparent;
     transform: none;
     opacity: 1;
     pointer-events: auto;
   }
   .header-actions { --cluster-gap: 0.6rem; flex-wrap: nowrap; }
-  .theme-toggle {
-    display: grid;
-    place-items: center;
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
-    border: 0;
-    border-radius: var(--radius-full);
-    background: transparent;
-    color: inherit;
-  }
   .cart-shortcut {
     display: inline-flex;
     align-items: center;
@@ -613,7 +603,6 @@
       gap: 0 var(--space-2);
       min-block-size: 0;
     }
-    .topbar-inner .logo-mark { inline-size: 2rem; block-size: auto; }
     .topbar-inner .header-actions { grid-column: 2; grid-row: 1; }
     .topbar-inner .desktop-nav {
       grid-column: 1 / -1;
@@ -645,7 +634,6 @@
     }
     .product-detail-thumbs button { font-size: 0.8rem; }
 
-    .logo { font-size: 1.1rem; }
     .hero-object { min-block-size: clamp(13rem, 67vw, 18rem); }
     .hero-copy { --stack-space: 0.7rem; min-inline-size: 0; }
     .hero h1 { font-size: clamp(1.45rem, 7.5vw, 2.5rem); }
@@ -657,12 +645,7 @@
 }
 
 @layer components {
- :root:not([data-theme="light"]) .logo-mark { filter: none; }
- .logo-word, .catalog-link { color: var(--color-accent); }
- .logo-mark { background: var(--color-accent); mask: var(--logo-mask) center / contain no-repeat; inline-size: 2.8125rem; block-size: 3rem; aspect-ratio: 45 / 48; }
- .site-constructor .desktop-nav, .site-constructor .footer { display: none; }
- .site-constructor .topbar { position: relative; }
- .site-constructor .topbar-inner { min-height: 4.5rem; }
+ .catalog-link { color: var(--color-accent); }
  .site-constructor main { padding-top: 0; }
  .product-detail-main { position: relative; }
  .cart-entry-title { display: flex; align-items: center; gap: .5rem; }

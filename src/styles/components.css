@@ -31,7 +31,7 @@
   .topbar-inner {
     --cluster-justify: space-between;
     --cluster-gap: 2rem;
-    min-block-size: var(--header-height);
+    min-block-size: 2.75rem;
   }
 
   @media (width > 56rem) {
@@ -39,7 +39,7 @@
       inline-size: 100%;
       padding-inline: clamp(1rem, 2vw, 2rem);
     }
-    .topbar-inner > .logo,
+    .topbar-inner > .topbar-brand,
     .topbar-inner > .header-actions {
       flex: 1 1 0;
       min-inline-size: 0;
@@ -51,23 +51,9 @@
     }
   }
 
-  .logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35em;
-    font-size: 1.25rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: var(--lh-title);
-  }
-
-  .logo-mark { display: block; flex: none; }
-  :root:not([data-theme="light"]) .logo-mark { filter: invert(1); }
   /* Only monochrome interface assets follow the theme; product media stays unchanged. */
   :is(.shape-thumbnail, .numeral-sample, .configure-buy-thumbnail) { filter: brightness(0); }
   :root:not([data-theme="light"]) :is(.shape-thumbnail, .numeral-sample, .configure-buy-thumbnail) { filter: brightness(0) invert(1); }
-  :root[data-theme="light"] .theme-icon-sun,
-  :root:not([data-theme="light"]) .theme-icon-moon { display: none; }
 
   .nav {
     --cluster-gap: clamp(1rem, 2vw, 2.75rem);
@@ -113,22 +99,22 @@
   }
   .button-secondary { color: var(--color-text); background: transparent; }
   .button-secondary:hover { background: var(--color-hover); }
-  :where(.theme-toggle, .cart-shortcut, .quantity button, .option-list button,
+  :where(.cart-shortcut, .quantity button, .option-list button,
     .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a) {
     transition: transform 160ms ease, background-color 160ms ease, opacity 160ms ease;
   }
-  :where(.theme-toggle, .cart-shortcut, .quantity button):hover {
+  :where(.cart-shortcut, .quantity button):hover {
     background: var(--color-surface);
   }
   :where(.product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a):hover {
     opacity: 0.75;
   }
-  :where(.theme-toggle, .cart-shortcut, .quantity button, .option-list button,
+  :where(.cart-shortcut, .quantity button, .option-list button,
     .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a):active {
     transform: scale(0.96);
   }
   @media (prefers-reduced-motion: reduce) {
-    :where(.theme-toggle, .cart-shortcut, .quantity button, .option-list button,
+    :where(.cart-shortcut, .quantity button, .option-list button,
       .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a) {
       transition: none;
     }

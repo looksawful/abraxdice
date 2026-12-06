@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SET_ACCENT_KEY, SET_DRAFT_KEY, canConfigureSet, cloneSet, createSetDraft, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, type SetConfiguration } from '@/lib/setPrototype';
 import { useCart } from './CartState';
+import TopbarBrand from './TopbarBrand';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 const stages = ['Цвет корпуса', 'Форма', 'Шрифт', 'Цвет цифр', 'Наполнитель'];
@@ -87,7 +88,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
     <h1 className="constructor-sr-only">Конструктор набора</h1>
     {loaded?<iframe ref={frame} data-constructor-scene title="Конструктор набора из семи кубиков" src={basePath+'/constructor-runtime/index.html'} onLoad={()=>{if(!initialized.current)send({type:'abraxdice:constructor-ping'})}}/>:<div role="status">Загрузка конструктора…</div>}
     <div className="constructor-purchase">
-      <Link href="/" className="constructor-compact-link" aria-label="В магазин">abraxdice</Link>
+      <TopbarBrand className="constructor-compact-link" />
       <Link href="/cart" className="constructor-compact-link" aria-label={'Корзина, товаров: '+cart.count}>Корзина{cart.count>0?' · '+cart.count:''}</Link>
       <span className="constructor-stage-label">{stage+1} / 5 · {stages[stage]}</span>
       <details className="constructor-help"><summary aria-label="Как оформить индивидуальный заказ">?</summary><div><strong>Индивидуальный заказ</strong><p>Другой состав или особые пожелания можно обсудить отдельно.</p><Link href="/contacts">Связаться с нами</Link></div></details>

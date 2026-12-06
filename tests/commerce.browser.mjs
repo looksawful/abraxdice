@@ -143,6 +143,37 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
     const headingEmptyCart = () => until('document.querySelector("main .empty-state h2")?.textContent === "Пока ничего нет"');
     const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")');
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
+    await t.test('shared topbar appearance and genuine logo',async()=>{
+      await reset(1440);
+      const inspect=(root,selector)=>{
+        const bar=root.querySelector(selector);
+        if(!bar)return null;
+        const logo=bar.querySelector('.topbar-brand img'),cart=bar.querySelector('.topbar-cart');
+        if(!logo?.complete||!logo.naturalWidth||!cart)return null;
+        const style=root.defaultView.getComputedStyle(bar),cs=root.defaultView.getComputedStyle(cart);
+        return {font:style.fontFamily,size:style.fontSize,weight:style.fontWeight,color:style.color,background:style.backgroundColor,border:style.borderTopWidth,cartFont:cs.fontFamily,cartSize:cs.fontSize,cartWeight:cs.fontWeight,logo:logo.src.split('/').pop(),logoHeight:logo.getBoundingClientRect().height};
+      };
+      assert.equal(await evaluate('!!document.querySelector(".theme-toggle:not([hidden])")'),false,'theme button is hidden');
+      const home=await until('('+inspect.toString()+')(document,".topbar")');
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar")).opacity'), '1');
+      assert.equal(home.logo,'abraxdice-logo.svg');
+      assert.equal(home.background,'rgba(0, 0, 0, 0)');
+      await open('constructor/');
+      const editor=await until('(()=>{const d=document.querySelector("iframe[data-constructor-scene]")?.contentDocument;return d&&('+inspect.toString()+')(d,".desktop-header")})()');
+      assert.deepEqual(editor,home,'same appearance on both routes');
+      assert.equal(await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelector(".desktop-header .topbar-brand").getBoundingClientRect().height>=44'),true);
+      await until('document.querySelector("iframe[data-constructor-scene]")?.contentDocument?.querySelector("button.topbar-brand")');
+      await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelector("button.topbar-brand").click()');
+      await until('location.pathname === '+JSON.stringify(new URL(base).pathname));
+      await open('constructor/');
+      await until('document.querySelector("iframe[data-constructor-scene]")?.contentDocument?.querySelector("button.topbar-cart")');
+      await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelector("button.topbar-cart").click()');
+      await until('location.pathname.endsWith("/cart/")');
+      await open('constructor/');
+      await viewport(390);
+      await until('document.querySelector(".constructor-purchase .topbar-brand img")?.naturalWidth>0');
+      assert.ok(await fits());
+    });
     await t.test('3D loader holds the layout, reveals the first frame and uses an image on failure',async()=>{
       await viewport(1440);
       await send('Network.enable');
@@ -366,11 +397,11 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await press('Узнать подробнее');await until('location.pathname.endsWith("/cookies/")');
       await press('Принять');await absent(notice);
       await viewport(1440);await open('catalog/');
-      await evaluate('scrollTo(0,100)');await press('Переключить цветовую тему');
-      await until('document.documentElement.dataset.theme==="light"');
+      await absent('.theme-toggle');
+      await evaluate('localStorage.setItem("abraxdice:theme","light")');
       await send('Page.reload');await until('document.documentElement.dataset.theme==="light" && document.readyState!=="loading"');
-      await evaluate('scrollTo(0,100)');await press('Переключить цветовую тему');
-      await until('document.documentElement.dataset.theme==="dark"');
+      await evaluate('localStorage.setItem("abraxdice:theme","dark")');
+      await send('Page.reload');await until('document.documentElement.dataset.theme==="dark" && document.readyState!=="loading"');
       assert.equal(await evaluate('!!document.querySelector('+JSON.stringify(notice)+')'),false);
     });
     await t.test('saved set cart migrates old shape names without importing old single dice',async()=>{

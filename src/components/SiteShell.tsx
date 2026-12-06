@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { Moon, ShoppingBag, Sun } from 'lucide-react';
+import { ShoppingBag } from 'lucide-react';
+import TopbarBrand from './TopbarBrand';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { DEFAULT_SET_COLOR, DEFAULT_SET_INK, SET_ACCENT_KEY, readSetAccent } from '@/lib/setPrototype';
@@ -97,28 +98,15 @@ function SiteChrome({ children }: { children: ReactNode }) {
   const navigation = menuLinks.map(({ href, label, desktopOnly }) =>
     <Link key={href} href={href} className={desktopOnly ? "nav-desktop-only" : undefined} aria-current={path === href ? 'page' : undefined}>{label}</Link>
   );
-  function toggleTheme() {
-    const root = document.documentElement;
-    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
-    root.dataset.theme = next;
-    try { localStorage.setItem('abraxdice:theme', next); } catch { /* Storage can be unavailable. */ }
-  }
   if(path==='/constructor') return <div className="site site-constructor"><main ref={mainRef}>{children}</main><CookieBanner /></div>;
   return <div className="site">
     <SiteAurora />
-    <header className={revealed ? "topbar topbar-visible" : "topbar"}>
+    <header className={revealed || path === '/' ? "topbar topbar-surface topbar-visible" : "topbar topbar-surface"}>
       <div className="wrapper topbar-inner cluster">
-        <Link href={"/"} className="logo" aria-label="На главную">
-          <span style={{ '--logo-mask': `url(${process.env.NEXT_PUBLIC_BASE_PATH || ''}/brand/abraxdice-logo.svg)` } as React.CSSProperties} className="logo-mark" aria-hidden="true" />
-          <span className="logo-word">abraxdice</span>
-        </Link>
+        <TopbarBrand />
         <nav className="nav cluster desktop-nav" aria-label="Основное меню">{navigation}</nav>
         <div className="header-actions cluster">
-          <button className="theme-toggle" type="button" aria-label="Переключить цветовую тему" onClick={toggleTheme}>
-            <Sun className="icon theme-icon-sun" aria-hidden="true" />
-            <Moon className="icon theme-icon-moon" aria-hidden="true" />
-          </button>
-          <Link href={"/cart"} className="cart-shortcut" aria-label={'Корзина, товаров: ' + count}
+          <Link href={"/cart"} className="cart-shortcut topbar-cart" aria-label={'Корзина, товаров: ' + count}
             aria-current={path === '/cart' ? 'page' : undefined}>
             <ShoppingBag className="icon" aria-hidden="true" />
             <span className="cart-shortcut-label">Корзина</span>

@@ -1,0 +1,35 @@
+/* One visual contract for the site and the isolated constructor document. */
+@layer components {
+  .topbar-surface {
+    color: var(--color-text);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    font: 400 clamp(1rem, 1vw, 1.125rem)/var(--lh-title) var(--ff-body);
+  }
+  :where(.topbar-brand, .topbar-cart) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    text-decoration: none;
+    font: inherit;
+  }
+  .topbar-brand { justify-content: flex-start; min-inline-size: 2.75rem; }
+  .topbar-brand img {
+    display: block;
+    flex: none;
+    block-size: 2rem;
+    inline-size: auto;
+  }
+  :root:not([data-theme="light"]) .topbar-brand img { filter: invert(1); }
+  .topbar-surface .nav, .topbar-surface .cart-shortcut { font: inherit; }
+  .topbar-surface .cart-shortcut:hover { background: transparent; opacity: .75; }
+  @media (width > 56rem) {
+    .topbar { padding-block: clamp(1rem, 2vw, 2rem); }
+    .topbar .cart-shortcut .icon { display: none; }
+  }
+}

@@ -5,7 +5,7 @@ const repo=resolve(__dirname,'../..');
 const ts=require(join(repo,'node_modules/typescript'));
 const port=Number(process.env.PORT || 4178);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid PORT');
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.glb':'model/gltf-binary','.webp':'image/webp','.hdr':'application/octet-stream','.ttf':'font/ttf'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.glb':'model/gltf-binary','.webp':'image/webp','.hdr':'application/octet-stream','.ttf':'font/ttf','.svg':'image/svg+xml'};
 const sourceModules=new Set(['castDice','rimLight','diceTransitionShaders','setPreview','diceMotion','setPrototype','catalog','cubeOutline']);
 function source(name){
  let code=readFileSync(join(repo,'src/lib',name+'.ts'),'utf8');
@@ -20,6 +20,8 @@ createServer((req,res)=>{
  else if(path==='/gsap.js'){root=join(repo,'node_modules/gsap/dist');rel='gsap.min.js'}
  else if(path==='/tokens.css'){root=repo;rel='src/styles/tokens.css'}
  else if(path==='/dice-loader.css'){root=repo;rel='src/styles/dice-loader.css'}
+ else if(path==='/topbar.css'){root=repo;rel='src/styles/topbar.css'}
+ else if(path==='/brand/abraxdice-logo.svg'){root=join(repo,'public');rel=path.slice(1)}
  else if(path==='/fonts/geologica-variable.ttf'){root=join(repo,'src/styles/fonts');rel='geologica-variable.ttf'}
  else if(/^\/models\/(?:cast|set-prototype)\/[a-z0-9-]+\.(glb|webp)$/.test(path)||/^\/numerals\/[a-z0-9-]+\.webp$/.test(path)||/^\/photos\/filler-[a-z-]+\.webp$/.test(path)||path==='/environments/catalog-rim.hdr'){root=join(repo,'public');rel=path.slice(1)}
  else if(/^\/three\/(?:build|examples\/jsm)\/[a-zA-Z0-9_./-]+\.js$/.test(path)){root=join(repo,'node_modules');rel=path.slice(1)}

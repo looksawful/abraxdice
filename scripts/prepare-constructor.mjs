@@ -11,10 +11,10 @@ const write=(relative,contents)=>{
 };
 const copy=(source,relative)=>write(relative,readFileSync(source));
 let html=readFileSync('prototypes/color/index.html','utf8');
-html=html.replace(/(["'])(\/(?:source\/|three\/|gsap\.js|tokens\.css|dice-loader\.css))/g,'$1.$2');
+html=html.replace(/(["'])(\/(?:source\/|three\/|gsap\.js|tokens\.css|dice-loader\.css|topbar\.css))/g,'$1.$2');
 html=html.replace('<script src="./gsap.js"></script>','<script>window.constructorAssetBase=new URL("../",location.href).pathname.slice(0,-1)</script>\n<script src="./gsap.js"></script>');
 write('index.html',html);
-for(const file of ['tokens.css','dice-loader.css'])copy('src/styles/'+file,file);
+for(const file of ['tokens.css','dice-loader.css','topbar.css'])copy('src/styles/'+file,file);
 copy('src/styles/fonts/geologica-variable.ttf','fonts/geologica-variable.ttf');
 copy('node_modules/gsap/dist/gsap.min.js','gsap.js');
 for(const name of ['castDice','rimLight','diceTransitionShaders','setPreview','diceMotion','setPrototype','catalog','cubeOutline']){
