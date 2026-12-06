@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import ts from 'typescript';
+import renderConstructorHtml from './render-constructor-html.cjs';
 
 const output=resolve('public/constructor-runtime');
 const write=(relative,contents)=>{
@@ -10,7 +11,7 @@ const write=(relative,contents)=>{
   writeFileSync(path,contents);
 };
 const copy=(source,relative)=>write(relative,readFileSync(source));
-let html=readFileSync('prototypes/color/index.html','utf8');
+let html=renderConstructorHtml(readFileSync('prototypes/color/index.html','utf8'));
 html=html.replace(/(["'])(\/(?:source\/|three\/|gsap\.js|tokens\.css|dice-loader\.css|topbar\.css))/g,'$1.$2');
 html=html.replace('<script src="./gsap.js"></script>','<script>window.constructorAssetBase=new URL("../",location.href).pathname.slice(0,-1)</script>\n<script src="./gsap.js"></script>');
 write('index.html',html);

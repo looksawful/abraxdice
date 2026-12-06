@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
+import { stages, sceneCopy } from '../src/content/constructor.ts';
 import { evaluationValue, cartTotal, waitForValue } from './browser-assertions.mjs';
 
 // Run against a running dev server, static preview, or deployed project site.
@@ -290,6 +291,21 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await frameUntil('document.querySelector(".scene .die[data-load-state=ready]") || document.querySelector(".scene .die[data-load-state=fallback] img")?.complete');
       assert.ok(await fits());
     };
+    await t.test('constructor response includes its copy before scripts run', async () => {
+      const url = new URL('constructor-runtime/index.html', base).href;
+      const copy = await evaluate('(async () => { const response = await fetch(' + JSON.stringify(url) + ');'
+        + ' if (!response.ok) throw Error(response.status); const html = await response.text();'
+        + ' const doc = new DOMParser().parseFromString(html, "text/html");'
+        + ' return { title: doc.title, steps: doc.querySelector(".desktop-steps").getAttribute("aria-label"),'
+        + ' labels: Array.from(doc.querySelectorAll("[data-stage-target]"), node => node.textContent),'
+        + ' questions: Array.from(doc.querySelectorAll("#question > span[aria-hidden], #question > .color-question"), node => node.textContent) }; })()');
+      assert.deepEqual(copy, {
+        title: sceneCopy.title,
+        steps: sceneCopy.steps,
+        labels: stages.map(stage => stage.label),
+        questions: stages.map(stage => stage.question),
+      });
+    });
     await t.test('constructor route uses the approved five-stage scene',async()=>{
       await reset(390);
       await open('constructor/');

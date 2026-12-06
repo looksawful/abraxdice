@@ -3,6 +3,7 @@ const {createReadStream,readFileSync,statSync}=require('node:fs');
 const {join,resolve,extname,sep}=require('node:path');
 const repo=resolve(__dirname,'../..');
 const ts=require(join(repo,'node_modules/typescript'));
+const renderConstructorHtml=require(join(repo,'scripts/render-constructor-html.cjs'));
 const port=Number(process.env.PORT || 4178);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid PORT');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.glb':'model/gltf-binary','.webp':'image/webp','.hdr':'application/octet-stream','.ttf':'font/ttf','.svg':'image/svg+xml'};
@@ -16,8 +17,11 @@ createServer((req,res)=>{
  const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);let root,rel;
  const match=path.match(/^\/source\/([a-zA-Z]+)(?:\.js)?$/);
  if(match&&sourceModules.has(match[1])){res.writeHead(200,{'Content-Type':types['.js'],'Cache-Control':'no-store'}).end(source(match[1]));return}
- if(path==='/'){root=__dirname;rel='index.html'}
- else if(path==='/gsap.js'){root=join(repo,'node_modules/gsap/dist');rel='gsap.min.js'}
+ if(path==='/'){
+  const html=renderConstructorHtml(readFileSync(join(__dirname,'index.html'),'utf8'));
+  res.writeHead(200,{'Content-Type':types['.html'],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(html);return;
+ }
+ if(path==='/gsap.js'){root=join(repo,'node_modules/gsap/dist');rel='gsap.min.js'}
  else if(path==='/tokens.css'){root=repo;rel='src/styles/tokens.css'}
  else if(path==='/dice-loader.css'){root=repo;rel='src/styles/dice-loader.css'}
  else if(path==='/topbar.css'){root=repo;rel='src/styles/topbar.css'}

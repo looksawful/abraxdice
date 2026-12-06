@@ -58,6 +58,8 @@ export const sceneCopy = {
   "fontGallery": "Листайте горизонтально для смены шрифта, нажмите на кубик для увеличения",
   "colorPicker": "Цвет корпуса, прокрутите для выбора",
   "shapePicker": "Форма D4",
+  "crystalLabel": "Crystal",
+  "pyramidLabel": "Pyramid",
   "fontPicker": "Шрифт цифр",
   "fillerPicker": "Наполнитель, прокрутите для выбора",
   "inspectPrevious": "Предыдущий кубик",

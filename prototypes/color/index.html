@@ -2,7 +2,7 @@
 <html lang="ru" data-theme="dark" data-set-color="red" data-set-ink="gold">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title></title><link rel="icon" href="data:,">
+<title>{{copy:title}}</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/dice-loader.css">
 <link rel="stylesheet" href="/topbar.css">
@@ -429,8 +429,8 @@ background-blend-mode:exclusion,difference,normal;}
 <body>
 <div class="scroll-track">
 <div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" aria-hidden="true"></div><div class="scroll-stop" id="numerals" aria-hidden="true"></div><div class="scroll-stop" id="ink" aria-hidden="true"></div><div class="scroll-stop" id="filler" aria-hidden="true"></div>
-<main class="screen" data-body="red" data-stage="color">
-<header class="desktop-header topbar-surface"><span class="topbar-brand"><img src="../brand/abraxdice-logo.svg" width="30" height="32"></span><span class="topbar-cart"></span></header>
+<main class="screen" data-body="red" data-stage="color" aria-label="{{copy:screen}}">
+<header class="desktop-header topbar-surface"><span class="topbar-brand"><img src="../brand/abraxdice-logo.svg" alt="{{copy:brand}}" width="30" height="32"></span><span class="topbar-cart">{{copy:cart}}</span></header>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
 <filter id="source-opacity" x="-150%" y="-150%" width="400%" height="400%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="4.3"/></feComponentTransfer></filter>
 <!-- Progressive defocus across each disc, not between carousel items.
@@ -455,17 +455,17 @@ background-blend-mode:exclusion,difference,normal;}
 </defs></svg>
 <div class="star-stack upper" aria-hidden="true" hidden></div>
 <div class="star-stack lower" aria-hidden="true" hidden></div>
-<h1 class="question" id="question"><span class="color-question"></span><span class="shape-question" aria-hidden="true"></span><span class="font-question" aria-hidden="true"></span><span class="ink-question" aria-hidden="true"></span><span class="filler-question" aria-hidden="true"></span><span class="inspect-heading" hidden><b data-inspect-title></b><button type="button" data-inspect-close>×</button></span></h1>
-<nav class="desktop-steps">
- <button type="button" data-stage-target="0" aria-current="step"></button>
- <button type="button" data-stage-target="1"></button>
- <button type="button" data-stage-target="2"></button>
- <button type="button" data-stage-target="3"></button>
- <button type="button" data-stage-target="4"></button>
+<h1 class="question" id="question"><span class="color-question">{{copy:colorQuestion}}</span><span class="shape-question" aria-hidden="true">{{copy:shapeQuestion}}</span><span class="font-question" aria-hidden="true">{{copy:fontQuestion}}</span><span class="ink-question" aria-hidden="true">{{copy:inkQuestion}}</span><span class="filler-question" aria-hidden="true">{{copy:fillerQuestion}}</span><span class="inspect-heading" hidden><b data-inspect-title></b><button type="button" aria-label="{{copy:inspectClose}}" data-inspect-close>×</button></span></h1>
+<nav class="desktop-steps" aria-label="{{copy:steps}}">
+ <button type="button" data-stage-target="0" aria-current="step">{{copy:colorLabel}}</button>
+ <button type="button" data-stage-target="1">{{copy:shapeLabel}}</button>
+ <button type="button" data-stage-target="2">{{copy:fontLabel}}</button>
+ <button type="button" data-stage-target="3">{{copy:inkLabel}}</button>
+ <button type="button" data-stage-target="4">{{copy:fillerLabel}}</button>
 </nav>
 <nav class="trajectory-controls" aria-label="Варианты траектории (отладка)" hidden inert aria-hidden="true"></nav>
 <div class="scene-viewport">
-<section class="scene" aria-busy="true">
+<section class="scene" aria-busy="true" aria-label="{{copy:sceneGroup}}">
 <svg class="dice-lines" viewBox="60.8976 91.2563 214 214" aria-hidden="true" style="display:none">
 <ellipse cx="132.119" cy="184.01" rx="88.8333" ry="0.42" transform="rotate(-68.2874 132.119 184.01)" fill="#D9D9D9"/>
 <ellipse cx="156.729" cy="161.402" rx="88.8332" ry="0.42" transform="rotate(-16.8588 156.729 161.402)" fill="#D9D9D9"/>
@@ -475,36 +475,36 @@ background-blend-mode:exclusion,difference,normal;}
 <ellipse cx="161.969" cy="236.308" rx="88.8333" ry="0.42" transform="rotate(-171.145 161.969 236.308)" fill="#D9D9D9"/>
 <ellipse cx="134.452" cy="217.346" rx="88.8333" ry="0.42" transform="rotate(-119.716 134.452 217.346)" fill="#D9D9D9"/>
 </svg>
-<div class="shape-scroll" role="group" inert aria-hidden="true" tabindex="0"><span aria-hidden="true"></span><span aria-hidden="true"></span></div>
-<div class="shape-scroll font-scroll" role="group" inert aria-hidden="true" tabindex="0"></div>
+<div class="shape-scroll" role="group" aria-label="{{copy:shapeGallery}}" inert aria-hidden="true" tabindex="0"><span aria-hidden="true"></span><span aria-hidden="true"></span></div>
+<div class="shape-scroll font-scroll" role="group" aria-label="{{copy:fontGallery}}" inert aria-hidden="true" tabindex="0"></div>
 <div class="numeral-hero-drag" hidden aria-hidden="true"></div><div class="grab-hit" hidden aria-hidden="true"></div>
 </section>
 <div class="shape-pagination" role="group" aria-label="D4" hidden>
- <button type="button" aria-pressed="true" data-form-index="0"></button>
- <button type="button" aria-pressed="false" data-form-index="1"></button>
+ <button type="button" aria-label="{{copy:crystalLabel}}" aria-pressed="true" data-form-index="0"></button>
+ <button type="button" aria-label="{{copy:pyramidLabel}}" aria-pressed="false" data-form-index="1"></button>
 </div>
 </div>
 <div class="picker-viewport">
-<section class="color-panel" data-surface-hidden="true" aria-labelledby="question"><div class="colors picker-track" role="listbox" aria-orientation="horizontal" tabindex="0"></div></section>
-<section class="color-panel shape-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true"><div class="shape-options picker-track" role="listbox" aria-orientation="horizontal" tabindex="0"></div></section>
+<section class="color-panel" data-surface-hidden="true" aria-labelledby="question"><div class="colors picker-track" role="listbox" aria-label="{{copy:colorPicker}}" aria-orientation="horizontal" tabindex="0"></div></section>
+<section class="color-panel shape-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true"><div class="shape-options picker-track" role="listbox" aria-label="{{copy:shapePicker}}" aria-orientation="horizontal" tabindex="0"></div></section>
 <section class="color-panel font-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
-<div class="font-options picker-track" role="listbox" aria-orientation="horizontal" tabindex="0"></div>
+<div class="font-options picker-track" role="listbox" aria-label="{{copy:fontPicker}}" aria-orientation="horizontal" tabindex="0"></div>
 </section>
 <section class="color-panel ink-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
-<div class="ink-options picker-track" role="listbox" aria-orientation="horizontal" tabindex="0"></div>
+<div class="ink-options picker-track" role="listbox" aria-label="{{copy:inkLabel}}" aria-orientation="horizontal" tabindex="0"></div>
 </section>
 <section class="color-panel filler-panel" data-surface-hidden="true" aria-labelledby="question" inert aria-hidden="true">
-<div class="filler-options picker-track" data-layout="carousel" role="listbox" aria-orientation="horizontal" tabindex="0"></div>
+<div class="filler-options picker-track" data-layout="carousel" role="listbox" aria-label="{{copy:fillerPicker}}" aria-orientation="horizontal" tabindex="0"></div>
 </section>
 <div class="inspect-info" hidden aria-live="polite">
- <button type="button" data-inspect-prev>‹</button>
+ <button type="button" aria-label="{{copy:inspectPrevious}}" data-inspect-prev>‹</button>
  <div><p data-inspect-description></p><p data-inspect-meta class="inspect-meta"></p></div>
- <button type="button" data-inspect-next>›</button>
+ <button type="button" aria-label="{{copy:inspectNext}}" data-inspect-next>›</button>
 </div>
 </div>
 <dialog class="font-inspect" aria-labelledby="font-inspect-title">
- <header><h2 id="font-inspect-title"></h2><button type="button" data-font-inspect-close autofocus>×</button></header>
- <img draggable="false">
+ <header><h2 id="font-inspect-title"></h2><button type="button" aria-label="{{copy:fontClose}}" data-font-inspect-close autofocus>×</button></header>
+ <img alt="{{copy:fontDigits}}" draggable="false">
 </dialog>
 <details class="motion-debug" hidden>
  <summary>Motion diagnostics</summary>
@@ -525,30 +525,8 @@ background-blend-mode:exclusion,difference,normal;}
 import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, createStageMotion, pickerFocusScale, createInspectTap, inspectNeighbor, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta } from "/source/diceMotion.js";
 import { bodyColors, availableBodyColors, numeralColors, fillers as allFillers, createSetDraft, fillerPreviewImage, getDiceShapes } from "/source/setPrototype.js";
 import { cubeOutlinePaths } from "/source/cubeOutline.js";
-import { stages, constructorCopy, sceneCopy, inspectDetails } from "/source/constructor.js";
+import { sceneCopy, inspectDetails } from "/source/constructor.js";
 import { topbarCopy } from "/source/common.js";
-document.title=sceneCopy.title;
-document.querySelector('.screen').setAttribute('aria-label',constructorCopy.legacyTitle);
-document.querySelector('.desktop-header .topbar-brand img').alt=topbarCopy.brand;
-document.querySelector('.desktop-header .topbar-cart').textContent=topbarCopy.cart;
-for(const [index,stage] of stages.entries()){
- document.querySelector('.'+stage.id+'-question').textContent=stage.question;
- document.querySelector('[data-stage-target="'+index+'"]').textContent=stage.label;
-}
-document.querySelector('.desktop-steps').setAttribute('aria-label',sceneCopy.steps);
-document.querySelector('[data-inspect-close]').setAttribute('aria-label',sceneCopy.inspectClose);
-document.querySelector('.scene').setAttribute('aria-label',sceneCopy.sceneGroup);
-document.querySelector('.shape-scroll:not(.font-scroll)').setAttribute('aria-label',sceneCopy.shapeGallery);
-document.querySelector('.font-scroll').setAttribute('aria-label',sceneCopy.fontGallery);
-document.querySelector('.colors').setAttribute('aria-label',sceneCopy.colorPicker);
-document.querySelector('.shape-options').setAttribute('aria-label',sceneCopy.shapePicker);
-document.querySelector('.font-options').setAttribute('aria-label',sceneCopy.fontPicker);
-document.querySelector('.filler-options').setAttribute('aria-label',sceneCopy.fillerPicker);
-document.querySelector('[data-inspect-prev]').setAttribute('aria-label',sceneCopy.inspectPrevious);
-document.querySelector('[data-inspect-next]').setAttribute('aria-label',sceneCopy.inspectNext);
-document.querySelector('[data-font-inspect-close]').setAttribute('aria-label',sceneCopy.fontClose);
-document.querySelector('.ink-options').setAttribute('aria-label',stages[3].label);
-document.querySelector('.font-inspect img').alt=sceneCopy.fontDigits;
 // Preserve legacy glitter configurations; current choices distinguish four stocks.
 const fillers=allFillers.filter(item=>item.id!=='glitter');
 const allPalette=bodyColors.map(c=>[c.id,c.name,c.previewSwatch,c.shell,c.thumbnail]);
@@ -903,8 +881,7 @@ shapePagination.addEventListener('click',event=>{
 const shapeScroll=document.querySelector('.shape-scroll:not(.font-scroll)'),fontScroll=document.querySelector('.font-scroll');
 const fontOptions=document.querySelector('.font-options'),inkOptions=document.querySelector('.ink-options');
 let fontIndex=0,shapeTarget=null;
-const shapeItems=[{id:'crystal',name:'Crystal'},{id:'pyramid',name:'Pyramid'}];
- shapeItems.forEach((item,index)=>document.querySelector('[data-form-index="'+index+'"]').setAttribute('aria-label',item.name));
+const shapeItems=[{id:'crystal',name:sceneCopy.crystalLabel},{id:'pyramid',name:sceneCopy.pyramidLabel}];
 const shapePicker=createPicker(shapeOptions,shapeItems,{
  kind:'shape',uniqueCycle:true,active:()=>visualScroll===1,
  content(b,item){face(b,'',item.name)},onSelect(item,i){selectShape(i,false,true)}
