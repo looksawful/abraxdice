@@ -72,4 +72,198 @@ type ShapeDefinition = FixedShapeDefinition | ExpandableShapeDefinition;
 export type ShapePolicy = ShapeDefinition['shapePolicy'];
 
 export const diceCatalog = {
-  d4: { shapePolicy: 'expandable', defa
+  d4: { shapePolicy: 'expandable', defaultShape: { id: 'crystal', name: 'Кристалл', orderAvailability: 'available' },
+    additionalShapes: [{ id: 'pyramid', name: 'Пирамида', orderAvailability: 'available' }] },
+  d6: { shapePolicy: 'expandable', defaultShape: { id: 'cube', name: 'Куб', orderAvailability: 'available' }, additionalShapes: [] },
+  d8: { shapePolicy: 'expandable', defaultShape: { id: 'octahedron', name: 'Октаэдр', orderAvailability: 'available' }, additionalShapes: [] },
+  d10: { shapePolicy: 'expandable', defaultShape: { id: 'pentagonal-trapezohedron', name: 'Пятиугольный трапецоэдр', orderAvailability: 'available' }, additionalShapes: [] },
+  d12: { shapePolicy: 'expandable', defaultShape: { id: 'dodecahedron', name: 'Додекаэдр', orderAvailability: 'available' }, additionalShapes: [] },
+  d20: { shapePolicy: 'fixed', defaultShape: { id: 'icosahedron', name: 'Икосаэдр', orderAvailability: 'available' }, additionalShapes: [] },
+  'd%': { shapePolicy: 'expandable', defaultShape: { id: 'pentagonal-trapezohedron', name: 'Пятиугольный трапецоэдр', orderAvailability: 'available' }, additionalShapes: [] },
+} as const satisfies Record<Exclude<DiceType, 'd20'>, ExpandableShapeDefinition> & {
+  d20: FixedShapeDefinition & { defaultShape: ShapeOption<'icosahedron'> };
+};
+
+type DiceDefinition<T extends DiceType> = (typeof diceCatalog)[T];
+export type DiceShape<T extends DiceType = DiceType> =
+  | DiceDefinition<T>['defaultShape']['id']
+  | DiceDefinition<T>['additionalShapes'][number]['id'];
+export type Dice = { [T in DiceType]: { diceType: T; shape: DiceShape<T> } }[DiceType];
+export type DiceForms = { [T in DiceType]: DiceShape<T> };
+
+export interface SetStyle {
+  material: Material;
+  bodyColor: BodyColor;
+  numeralFont: NumeralFont;
+  numeralColor: NumeralColor;
+  filler: Filler;
+}
+// The version disambiguates persisted D4 IDs after the Crystal/Pyramid rename.
+const SET_CONFIGURATION_VERSION = 2 as const;
+export type SetConfiguration = { schemaVersion: typeof SET_CONFIGURATION_VERSION; forms: DiceForms; style: SetStyle };
+
+export function getDiceShapes<T extends DiceType>(diceType: T): readonly ShapeOption<DiceShape<T>>[] {
+  const definition = diceCatalog[diceType];
+  return [definition.defaultShape, ...definition.additionalShapes] as readonly ShapeOption<DiceShape<T>>[];
+}
+export function getOrderableShapes<T extends DiceType>(diceType: T) {
+  return getDiceShapes(diceType).filter(shape => shape.orderAvailability === 'available');
+}
+export function canConfigureSet(configuration: SetConfiguration): boolean {
+  return availableBodyColors.some(color => color.id === configuration.style.bodyColor)
+    && diceTypes.every(diceType => getOrderableShapes(diceType).some(shape => shape.id === configuration.forms[diceType]));
+}
+
+export const SET_DRAFT_KEY = 'abraxdice:set-draft:v2';
+export const SET_ACCENT_KEY = 'abraxdice:set-accent:v1';
+export const DEFAULT_SET_COLOR: BodyColor = 'red';
+export const DEFAULT_SET_INK: NumeralColor = 'gold';
+export { diceTypes };
+export const initialSetSlots = ['d4', 'd6', 'd8', 'd10', 'd12', 'd%'] as const satisfies readonly DiceType[];
+
+export function createSetDraft(): SetConfiguration {
+  const forms = Object.fromEntries(diceTypes.map(diceType => [diceType, getOrderableShapes(diceType)[0]?.id ?? diceCatalog[diceType].defaultShape.id])) as DiceForms;
+  return { schemaVersion: SET_CONFIGURATION_VERSION, forms, style: { material: 'resin', bodyColor: DEFAULT_SET_COLOR, numeralFont: 'nova-flat', numeralColor: DEFAULT_SET_INK, filler: 'none' } };
+}
+export function readSetAccent(raw: string | null, draft?: SetConfiguration): Pick<SetStyle, 'bodyColor' | 'numeralColor'> | null {
+  const [storedColor, storedInk] = raw?.split(':') ?? [];
+  const bodyColor = bodyColors.find(({ id }) => id === storedColor)?.id;
+  if (!bodyColor) return null;
+  const numeralColor = numeralColors.find(({ id }) => id === storedInk)?.id
+    ?? (draft?.style.bodyColor === bodyColor ? draft.style.numeralColor : DEFAULT_SET_INK);
+  return { bodyColor, numeralColor };
+}
+export function cloneSet(configuration: SetConfiguration): SetConfiguration {
+  return { schemaVersion: SET_CONFIGURATION_VERSION, forms: { ...configuration.forms }, style: { ...configuration.style } };
+}
+export function setBodyColor(configuration: SetConfiguration, bodyColor: BodyColor): SetConfiguration {
+  return { ...configuration, style: { ...configuration.style, bodyColor } };
+}
+export function setForm<T extends DiceType>(configuration: SetConfiguration, diceType: T, shape: NoInfer<DiceShape<T>>): SetConfiguration {
+  if (!getOrderableShapes(diceType).some(option => option.id === shape)) throw new Error('Shape is not available for this die');
+  return { ...configuration, forms: { ...configuration.forms, [diceType]: shape } };
+}
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+const legacyStandardShapes = { d8: 'octahedron', d10: 'pentagonal-trapezohedron', d12: 'dodecahedron', d20: 'icosahedron', 'd%': 'pentagonal-trapezohedron' } as const;
+// The v1 configuration and original demo sets used these actual forms, not today's defaults.
+const originalSetForms = { d4: 'crystal', d6: 'cube', ...legacyStandardShapes } as const satisfies DiceForms;
+export function readSetDraft(raw: string | null): SetConfiguration | null {
+  try {
+    const data: unknown = JSON.parse(raw || 'null');
+    if (!isRecord(data)) return null;
+    const legacy = !Object.hasOwn(data, 'schemaVersion');
+    if (!legacy && (data.schemaVersion !== SET_CONFIGURATION_VERSION || !isRecord(data.forms) || !isRecord(data.style))) return null;
+    // Unversioned configurations used flat or nested style fields and the previous D4 IDs.
+    const style = data.style === undefined ? data : data.style;
+    if (!isRecord(style)) return null;
+    const oldColors = isRecord(data.colors) ? data.colors : {};
+    const bodyColor = bodyColors.find(item => item.id === (style.bodyColor ?? style.color ?? oldColors.d20))?.id;
+    const numeralFont = numeralFonts.find(item => item.id === (style.numeralFont ?? style.font))?.id;
+    const numeralColor = numeralColors.find(item => item.id === (style.numeralColor ?? style.ink))?.id;
+    const filler = fillers.find(item => item.id === style.filler)?.id;
+    const material = style.material ?? 'resin';
+    if (!bodyColor || !numeralFont || !numeralColor || !filler || material !== 'resin') return null;
+    let forms: DiceForms;
+    if (data.forms === undefined) {
+      if (data.d4Variant !== 0 && data.d4Variant !== 1) return null;
+      forms = { ...originalSetForms, d4: data.d4Variant === 1 ? 'pyramid' : 'crystal' };
+    } else {
+      if (!isRecord(data.forms) || Object.keys(data.forms).length !== diceTypes.length) return null;
+      const candidate = data.forms;
+      const entries = diceTypes.map(diceType => {
+        const storedShape = candidate[diceType];
+        // The old 'standard' ID referred to these exact existing models.
+        const shape = legacy && diceType === 'd4'
+          ? storedShape === 'stela' ? 'crystal' : storedShape === 'crystal' ? 'pyramid' : undefined
+          : legacy && storedShape === 'standard' && diceType in legacyStandardShapes
+            ? legacyStandardShapes[diceType as keyof typeof legacyStandardShapes] : storedShape;
+        return [diceType, getDiceShapes(diceType).find(option => option.id === shape)?.id] as const;
+      });
+      if (entries.some(([, shape]) => shape === undefined)) return null;
+      forms = Object.fromEntries(entries) as DiceForms;
+    }
+    return { schemaVersion: SET_CONFIGURATION_VERSION, forms, style: { material, bodyColor, numeralFont, numeralColor, filler } };
+  } catch { return null; }
+}
+type ModelAssets = Readonly<Record<NumeralFont, string | null>>;
+function fontModels(prefix: string, defaultModel = prefix): ModelAssets {
+  return { 'nova-flat': defaultModel, avqest: prefix + '-avqest', 'renata-cat': prefix + '-renata-cat', gothica: prefix + '-gothica' };
+}
+
+// An absent or defective engraving is never replaced with a different font.
+const modelAssetsByShape: { [T in DiceType]: Record<DiceShape<T>, ModelAssets> } = {
+  d4: {
+    crystal: { ...fontModels('d4', 'd4-1'), 'renata-cat': null },
+    pyramid: { 'nova-flat': null, avqest: null, 'renata-cat': 'd4-3', gothica: null },
+  },
+  d6: { cube: fontModels('d6', 'd6-1') },
+  d8: { octahedron: fontModels('d8') },
+  // d10-avqest.glb incorrectly marks the entire zero face as engraving.
+  d10: { 'pentagonal-trapezohedron': { ...fontModels('d10'), avqest: null } },
+  d12: { dodecahedron: fontModels('d12') },
+  d20: { icosahedron: fontModels('d20') },
+  'd%': { 'pentagonal-trapezohedron': fontModels('d00') },
+};
+export function getEngravedSetModel<T extends DiceType>(diceType: T, form: DiceShape<T>, font: NumeralFont): string | null {
+  return modelAssetsByShape[diceType][form][font];
+}
+
+// Legacy thumbnail URLs have no texture variants; keep the same physical shape.
+export function getSetModel<T extends DiceType>(diceType: T, configuration: SetConfiguration): string {
+  const form = configuration.forms[diceType];
+  return getEngravedSetModel(diceType, form, configuration.style.numeralFont)
+    ?? (diceType === 'd4' ? form === 'pyramid' ? 'd4-3' : 'd4-1' : 'd10');
+}
+export function setThumbnail(diceType: DiceType, configuration: SetConfiguration): string {
+  const { bodyColor, numeralColor } = configuration.style;
+  // Legacy thumbnails cover only the original pigments and gold/silver.\n  // New choices use the nearest existing asset until the new constructor is migrated.
+  return '/models/set-prototype/' + getSetModel(diceType, configuration) + '-' + bodyColors.find(item => item.id === bodyColor)!.thumbnail + (numeralColor === 'silver' ? '-silver' : '') + '.webp';
+}
+export function sameSet(a: SetConfiguration, b: SetConfiguration): boolean {
+  return a.style.material === b.style.material && a.style.bodyColor === b.style.bodyColor
+    && a.style.numeralFont === b.style.numeralFont && a.style.numeralColor === b.style.numeralColor
+    && a.style.filler === b.style.filler && diceTypes.every(diceType => a.forms[diceType] === b.forms[diceType]);
+}
+export type SetPricing = { base: number; fillerPerDie: Record<Exclude<Filler, 'none'>, number> };
+// Preview values in kopecks, awaiting the seller's real price list. Never an accepted order quote.
+export const previewSetPricing: SetPricing = { base: 70000, fillerPerDie: { glow: 10000, moss: 10000, glass: 10000, foil: 10000, glitter: 10000, 'black-streaks': 10000, 'white-streaks': 10000, stones: 10000, 'glitter-red': 10000, 'glitter-green': 10000, 'glitter-rainbow': 10000, 'glitter-clear': 10000 } };
+export function priceForSet(configuration: SetConfiguration, pricing: SetPricing = previewSetPricing): number {
+  return pricing.base + (configuration.style.filler === 'none' ? 0 : diceTypes.length * pricing.fillerPerDie[configuration.style.filler]);
+}
+export function describeSet(configuration: SetConfiguration): string {
+  const { bodyColor, numeralFont, numeralColor, filler } = configuration.style;
+  return [bodyColors.find(item => item.id === bodyColor)?.name, numeralFonts.find(item => item.id === numeralFont)?.name,
+    numeralColors.find(item => item.id === numeralColor)?.name, fillers.find(item => item.id === filler)?.name,
+    ...diceTypes.filter(diceType => getDiceShapes(diceType).length > 1).map(diceType => diceType.toUpperCase() + ': ' + getDiceShapes(diceType).find(shape => shape.id === configuration.forms[diceType])?.name)].join(' · ');
+}
+export const formatSetPrice = (kopecks: number) => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(kopecks / 100);
+export type ReadyMadeSet = Readonly<{ id: string; title: string; config: Readonly<{ schemaVersion: typeof SET_CONFIGURATION_VERSION; forms: Readonly<DiceForms>; style: Readonly<SetStyle> }>; stockQuantity: number | null }>;
+// Demonstration catalogue, not verified physical inventory. null = unconfirmed.
+function demoReadyMadeSet(number: number, bodyColor: BodyColor, numeralFont: NumeralFont): ReadyMadeSet {
+  const config = Object.freeze({
+    schemaVersion: SET_CONFIGURATION_VERSION,
+    forms: Object.freeze({ ...originalSetForms }),
+    style: Object.freeze({ material: 'resin' as const, bodyColor, numeralFont, numeralColor: 'gold' as const, filler: 'none' as const }),
+  });
+  return Object.freeze({ id: 'demo-' + number, title: 'Набор ' + String(number).padStart(2, '0'), config, stockQuantity: null });
+}
+// Explicit snapshots: changing catalog order or constructor defaults cannot change a manufactured set.
+export const readyMadeSets: readonly ReadyMadeSet[] = [
+  demoReadyMadeSet(1, 'black', 'nova-flat'),
+  demoReadyMadeSet(2, 'green', 'avqest'),
+  demoReadyMadeSet(3, 'red', 'renata-cat'),
+  demoReadyMadeSet(4, 'blue', 'gothica'),
+  demoReadyMadeSet(5, 'purple', 'nova-flat'),
+  demoReadyMadeSet(6, 'amber', 'avqest'),
+  demoReadyMadeSet(7, 'black', 'renata-cat'),
+  demoReadyMadeSet(8, 'green', 'gothica'),
+  demoReadyMadeSet(9, 'red', 'nova-flat'),
+];
+export function getReadyMadeSetAvailability(readyMadeSet: ReadyMadeSet): 'available' | 'unavailable' | 'unknown' {
+  return readyMadeSet.stockQuantity === null ? 'unknown' : readyMadeSet.stockQuantity > 0 ? 'available' : 'unavailable';
+}
+export function findReadySet(configuration: SetConfiguration, products: readonly ReadyMadeSet[] = readyMadeSets): ReadyMadeSet | undefined {
+  return products.find(product => getReadyMadeSetAvailability(product) === 'available' && sameSet(product.config, configuration));
+}

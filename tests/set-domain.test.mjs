@@ -96,4 +96,80 @@ test('unversioned D4 IDs migrate once without changing the saved model', () => {
   const current = createSetDraft();
   assert.equal(readSetDraft(JSON.stringify({ ...current, schemaVersion:999 })), null);
   assert.equal(readSetDraft(JSON.stringify({ ...current, forms:{ ...current.forms, d4:'stela' } })), null);
-  assert.equal(readSetDraft(JSON.stringify({ ...unversioned, forms:{ ...unversioned.forms,
+  assert.equal(readSetDraft(JSON.stringify({ ...unversioned, forms:{ ...unversioned.forms, d4:'pyramid' } })), null);
+});
+
+
+test('confirmed material options round trip as stable configurations',()=>{
+ const bodyIds=bodyColors.map(c=>c.id);
+ for(const id of ['red','blue','green','purple','black','amber','clear','water-blue','water-turquoise','yellow','brown','warm-red'])assert.ok(bodyIds.includes(id),id);
+ assert.equal(new Set(bodyIds).size,bodyIds.length);
+ assert.deepEqual(numeralColors.map(c=>c.id),['gold','silver','white','black']);
+ const choices=['glitter-red','glitter-green','glitter-rainbow','glitter-clear'];
+ for(const id of choices)assert.ok(fillers.some(f=>f.id===id),id);
+ for(const color of bodyColors)for(const ink of numeralColors)for(const filler of ['none','glitter',...choices]){
+  const draft=createSetDraft();
+  Object.assign(draft.style,{bodyColor:color.id,numeralColor:ink.id,filler});
+  assert.deepEqual(readSetDraft(JSON.stringify(draft)),draft);
+  assert.ok(describeSet(draft).includes(ink.name));
+  assert.equal(priceForSet(draft),filler==='none'?70000:140000);
+ }
+});
+
+
+test('every filler including the four glitter colors has a valid local preview image',()=>{
+ for(const item of fillers){
+  const asset=readFileSync(new URL('../public'+fillerPreviewImage(item.id),import.meta.url));
+  assert.equal(asset.toString('ascii',8,12),'WEBP',item.id);
+ }
+});
+
+import { availableBodyColors, availableFillers, getDiceShapes, getEngravedSetModel, numeralFonts } from '../src/lib/setPrototype.ts';
+
+test('only seven approved body colors are offered; deferred draft and cart colors remain readable',()=>{
+ const approved=['amber','black','blue','clear','green','purple','red'];
+ assert.deepEqual(availableBodyColors.map(c=>c.id).sort(),approved);
+ for(const id of ['water-blue','water-turquoise','yellow','brown','warm-red']){
+  const draft=createSetDraft();draft.style.bodyColor=id;
+  assert.deepEqual(readSetDraft(JSON.stringify(draft)),draft);
+  assert.deepEqual(readSetCart(JSON.stringify([{id:'old',config:draft,quantity:1}]))[0].config,draft);
+  assert.equal(canConfigureSet(draft),false);
+ }
+ const neutral=createSetDraft();neutral.style.bodyColor='clear';
+ assert.equal(canConfigureSet(neutral),true);
+ assert.equal(availableBodyColors.find(c=>c.id==='clear').opaque,true);
+});
+
+test('only approved fillers are offered while retired configurations remain readable', () => {
+  assert.deepEqual(availableFillers.map(filler => filler.id), ['none', 'glow', 'moss', 'foil']);
+  assert.equal(availableFillers.find(filler => filler.id === 'glow').name, 'Бело-фиолетовый люминофор');
+  for (const { id } of fillers) {
+    const draft = createSetDraft();
+    draft.style.filler = id;
+    assert.equal(readSetDraft(JSON.stringify(draft))?.style.filler, id);
+  }
+});
+
+test('engraved assets resolve by physical form and the exact selected font',()=>{
+ const missing=[];
+ const assets=new Set();
+ const suffix={'nova-flat':'NOVAFLAT',avqest:'AVQEST','renata-cat':'RC',gothica:'GOTHIC'};
+ for(const die of Object.keys(diceCatalog))for(const {id:form} of getDiceShapes(die))for(const {id:font} of numeralFonts){
+  const asset=getEngravedSetModel(die,form,font);
+  if(!asset){missing.push([die,form,font]);continue}
+  assert.equal(assets.has(asset),false,asset);
+  assets.add(asset);
+  const bytes=readFileSync(new URL('../public/models/set-prototype/'+asset+'.glb',import.meta.url));
+  assert.equal(bytes.toString('ascii',0,4),'glTF');
+  const json=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+  const mesh=json.meshes[0];
+  assert.ok(mesh.name.toUpperCase().includes(suffix[font]),`${asset}: ${mesh.name}`);
+  assert.ok(mesh.primitives.some(primitive=>json.materials[primitive.material].name.startsWith('Engraving')),asset);
+ }
+ assert.equal(assets.size,27);
+ assert.deepEqual(missing,[
+  ['d4','crystal','renata-cat'],['d4','pyramid','nova-flat'],
+  ['d4','pyramid','avqest'],['d4','pyramid','gothica'],
+  ['d10','pentagonal-trapezohedron','avqest'],
+ ]);
+});
