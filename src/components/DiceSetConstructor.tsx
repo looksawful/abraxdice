@@ -1,5 +1,7 @@
 'use client';
 import Link from 'next/link';
+import { stages, constructorCopy } from '@/content/constructor';
+import { topbarCopy } from '@/content/common';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SET_ACCENT_KEY, SET_DRAFT_KEY, availableBodyColors, canConfigureSet, cloneSet, createSetDraft, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, type SetConfiguration } from '@/lib/setPrototype';
@@ -7,7 +9,6 @@ import { useCart } from './CartState';
 import TopbarBrand from './TopbarBrand';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-const stages = ['Цвет корпуса', 'Форма', 'Шрифт', 'Цвет цифр', 'Наполнитель'];
 const oldSteps = [0, 0, 1, 2, 4];
 function initialStage(params: URLSearchParams) {
   const stage = Number(params.get('stage'));
@@ -36,7 +37,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
     try{saved=readSetDraft(sessionStorage.getItem(storageKey))}catch{}
     current.current=cloneSet(saved??item?.config??product?.config??createSetDraft());
     setDraft(current.current);
-    setError(editId&&!item?'Набор больше не находится в корзине. Вернитесь в корзину.':presetId&&!product?'Набор не найден. Вернитесь в каталог.':'');
+    setError(editId&&!item?constructorCopy.missingCartSet:presetId&&!product?constructorCopy.missingProduct:'');
     setLoaded(true);
   },[cart.ready,cart.items,loaded,editId,presetId,storageKey]);
   const send = (message: object) => frame.current?.contentWindow?.postMessage(message,window.location.origin);
@@ -79,23 +80,23 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
   const navigate=(index:number)=>send({type:'abraxdice:constructor-stage',stage:index});
   const finish=()=>{
     if(!ready||!cart.ready||error||!canConfigureSet(current.current))return;
-    if(editId&&!cart.edit(editId,current.current)){setError('Не удалось найти набор. Вернитесь в корзину.');return}
+    if(editId&&!cart.edit(editId,current.current)){setError(constructorCopy.editError);return}
     if(!editId)cart.add(current.current);
     try{sessionStorage.removeItem(storageKey)}catch{}
     router.push('/cart');
   };
   return <section className="constructor-experience" data-dice-set-constructor data-step={stage+1} data-ready={ready} data-color={draft.style.bodyColor}>
-    <h1 className="constructor-sr-only">Конструктор набора</h1>
-    {loaded?<iframe ref={frame} data-constructor-scene title="Конструктор набора из семи кубиков" src={basePath+'/constructor-runtime/index.html'} onLoad={()=>{if(!initialized.current)send({type:'abraxdice:constructor-ping'})}}/>:<div role="status">Загрузка конструктора…</div>}
+    <h1 className="constructor-sr-only">{constructorCopy.title}</h1>
+    {loaded?<iframe ref={frame} data-constructor-scene title={constructorCopy.frameTitle} src={basePath+'/constructor-runtime/index.html'} onLoad={()=>{if(!initialized.current)send({type:'abraxdice:constructor-ping'})}}/>:<div role="status">{constructorCopy.loading}</div>}
     <div className="constructor-purchase">
       <TopbarBrand className="constructor-compact-link" />
-      <Link href="/cart" className="constructor-compact-link" aria-label={'Корзина, товаров: '+cart.count}>Корзина{cart.count>0?' · '+cart.count:''}</Link>
-      <span className="constructor-stage-label">{stage+1} / 5 · {stages[stage]}</span>
-      <details className="constructor-help"><summary aria-label="Как оформить индивидуальный заказ">?</summary><div><strong>Индивидуальный заказ</strong><p>Другой состав или особые пожелания можно обсудить отдельно.</p><Link href="/contacts">Связаться с нами</Link></div></details>
+      <Link href="/cart" className="constructor-compact-link" aria-label={topbarCopy.cartCountPrefix+cart.count}>{topbarCopy.cart}{cart.count>0?' · '+cart.count:''}</Link>
+      <span className="constructor-stage-label">{stage+1} / 5 · {stages[stage].label}</span>
+      <details className="constructor-help"><summary aria-label={constructorCopy.helpLabel}>?</summary><div><strong>{constructorCopy.helpTitle}</strong><p>{constructorCopy.helpText}</p><Link href="/contacts">{constructorCopy.contact}</Link></div></details>
       <strong aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
-      {stage>0&&<button type="button" onClick={()=>navigate(stage-1)} disabled={!ready} aria-label="Предыдущий этап">Назад</button>}
-      <button type="button" className="button button-fill" disabled={!ready||Boolean(error)||!canConfigureSet(draft)} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?'Сохранить изменения':'В корзину'):'Далее'}</button>
-      {!availableBodyColors.some(color=>color.id===draft.style.bodyColor)&&<p role="status">Этот цвет пока недоступен. Выберите другой цвет корпуса.</p>}
+      {stage>0&&<button type="button" onClick={()=>navigate(stage-1)} disabled={!ready} aria-label={constructorCopy.previousStage}>{constructorCopy.back}</button>}
+      <button type="button" className="button button-fill" disabled={!ready||Boolean(error)||!canConfigureSet(draft)} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?constructorCopy.save:constructorCopy.buy):constructorCopy.next}</button>
+      {!availableBodyColors.some(color=>color.id===draft.style.bodyColor)&&<p role="status">{constructorCopy.unavailableColor}</p>}
       {error&&<p role="alert">{error}</p>}
     </div>
   </section>;

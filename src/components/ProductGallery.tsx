@@ -1,5 +1,6 @@
 'use client';
 
+import { catalogCopy } from '@/content/shop';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { readyMadeSets } from '@/lib/setPrototype';
 import ProductCard from './ProductCard';
@@ -227,7 +228,7 @@ export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' }) {
 
   return (
     <div ref={scrollerRef} className={mode === 'reel' ? 'product-scroller reel' : 'product-grid grid'}
-      {...(mode === 'reel' ? { role: 'region', 'aria-label': 'Готовые наборы', tabIndex: 0,
+      {...(mode === 'reel' ? { role: 'region', 'aria-label': catalogCopy.reelLabel, tabIndex: 0,
         'data-looping': looping ? 'true' : 'false',
         'data-can-scroll-start': 'false', 'data-can-scroll-end': 'true' } : {})}>
       {(mode === 'reel' && looping ? [0, 1, 2] : [1]).map(copy =>

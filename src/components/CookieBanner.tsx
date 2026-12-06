@@ -1,5 +1,6 @@
 'use client';
 
+import { cookieBannerCopy } from '@/content/common';
 import { readBrandStorage } from '@/lib/browserStorage';
 
 import Link from 'next/link';
@@ -23,11 +24,11 @@ export default function CookieBanner() {
 
   if (!visible) return null;
 
-  return <aside className="cookie-banner stack" aria-label="Использование cookies">
-    <p>Сайт сохраняет корзину, настройки конструктора и тему в вашем браузере. Подробнее об использовании cookies и сторонних сервисов в нашей политике.</p>
+  return <aside className="cookie-banner stack" aria-label={cookieBannerCopy.label}>
+    <p>{cookieBannerCopy.text}</p>
     <div className="cookie-banner-actions cluster">
-      <Link href="/cookies">Узнать подробнее</Link>
-      <button className="button button-black" type="button" onClick={acknowledge}>Принять</button>
+      <Link href="/cookies">{cookieBannerCopy.learn}</Link>
+      <button className="button button-black" type="button" onClick={acknowledge}>{cookieBannerCopy.accept}</button>
     </div>
   </aside>;
 }

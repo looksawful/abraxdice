@@ -1,5 +1,6 @@
 'use client';
 
+import { constructorCopy } from '@/content/constructor';
 import Link from 'next/link';
 import { useEffect } from 'react';
 
@@ -11,7 +12,7 @@ export default function LegacyConfigurePage() {
   }, []);
 
   return <section className="wrapper section page-section stack">
-    <h1>Конструктор</h1>
-    <Link href="/constructor">Перейти в конструктор</Link>
+    <h1>{constructorCopy.legacyTitle}</h1>
+    <Link href="/constructor">{constructorCopy.legacyLink}</Link>
   </section>;
 }

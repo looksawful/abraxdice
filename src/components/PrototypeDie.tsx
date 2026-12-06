@@ -1,5 +1,6 @@
 'use client';
 
+import { viewerCopy } from '@/content/common';
 import { useEffect, useRef, useState } from 'react';
 import type { Filler, NumeralColor } from '@/lib/setPrototype';
 import styles from './DiceSetConstructor.module.css';
@@ -184,7 +185,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
     return () => { disposed = true; window.clearTimeout(slowLoad); cleanup?.(); };
   }, [model, filler, passive]);
 
-  return <div ref={hostRef} className={styles.viewer} tabIndex={passive ? undefined : 0} data-dice-viewer="" data-passive={passive} data-clear={clear} data-model={model} data-state={state} aria-busy={state === 'loading'} aria-label={passive ? label : `${label}: вращайте мышью или стрелками, масштабируйте колёсиком`}>
+  return <div ref={hostRef} className={styles.viewer} tabIndex={passive ? undefined : 0} data-dice-viewer="" data-passive={passive} data-clear={clear} data-model={model} data-state={state} aria-busy={state === 'loading'} aria-label={passive ? label : label + viewerCopy.prototypeControls}>
     <DiceLoader active={state === 'loading'} />
     {state === 'fallback' && <img src={fallback} alt="" className={styles.viewerFallback} />}
   </div>;

@@ -1,27 +1,28 @@
+import { termsCopy } from '@/content/legal/terms';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Breadcrumbs from '@/components/Breadcrumbs';
 
-export const metadata: Metadata = { title: 'Пользовательское соглашение' };
+export const metadata: Metadata = { title: termsCopy.title };
 
 export default function TermsPage() {
   return <article className="wrapper section page-section stack">
-    <Breadcrumbs current="Пользовательское соглашение" />
-    <h1 className="page-title">Пользовательское соглашение</h1>
+    <Breadcrumbs current={termsCopy.title} />
+    <h1 className="page-title">{termsCopy.title}</h1>
     <div className="prose">
-      <p>Проект условий использования демонстрационного сайта abraxdice.</p>
+      <p>{termsCopy.intro}</p>
 
-      <h2>Назначение сайта</h2>
-      <p>На сайте можно просматривать примеры игральных кубиков, собирать варианты в конструкторе и добавлять их в демонстрационную корзину. Цены, наличие и сроки приведены для демонстрации. Действия в корзине и контактной форме не создают заказ и не приводят к оплате. Информация на сайте не является публичной офертой.</p>
+      <h2>{termsCopy.purposeTitle}</h2>
+      <p>{termsCopy.purposeText}</p>
 
-      <h2>Материалы сайта</h2>
-      <p>Фотографии, 3D-модели и другие материалы доступны для ознакомления. Использование отдельных материалов регулируется лицензиями их правообладателей и применимым законодательством.</p>
+      <h2>{termsCopy.materialsTitle}</h2>
+      <p>{termsCopy.materialsText}</p>
 
-      <h2>Настройки и корзина</h2>
-      <p>Конфигурация и содержимое корзины могут сохраняться в браузере на этом устройстве. Удалить позиции можно кнопкой «Очистить корзину», а сбросить сохранённые настройки — в настройках браузера.</p>
+      <h2>{termsCopy.settingsTitle}</h2>
+      <p>{termsCopy.settingsText}</p>
 
-      <h2>Вопросы и изменения</h2>
-      <p>Актуальная редакция условий размещается на этой странице. Сведения для связи собраны в разделе <Link href="/contacts">«Контакты»</Link>.</p>
+      <h2>{termsCopy.questionsTitle}</h2>
+      <p>{termsCopy.questionsTextStart}<Link href="/contacts">{termsCopy.questionsTextLink}</Link>{termsCopy.questionsTextEnd}</p>
     </div>
   </article>;
 }

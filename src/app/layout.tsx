@@ -1,10 +1,11 @@
+import { siteTitle } from '@/content/common';
 import type { Metadata } from 'next';
 import SiteShell from '@/components/SiteShell';
 import { DEFAULT_SET_COLOR, DEFAULT_SET_INK, SET_ACCENT_KEY, numeralColors, bodyColors } from '@/lib/setPrototype';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'abraxdice | Кубики',
+  title: siteTitle,
   robots: { index: false, follow: false },
 };
 

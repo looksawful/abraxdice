@@ -1,20 +1,21 @@
+import { cookiesCopy } from '@/content/legal/cookies';
 import type { Metadata } from 'next';
 import Breadcrumbs from '@/components/Breadcrumbs';
-export const metadata: Metadata = { title: 'Политика использования cookies' };
+export const metadata: Metadata = { title: cookiesCopy.title };
 export default function LegalPage() {
   return <article className="wrapper section page-section stack">
-    <Breadcrumbs current="Политика использования cookies" />
-    <h1 className="page-title">Политика использования cookies</h1>
+    <Breadcrumbs current={cookiesCopy.title} />
+    <h1 className="page-title">{cookiesCopy.title}</h1>
     <div className="prose">
-      <p>Проект политики демонстрационного сайта abraxdice. Перед коммерческим запуском документ будет уточнён по фактическим сервисам и реквизитам оператора.</p>
-      <h2>Хранение в браузере</h2>
-      <p>Корзина, выбранная тема и цветовые акценты сохраняются в локальном хранилище браузера (localStorage) до удаления или изменения. Если локальное хранилище недоступно, отдельная временная корзина сохраняется в хранилище сессии вкладки, если оно доступно. При отказе обоих хранилищ корзина не переживает перезагрузку. Незавершённая конфигурация конструктора хранится в хранилище сессии вкладки (sessionStorage), чтобы восстановить выбор при обновлении страницы. Эти данные не являются файлами cookie. Подтверждение прочтения уведомления также сохраняется в localStorage; оно не включает рекламные или аналитические сервисы.</p>
-      <h2>Сторонние сервисы</h2>
-      <p>На сайте встроена карта OpenStreetMap. При её загрузке браузер обращается к стороннему сервису, который может получать технические сведения о запросе. Подробнее: <a href="https://osmfoundation.org/wiki/Privacy_Policy">политика OpenStreetMap Foundation</a>. Собственные рекламные и аналитические скрипты в текущем прототипе не предусмотрены.</p>
-      <h2>Управление настройками</h2>
-      <p>Очистить корзину можно на сайте. Удалить локальные данные и управлять cookie можно в настройках браузера. После очистки сохранённые настройки сбрасываются.</p>
-      <h2>Перед запуском</h2>
-      <p>Необходимо проверить фактические cookie хостинга и сторонних сервисов, сроки хранения, основания обработки и механизм выбора необязательных cookie.</p>
+      <p>{cookiesCopy.intro}</p>
+      <h2>{cookiesCopy.storageTitle}</h2>
+      <p>{cookiesCopy.storageText}</p>
+      <h2>{cookiesCopy.thirdPartyTitle}</h2>
+      <p>{cookiesCopy.thirdPartyTextStart}<a href="https://osmfoundation.org/wiki/Privacy_Policy">{cookiesCopy.thirdPartyTextLink}</a>{cookiesCopy.thirdPartyTextEnd}</p>
+      <h2>{cookiesCopy.settingsTitle}</h2>
+      <p>{cookiesCopy.settingsText}</p>
+      <h2>{cookiesCopy.beforeLaunchTitle}</h2>
+      <p>{cookiesCopy.beforeLaunchText}</p>
     </div>
   </article>;
 }

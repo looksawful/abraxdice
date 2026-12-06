@@ -1,5 +1,6 @@
 'use client';
 
+import { viewerCopy } from '@/content/common';
 import { useEffect, useRef, useState } from 'react';
 import { Orbit } from 'lucide-react';
 import DiceLoader from './DiceLoader';
@@ -368,12 +369,12 @@ export default function DiceViewer({ config, continuous = false, animateConfig =
   }, []);
 
   return <div ref={hostRef} className="dice-canvas" data-dice-viewer="" data-state={status} aria-busy={status === 'loading'} role={continuous && status !== 'loading' ? 'img' : 'group'} tabIndex={continuous ? undefined : 0} data-motion="paused"
-    aria-label={'3D-модель ' + config.shape.toUpperCase() + (continuous ? '' : '. Вращение перетаскиванием или стрелками, масштаб колёсиком.')}>
+    aria-label={viewerCopy.modelPrefix + config.shape.toUpperCase() + (continuous ? '' : viewerCopy.controls)}>
     {!continuous && status !== 'loading' && <span className="dice-preview-badge" aria-hidden="true">
-      <Orbit className="icon" />3D-превью
+      <Orbit className="icon" />{viewerCopy.preview}
     </span>}
     <DiceLoader active={status === 'loading'} />
     {status === 'error' && <div className="canvas-fallback" style={{ backgroundColor: config.shell }} aria-hidden="true">{config.shape.toUpperCase()}</div>}
-    {!continuous && <span className="dice-preview-status" role="status" aria-live="polite">{status === 'error' ? '3D недоступно. Показан упрощённый вид кубика.' : ''}</span>}
+    {!continuous && <span className="dice-preview-status" role="status" aria-live="polite">{status === 'error' ? viewerCopy.fallback : ''}</span>}
   </div>;
 }

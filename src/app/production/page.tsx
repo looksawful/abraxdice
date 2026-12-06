@@ -1,5 +1,6 @@
 'use client';
 
+import { deliveryTitle, deliveryCopy } from '@/content/delivery';
 import Link from 'next/link';
 import { useEffect } from 'react';
 
@@ -11,7 +12,7 @@ export default function LegacyProductionPage() {
   }, []);
 
   return <section className="wrapper section page-section stack">
-    <h1>Доставка</h1>
-    <Link href="/delivery">Перейти к доставке</Link>
+    <h1>{deliveryTitle}</h1>
+    <Link href="/delivery">{deliveryCopy.legacyLink}</Link>
   </section>;
 }

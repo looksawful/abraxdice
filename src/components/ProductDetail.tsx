@@ -1,5 +1,7 @@
 'use client';
 
+import { productCopy, lightboxLabels } from '@/content/shop';
+import { deliveryTitle } from '@/content/delivery';
 import { useState } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
@@ -31,51 +33,51 @@ export default function ProductDetail() {
     <div className="product-detail">
       <div className="product-detail-gallery">
         <div className="product-detail-main">
-          {view === 'model' ? <PrototypeDie model={getSetModel('d20', product.config)} color={bodyColors.find(color => color.id === product.config.style.bodyColor)!.preview} clear={product.config.style.bodyColor === 'clear'} ink={product.config.style.numeralColor} filler={product.config.style.filler} fallback={(process.env.NEXT_PUBLIC_BASE_PATH || '') + setThumbnail('d20', product.config)} label="D20 из набора" /> :
+          {view === 'model' ? <PrototypeDie model={getSetModel('d20', product.config)} color={bodyColors.find(color => color.id === product.config.style.bodyColor)!.preview} clear={product.config.style.bodyColor === 'clear'} ink={product.config.style.numeralColor} filler={product.config.style.filler} fallback={(process.env.NEXT_PUBLIC_BASE_PATH || '') + setThumbnail('d20', product.config)} label={productCopy.d20Alt} /> :
             <button className="product-detail-photo-trigger" type="button"
               onClick={() => setLightboxOpen(true)}
-              aria-label={'Увеличить изображение: ' + product.title}>
-              <img src={photos[view]} alt="Игральные кубики, пример" width={1000} height={900} />
+              aria-label={productCopy.zoomPrefix + product.title}>
+              <img src={photos[view]} alt={productCopy.photoExample} width={1000} height={900} />
             </button>}
         </div>
-        <div className="product-detail-thumbs cluster" role="group" aria-label="Вид товара">
+        <div className="product-detail-thumbs cluster" role="group" aria-label={productCopy.photoView}>
           {photos.map((photo, number) => (
-            <button key={photo} type="button" aria-label={`Фото ${number + 1}`} aria-pressed={view === number} onClick={() => setView(number)}>
+            <button key={photo} type="button" aria-label={productCopy.photoPrefix + (number + 1)} aria-pressed={view === number} onClick={() => setView(number)}>
               <img src={photo} alt="" width={80} height={80} />
             </button>
           ))}
           <button type="button" aria-pressed={view === 'model'} onClick={() => setView('model')}>
-            <Orbit className="icon" aria-hidden="true" /> 3D-вариант
+            <Orbit className="icon" aria-hidden="true" /> {productCopy.modelView}
           </button>
         </div>
       </div>
       <div className="product-detail-content stack">
-        <p className="eyebrow">Набор из 7 кубиков</p>
+        <p className="eyebrow">{productCopy.setTitle}</p>
         <h1 className="page-title">{product.title}</h1>
-        <p>D4, D6, D8, D10, D12, D20 и D%. Единый стиль для всего набора.</p>
-        <p>Получение — от трёх дней.</p>
+        <p>{productCopy.sevenDice}</p>
+        <p>{productCopy.arrival}</p>
         <dl className="product-specs">
-          <div><dt>Форма D4</dt><dd>{getDiceShapes('d4').find(form => form.id === product.config.forms.d4)?.name}</dd></div>
-          <div><dt>Наполнитель</dt><dd>{fillers.find(x => x.id === product.config.style.filler)?.name}</dd></div>
-          <div><dt>Цвет</dt><dd>{bodyColors.find(x => x.id === product.config.style.bodyColor)?.name}</dd></div>
-          <div><dt>Шрифт</dt><dd>{numeralFonts.find(x => x.id === product.config.style.numeralFont)?.name}</dd></div>
+          <div><dt>{productCopy.shape}</dt><dd>{getDiceShapes('d4').find(form => form.id === product.config.forms.d4)?.name}</dd></div>
+          <div><dt>{productCopy.filler}</dt><dd>{fillers.find(x => x.id === product.config.style.filler)?.name}</dd></div>
+          <div><dt>{productCopy.color}</dt><dd>{bodyColors.find(x => x.id === product.config.style.bodyColor)?.name}</dd></div>
+          <div><dt>{productCopy.font}</dt><dd>{numeralFonts.find(x => x.id === product.config.style.numeralFont)?.name}</dd></div>
         </dl>
         <p className="detail-price">{formatSetPrice(priceForSet(product.config))}</p>
-        <p>{availability === 'available' ? 'В наличии' : availability === 'unavailable' ? 'Нет в наличии' : 'Наличие уточняется'}</p>
+        <p>{availability === 'available' ? productCopy.available : availability === 'unavailable' ? productCopy.unavailable : productCopy.unknownAvailability}</p>
         <button type="button" className="button button-black button-fill" onClick={buy} disabled={!ready || availability === 'unavailable'}>
-          В корзину <ShoppingBag className="icon" aria-hidden="true" />
+          {productCopy.buy} <ShoppingBag className="icon" aria-hidden="true" />
         </button>
         {canConfigureSet(product.config) && <Link className="button button-fill" href={'/constructor?preset=' + encodeURIComponent(product.id)}>
-          Создать похожий набор
+          {productCopy.similar}
         </Link>}
-        <Link className="detail-delivery" href={'/delivery'}>Доставка</Link>
+        <Link className="detail-delivery" href={'/delivery'}>{deliveryTitle}</Link>
       </div>
     </div>
     <Lightbox open={lightboxOpen} close={() => setLightboxOpen(false)}
       index={view === 'model' ? 0 : view}
-      slides={photos.map((src, number) => ({ src, alt: `Игральные кубики, пример ${number + 1}` }))}
+      slides={photos.map((src, number) => ({ src, alt: productCopy.photoExamplePrefix + (number + 1) }))}
       carousel={{ finite: true }}
-      labels={{ Close: 'Закрыть', Previous: 'Предыдущее изображение', Next: 'Следующее изображение' }}
+      labels={lightboxLabels}
     />
   </section>;
 }

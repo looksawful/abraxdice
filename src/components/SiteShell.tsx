@@ -1,5 +1,13 @@
 'use client';
 
+import { topbarCopy, navigationCopy, footerCopy } from '@/content/common';
+import { about } from '@/content/home';
+import { contactsTitle, contactChannels } from '@/content/contacts';
+import { deliveryTitle } from '@/content/delivery';
+import { constructorCopy } from '@/content/constructor';
+import { termsCopy } from '@/content/legal/terms';
+import { cookiesCopy } from '@/content/legal/cookies';
+import { consentCopy } from '@/content/legal/consent';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
@@ -12,11 +20,11 @@ import CookieBanner from './CookieBanner';
 import SiteAurora from './SiteAurora';
 
 const menuLinks = [
-  { href: '/', label: 'Главная', desktopOnly: true },
-  { href: '/catalog', label: 'Наборы' },
-  { href: '/constructor', label: 'Собери сам' },
-  { href: '/#about', label: 'О нас', desktopOnly: true },
-  { href: '/contacts', label: 'Контакты' },
+  { href: '/', label: navigationCopy.home, desktopOnly: true },
+  { href: '/catalog', label: navigationCopy.sets },
+  { href: '/constructor', label: navigationCopy.configure },
+  { href: '/#about', label: about.title, desktopOnly: true },
+  { href: '/contacts', label: contactsTitle },
 ];
 
 function SiteChrome({ children }: { children: ReactNode }) {
@@ -104,12 +112,12 @@ function SiteChrome({ children }: { children: ReactNode }) {
     <header className={revealed || path === '/' ? "topbar topbar-surface topbar-visible" : "topbar topbar-surface"}>
       <div className="wrapper topbar-inner cluster">
         <TopbarBrand />
-        <nav className="nav cluster desktop-nav" aria-label="Основное меню">{navigation}</nav>
+        <nav className="nav cluster desktop-nav" aria-label={navigationCopy.mainLabel}>{navigation}</nav>
         <div className="header-actions cluster">
-          <Link href={"/cart"} className="cart-shortcut topbar-cart" aria-label={'Корзина, товаров: ' + count}
+          <Link href={"/cart"} className="cart-shortcut topbar-cart" aria-label={topbarCopy.cartCountPrefix + count}
             aria-current={path === '/cart' ? 'page' : undefined}>
             <ShoppingBag className="icon" aria-hidden="true" />
-            <span className="cart-shortcut-label">Корзина</span>
+            <span className="cart-shortcut-label">{topbarCopy.cart}</span>
             {count > 0 && <span className="cart-count" aria-hidden="true">{count}</span>}
           </Link>
         </div>
@@ -118,28 +126,28 @@ function SiteChrome({ children }: { children: ReactNode }) {
     <main ref={mainRef}>{children}</main>
     <footer className="footer">
       <div className="wrapper footer-inner switcher">
-        <nav className="stack" aria-label="Навигация в подвале">
-          <h2>Навигация</h2>
-          <Link href={"/catalog"}>Каталог</Link>
-          <Link href={"/constructor"}>Конструктор</Link>
-          <Link href={"/#about"}>О нас</Link>
-          <Link href={"/delivery"}>Доставка</Link>
-          <Link href="/terms">Пользовательское соглашение</Link>
-          <Link href="/cookies">Политика использования cookies</Link>
-          <Link href="/consent">Согласие на обработку данных</Link>
+        <nav className="stack" aria-label={footerCopy.label}>
+          <h2>{footerCopy.heading}</h2>
+          <Link href={"/catalog"}>{footerCopy.catalog}</Link>
+          <Link href={"/constructor"}>{constructorCopy.legacyTitle}</Link>
+          <Link href={"/#about"}>{about.title}</Link>
+          <Link href={"/delivery"}>{deliveryTitle}</Link>
+          <Link href="/terms">{termsCopy.title}</Link>
+          <Link href="/cookies">{cookiesCopy.title}</Link>
+          <Link href="/consent">{consentCopy.shortTitle}</Link>
         </nav>
         <div className="stack">
-          <h2>Контакты</h2>
-          <Link href={"/contacts"}>Связаться</Link>
-          <span>hello@kubiki.example</span>
-          <span>+7 (000) 000-00-00</span>
+          <h2>{contactsTitle}</h2>
+          <Link href={"/contacts"}>{footerCopy.contact}</Link>
+          <span>{contactChannels.email.detail}</span>
+          <span>{contactChannels.phone.detail}</span>
         </div>
       </div>
       <div className="wrapper footer-details prose">
-        <h2>Реквизиты</h2>
-        <p>ИП Иванов Иван Иванович — временный образец имени продавца.</p>
-        <p>ИНН, ОГРНИП, адрес регистрации и банковские реквизиты: не указаны, ожидают подтверждения.</p>
-        <p>Демонстрационный прототип. Данные продавца и контакты временные; заявки и оплата не принимаются.</p>
+        <h2>{footerCopy.requisites}</h2>
+        <p>{footerCopy.seller}</p>
+        <p>{footerCopy.details}</p>
+        <p>{footerCopy.notice}</p>
       </div>
     </footer>
     <CookieBanner />
