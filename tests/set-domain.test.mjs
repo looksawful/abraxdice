@@ -124,7 +124,7 @@ test('every filler including the four glitter colors has a valid local preview i
  }
 });
 
-import { availableBodyColors } from '../src/lib/setPrototype.ts';
+import { availableBodyColors, availableFillers } from '../src/lib/setPrototype.ts';
 
 test('only seven approved body colors are offered; deferred draft and cart colors remain readable',()=>{
  const approved=['amber','black','blue','clear','green','purple','red'];
@@ -138,4 +138,14 @@ test('only seven approved body colors are offered; deferred draft and cart color
  const neutral=createSetDraft();neutral.style.bodyColor='clear';
  assert.equal(canConfigureSet(neutral),true);
  assert.equal(availableBodyColors.find(c=>c.id==='clear').opaque,true);
+});
+
+test('only approved fillers are offered while retired configurations remain readable', () => {
+  assert.deepEqual(availableFillers.map(filler => filler.id), ['none', 'glow', 'moss', 'foil']);
+  assert.equal(availableFillers.find(filler => filler.id === 'glow').name, 'Бело-фиолетовый люминофор');
+  for (const { id } of fillers) {
+    const draft = createSetDraft();
+    draft.style.filler = id;
+    assert.equal(readSetDraft(JSON.stringify(draft))?.style.filler, id);
+  }
 });

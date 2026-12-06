@@ -523,12 +523,10 @@ background-blend-mode:exclusion,difference,normal;}
 </div>
 <script type="module">
 import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, createStageMotion, pickerFocusScale, createInspectTap, inspectNeighbor, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta } from "/source/diceMotion.js";
-import { bodyColors, availableBodyColors, numeralColors, fillers as allFillers, createSetDraft, fillerPreviewImage, getDiceShapes } from "/source/setPrototype.js";
+import { bodyColors, availableBodyColors, numeralColors, availableFillers as fillers, createSetDraft, fillerPreviewImage, getDiceShapes } from "/source/setPrototype.js";
 import { cubeOutlinePaths } from "/source/cubeOutline.js";
 import { sceneCopy, inspectDetails } from "/source/constructor.js";
 import { topbarCopy } from "/source/common.js";
-// Preserve legacy glitter configurations; current choices distinguish four stocks.
-const fillers=allFillers.filter(item=>item.id!=='glitter');
 const allPalette=bodyColors.map(c=>[c.id,c.name,c.previewSwatch,c.shell,c.thumbnail]);
 const palette=allPalette.filter(c=>availableBodyColors.some(color=>color.id===c[0]));
 const screen=document.querySelector('.screen'),sceneEl=document.querySelector('.scene');
@@ -682,7 +680,7 @@ function inspectFinished(phase){
 // One picker, two axes. Match the available-space layout, not the input device.
 const widePickers=matchMedia('(min-width:58rem) and (min-height:34rem)');
 // The five pickers share the original palette's scroll-driven focus and loop.
-function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueCycle=false,onActivate}){
+function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueCycle=false,onActivate,emptyLabel=sceneCopy.chooseColor}){
  let index=initial,looping=false,drag=null,frame=0,timer=0,extent=0,suppressClick=false,unselectedGesture=false;
  let focusItems=[];
  const gallery=kind==='shape'?null:kind==='font'?'font':'round';
@@ -724,7 +722,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
    b.dataset.selected=String(selected);
    if(b.closest('[data-copy="1"]'))b.setAttribute('aria-selected',String(selected));
   }
-  if(current)current.textContent=items[index]?.name??sceneCopy.chooseColor;
+  if(current)current.textContent=items[index]?.name??emptyLabel;
   if(index>=0)root.setAttribute('aria-activedescendant',kind+'-'+items[index].id);
   else root.removeAttribute('aria-activedescendant');
  }
@@ -1128,15 +1126,15 @@ function configuration(){
  return config;
 }
 function selectFiller(index){
- const previous=fillerIndex;
- fillerIndex=Math.max(0,Math.min(fillers.length-1,index));
- if(previous!==fillerIndex)legacyFiller=null;
+ const previous=legacyFiller??fillers[fillerIndex].id;
+ fillerIndex=index;
+ legacyFiller=null;
  screen.dataset.filler=fillers[fillerIndex].id;
- if(previous!==fillerIndex&&visualScroll===4&&inspectPhase==='group')window.beginFillerReview?.();
+ if(previous!==screen.dataset.filler&&visualScroll===4&&inspectPhase==='group')window.beginFillerReview?.();
  emitConstructorState();
 }
 const fillerPicker=createPicker(fillerScroll,fillers,{
- kind:'filler',active:()=>visualScroll===4,
+ kind:'filler',active:()=>visualScroll===4,emptyLabel:sceneCopy.chooseFiller,
  content(b,item){
   const img=document.createElement('img');img.className='filler-photo';img.src=assetBase+fillerPreviewImage(item.id);img.alt='';img.draggable=false;
   face(b).append(img);label(b,item.name,'filler-label');
@@ -1390,7 +1388,7 @@ if(debugPaths){
   sceneMotion.durations[Number(input.dataset.motionDuration)]=value;input.value=String(value);
  });}
 }
-window.preview={dice,palette,setDieState,get selected(){return selected},selectColor,get path(){return path},setPath,reflectPath,setFallback,get scrollState(){return scrollState},advanceScene,setCanvasClock(active){canvasClock=active;if(!active&&!scenePaused){sceneMotion.request(Math.round(scrollTarget),true);scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);reflectControls(visualScroll)}},get sceneMoving(){return sceneMotion.moving},get sceneProgress(){return sceneMotion.progress},get motionPaused(){return scenePaused},get groupDirection(){return window.readGroupDirection?.()??fallbackFlow.direction},get groupVelocity(){return window.readGroupVelocity?.()??fallbackFlow.velocity},get inspectPhase(){return inspectPhase},get inspectIndex(){return inspectIndex},inspectFinished,grabReady,grabFinished(){screen.dataset.grab="false";reflectControls(visualScroll)},cancelGrabPointer,get focusIndex(){return focusIndex},orbitSlots,chooseFocus,get font(){return activeFont},get ink(){return activeInk},get filler(){return fillers[fillerIndex].id},get fillerLayout(){return 'carousel'},get configuration(){return configuration()}};
+window.preview={dice,palette,setDieState,get selected(){return selected},selectColor,get path(){return path},setPath,reflectPath,setFallback,get scrollState(){return scrollState},advanceScene,setCanvasClock(active){canvasClock=active;if(!active&&!scenePaused){sceneMotion.request(Math.round(scrollTarget),true);scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);reflectControls(visualScroll)}},get sceneMoving(){return sceneMotion.moving},get sceneProgress(){return sceneMotion.progress},get motionPaused(){return scenePaused},get groupDirection(){return window.readGroupDirection?.()??fallbackFlow.direction},get groupVelocity(){return window.readGroupVelocity?.()??fallbackFlow.velocity},get inspectPhase(){return inspectPhase},get inspectIndex(){return inspectIndex},inspectFinished,grabReady,grabFinished(){screen.dataset.grab="false";reflectControls(visualScroll)},cancelGrabPointer,get focusIndex(){return focusIndex},orbitSlots,chooseFocus,get font(){return activeFont},get ink(){return activeInk},get filler(){return legacyFiller??fillers[fillerIndex].id},get fillerLayout(){return 'carousel'},get configuration(){return configuration()}};
 applyScroll(0);readScroll();
 
 // The standalone preview and the shop use the same scene. Only an embedding shop owns the cart.
@@ -1409,9 +1407,13 @@ function initializeConstructor(config,index){
  if(font>=0)chooseFont(font);
  const ink=numeralColors.findIndex(item=>item.id===config.style.numeralColor);
  if(ink>=0){activeInk=numeralColors[ink].id;inkPicker.sync(ink);document.documentElement.dataset.setInk=activeInk;window.updateInk?.(activeInk)}
- const filler=fillers.findIndex(item=>item.id===(config.style.filler==='glitter'?'glitter-rainbow':config.style.filler));
+ const filler=fillers.findIndex(item=>item.id===config.style.filler);
  if(filler>=0){selectFiller(filler);fillerPicker.sync(filler)}
- legacyFiller=config.style.filler==='glitter'?'glitter':null;
+ else{
+  legacyFiller=config.style.filler;
+  screen.dataset.filler=legacyFiller;
+  fillerPicker.sync(-1);
+ }
  horizontal=config.forms.d4==='pyramid'?1:0;shapePicker.sync(horizontal);selectShape(horizontal,true);
  scrollTarget=index;sceneMotion.request(index,true);scrollToStage(index,true);applyScroll(index);
  bridgeEnabled=true;emitConstructorState();

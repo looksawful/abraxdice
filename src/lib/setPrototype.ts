@@ -32,10 +32,13 @@ export const numeralFonts = [
   { id: 'renata-cat', name: 'Renata CAT' },
   { id: 'gothica', name: 'Gothica Bold' },
 ] as const;
+export const availableFillers = [
+  { id: 'none', name: 'Без наполнителя' }, { id: 'glow', name: 'Бело-фиолетовый люминофор' },
+  { id: 'moss', name: 'Ягель' }, { id: 'foil', name: 'Поталь' },
+] as const;
 export const fillers = [
-  { id: 'none', name: 'Без наполнителя' }, { id: 'glow', name: 'Синий люминофор' },
-  { id: 'moss', name: 'Ягель' }, { id: 'glass', name: 'Зеркальная крошка' },
-  { id: 'foil', name: 'Поталь' }, { id: 'glitter', name: 'Глиттер' },
+  ...availableFillers,
+  { id: 'glass', name: 'Зеркальная крошка' }, { id: 'glitter', name: 'Глиттер' },
   { id: 'glitter-red', name: 'Красный глиттер' },
   { id: 'glitter-green', name: 'Зелёный глиттер' },
   { id: 'glitter-rainbow', name: 'Радужный глиттер' },
