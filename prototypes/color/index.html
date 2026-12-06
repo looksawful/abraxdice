@@ -1396,8 +1396,7 @@ function emitConstructorState(){
  if(!bridgeEnabled)return;
  const message={type:'abraxdice:constructor-state',config:configuration(),stage:Math.round(visualScroll)};
  const raw=JSON.stringify(message);
- if(raw!==lastBridgeState){lastBridgeState=raw;window.par
-ent.postMessage(message,location.origin)}
+ if(raw!==lastBridgeState){lastBridgeState=raw;window.parent.postMessage(message,location.origin)}
 }
 function initializeConstructor(config,index){
  if(!config?.style||!config.forms||!Number.isInteger(index)||index<0||index>4)return;
