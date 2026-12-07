@@ -36,14 +36,15 @@
 
   @media (width > 56rem) {
     .topbar-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+      align-items: center;
+      column-gap: clamp(.75rem, 1.8vw, 2rem);
       inline-size: 100%;
       padding-inline: clamp(1rem, 2vw, 2rem);
     }
-    .topbar-inner > .topbar-brand,
-    .topbar-inner > .header-actions {
-      flex: 1 1 0;
-      min-inline-size: 0;
-    }
+    .topbar-inner > .topbar-brand { justify-self: start; }
+    .topbar-inner > .header-actions { justify-self: end; }
     .topbar-inner > .header-actions { justify-content: flex-end; }
     .topbar-inner > .desktop-nav {
       flex-wrap: nowrap;
@@ -52,8 +53,7 @@
   }
 
   /* Only monochrome interface assets follow the theme; product media stays unchanged. */
-  :is(.shape-thumbnail, .numeral-sample, .configure-buy-thumbnail) { filter: brightness(0); }
-  :root:not([data-theme="light"]) :is(.shape-thumbnail, .numeral-sample, .configure-buy-thumbnail) { filter: brightness(0) invert(1); }
+  :is(.shape-thumbnail, .numeral-sample, .configure-buy-thumbnail) { filter: brightness(0) invert(1); }
 
   .nav {
     --cluster-gap: clamp(1rem, 2vw, 2.75rem);

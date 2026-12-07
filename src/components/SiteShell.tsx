@@ -17,7 +17,6 @@ import type { ReactNode } from 'react';
 import { DEFAULT_SET_COLOR, DEFAULT_SET_INK, SET_ACCENT_KEY, readSetAccent } from '@/lib/setPrototype';
 import { CartProvider, useCart } from './CartState';
 import CookieBanner from './CookieBanner';
-import SiteAurora from './SiteAurora';
 
 const menuLinks = [
   { href: '/', label: navigationCopy.home, desktopOnly: true },
@@ -108,7 +107,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
   );
   if(path==='/constructor') return <div className="site site-constructor"><main ref={mainRef}>{children}</main><CookieBanner /></div>;
   return <div className="site">
-    <SiteAurora />
+    <div className="site-aurora" aria-hidden="true" />
     <header className={revealed || path === '/' ? "topbar topbar-surface topbar-visible" : "topbar topbar-surface"}>
       <div className="wrapper topbar-inner cluster">
         <TopbarBrand />
@@ -147,7 +146,6 @@ function SiteChrome({ children }: { children: ReactNode }) {
         <h2>{footerCopy.requisites}</h2>
         <p>{footerCopy.seller}</p>
         <p>{footerCopy.details}</p>
-        <p>{footerCopy.notice}</p>
       </div>
     </footer>
     <CookieBanner />

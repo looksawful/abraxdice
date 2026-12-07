@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="ru" data-theme="dark" data-set-color={DEFAULT_SET_COLOR} data-set-ink={DEFAULT_SET_INK} suppressHydrationWarning>
     <head>
-      <script dangerouslySetInnerHTML={{ __html: "try{let t=localStorage.getItem('abraxdice:theme');if(t===null){t=localStorage.getItem('rollform:theme');if(t!==null){localStorage.setItem('abraxdice:theme',t);localStorage.removeItem('rollform:theme')}}if(t==='light')document.documentElement.dataset.theme='light'}catch{}" }} />
       <script dangerouslySetInnerHTML={{ __html: `
         try {
           const [color, ink] = localStorage.getItem(${JSON.stringify(SET_ACCENT_KEY)})?.split(':') ?? [];

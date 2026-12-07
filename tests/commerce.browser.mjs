@@ -157,6 +157,9 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       assert.equal(await evaluate('!!document.querySelector(".theme-toggle:not([hidden])")'),false,'theme button is hidden');
       const home=await until('('+inspect.toString()+')(document,".topbar")');
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar")).opacity'), '1');
+      assert.ok(home.logoHeight>=40);
+      assert.equal(await evaluate('document.querySelector(".topbar-brand-name").textContent'),"abraxdice");
+      assert.equal(await evaluate('!!document.querySelector(".site-aurora canvas")'),false);
       assert.equal(home.logo,'abraxdice-logo.svg');
       assert.equal(home.background,'rgba(0, 0, 0, 0)');
       await open('constructor/');
@@ -225,7 +228,7 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
         const before=await box();
         const loader=()=>evaluate('(()=>{const el=document.querySelector(".hero-object .dice-loader"),svg=el?.querySelector("svg");return el?{active:el.dataset.active,role:el.getAttribute("role"),value:el.getAttribute("aria-valuenow"),opacity:getComputedStyle(el).opacity,animation:svg&&getComputedStyle(svg).animationName,background:getComputedStyle(el,"::before").backgroundColor}:null})()');
         const loading=await loader();
-        assert.ok(loading&&loading.active==='true'&&loading.role==='progressbar'&&loading.value===null&&loading.opacity==='1'&&loading.animation!=='none'&&loading.background!=='rgba(0, 0, 0, 0)',JSON.stringify(loading));
+        assert.ok(loading&&loading.active==='true'&&loading.role==='progressbar'&&loading.value===null&&loading.opacity==='1'&&loading.animation!=='none'&&loading.background==='rgba(0, 0, 0, 0)',JSON.stringify(loading));
         assert.equal(await evaluate('getComputedStyle(document.querySelector(".hero-object [data-model] canvas")).opacity'),'0');
         await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
         assert.equal((await loader()).animation,'none');
@@ -492,9 +495,11 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
         await viewport(w,h);await until('innerWidth==='+w);assert.ok(await fits(),w+'x'+h+': page overflows');
         assert.ok(await frameEvaluate('document.documentElement.scrollWidth<=innerWidth'),w+'x'+h+': scene overflows');
       }
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".constructor-help")).display'), 'none');
+      await viewport(390,844);
       await press('Как оформить индивидуальный заказ');await exists('details[open]');
     });
-    await t.test('mobile cookie notice and persisted theme',async()=>{
+    await t.test('mobile cookie notice and ignored legacy light theme',async()=>{
       await fresh(320);
       assert.equal(await evaluate('document.documentElement.dataset.theme'),'dark');
       assert.ok(await evaluate('(() => {const r=document.querySelector('+JSON.stringify(notice)+').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;})()'));
@@ -503,7 +508,7 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await viewport(1440);await open('catalog/');
       await absent('.theme-toggle');
       await evaluate('localStorage.setItem("abraxdice:theme","light")');
-      await send('Page.reload');await until('document.documentElement.dataset.theme==="light" && document.readyState!=="loading"');
+      await send('Page.reload');await until('document.documentElement.dataset.theme==="dark" && document.readyState!=="loading"');
       await evaluate('localStorage.setItem("abraxdice:theme","dark")');
       await send('Page.reload');await until('document.documentElement.dataset.theme==="dark" && document.readyState!=="loading"');
       assert.equal(await evaluate('!!document.querySelector('+JSON.stringify(notice)+')'),false);

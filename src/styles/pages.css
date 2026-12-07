@@ -7,12 +7,8 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(ellipse at 64% 38%, color-mix(in srgb, var(--aurora-primary) calc(var(--aurora-strength) * 76%), transparent), transparent 54%),
-      radial-gradient(ellipse at 37% 49%, color-mix(in srgb, var(--aurora-secondary) calc(var(--aurora-strength) * 64%), transparent), transparent 51%);
+      radial-gradient(ellipse at 64% 38%, color-mix(in srgb, var(--aurora-primary) calc(var(--aurora-strength) * 76%), transparent), transparent 54%);
   }
-  .site-aurora:has(canvas[data-ready]) { background: none; }
-  .site-aurora canvas { display: block; width: 100%; height: 100%; visibility: hidden; }
-  .site-aurora canvas[data-ready] { visibility: visible; }
   @media (forced-colors: active) {
     .site-aurora { display: none; }
   }
@@ -669,8 +665,13 @@
  .constructor-experience { display: grid; grid-template-rows: minmax(0,1fr) auto; block-size: 100dvh; min-inline-size: 0; color: #fff; background: #101010; }
  .constructor-experience iframe { inline-size: 100%; block-size: 100%; min-block-size: 0; border: 0; display: block; }
  .constructor-sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
- .constructor-purchase { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem 1rem; padding: .5rem clamp(.75rem,2vw,2rem) max(.5rem,env(safe-area-inset-bottom)); background: #141414; }
+ .constructor-purchase { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem 1rem; padding: .5rem clamp(.75rem,2vw,2rem) max(.5rem,env(safe-area-inset-bottom)); background: transparent; }
  .constructor-purchase .constructor-stage-label { margin-inline-end: auto; font-size: .875rem; }
+ .constructor-purchase > .button { flex: 0 0 auto; justify-content: center; inline-size: max-content; padding-inline: 1.25rem; }
+ @media (min-width:58rem) and (min-height:34rem) {
+  .constructor-purchase > :is(.constructor-stage-label, .constructor-help, button:not(.button)) { display: none; }
+ }
+ .constructor-purchase .constructor-price { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
  .constructor-purchase > button { min-block-size: 2.75rem; }
  .constructor-purchase > button:not(.button) { color: inherit; background: transparent; border: 0; padding-inline: .5rem; }
  .constructor-help { position: relative; }
@@ -684,7 +685,6 @@
   .constructor-compact-link { display: inline-flex; align-items: center; min-block-size: 2rem; font-size: .75rem; color: inherit; }
   .constructor-purchase { gap: .25rem .5rem; }
   .constructor-purchase .constructor-stage-label { flex-basis: 100%; order: -1; }
-  .constructor-purchase strong { margin-inline-start: auto; font-size: .875rem; }
   .constructor-purchase .button { min-inline-size: 0; padding-inline: .75rem; }
  }
 }

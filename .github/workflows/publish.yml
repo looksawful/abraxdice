@@ -1,7 +1,5 @@
-name: Publish abraxdice demo
+name: Publish abraxdice demo (manual release only)
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

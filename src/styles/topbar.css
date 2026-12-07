@@ -18,14 +18,15 @@
     text-decoration: none;
     font: inherit;
   }
-  .topbar-brand { justify-content: flex-start; min-inline-size: 2.75rem; }
+  .topbar-brand { justify-content: flex-start; gap: .55rem; min-inline-size: max-content; white-space: nowrap; }
   .topbar-brand img {
     display: block;
     flex: none;
-    block-size: 2rem;
+    block-size: clamp(2.15rem, 3vw, 3rem);
     inline-size: auto;
   }
-  :root:not([data-theme="light"]) .topbar-brand img { filter: invert(1); }
+  .topbar-brand img { filter: invert(1); }
+  .topbar-brand-name { color: inherit; font-size: clamp(.9rem, 1.15vw, 1.2rem); font-weight: 650; line-height: 1; letter-spacing: -.025em; }
   .topbar-surface .nav, .topbar-surface .cart-shortcut { font: inherit; }
   .topbar-surface .cart-shortcut:hover { background: transparent; opacity: .75; }
   @media (width > 56rem) {

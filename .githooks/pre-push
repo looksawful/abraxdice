@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+if [ -n "$(git status --porcelain --untracked-files=normal -- . ':(exclude)next-env.d.ts')" ]; then
+  printf "%s\n" "Abraxdice: commit or move outstanding changes before push so CI tests the commit being sent." >&2
+  exit 1
+fi
+npm run verify

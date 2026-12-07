@@ -93,7 +93,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
       <Link href="/cart" className="constructor-compact-link" aria-label={topbarCopy.cartCountPrefix+cart.count}>{topbarCopy.cart}{cart.count>0?' · '+cart.count:''}</Link>
       <span className="constructor-stage-label">{stage+1} / 5 · {stages[stage].label}</span>
       <details className="constructor-help"><summary aria-label={constructorCopy.helpLabel}>?</summary><div><strong>{constructorCopy.helpTitle}</strong><p>{constructorCopy.helpText}</p><Link href="/contacts">{constructorCopy.contact}</Link></div></details>
-      <strong aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
+      <strong className="constructor-price" aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
       {stage>0&&<button type="button" onClick={()=>navigate(stage-1)} disabled={!ready} aria-label={constructorCopy.previousStage}>{constructorCopy.back}</button>}
       <button type="button" className="button button-fill" disabled={!ready||Boolean(error)||!canConfigureSet(draft)} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?constructorCopy.save:constructorCopy.buy):constructorCopy.next}</button>
       {!availableBodyColors.some(color=>color.id===draft.style.bodyColor)&&<p role="status">{constructorCopy.unavailableColor}</p>}

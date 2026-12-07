@@ -2,7 +2,7 @@ export const contactsTitle = 'Контакты';
 
 export const contactsCopy = {
   "title": "Связаться с нами",
-  "intro": "Здесь позже появятся настоящие способы связи с командой проекта. Сейчас размещены временные реквизиты для проверки оформления контактного блока. Адреса и телефон ниже демонстрационные и не предназначены для связи.",
+  "intro": "Контакты abraxdice пока не подтверждены. Указанные данные приведены для примера.",
   "formTitle": "Написать нам",
   "formNote": "Это демонстрационная форма. Сообщения не отправляются и не сохраняются.",
   "name": "Имя",
@@ -16,15 +16,15 @@ export const contactsCopy = {
 export const contactChannels = {
   "telegram": {
     "title": "Telegram",
-    "detail": "@kubiki"
+    "detail": "@abraxdice"
   },
   "instagram": {
     "title": "Instagram",
-    "detail": "@kubiki"
+    "detail": "@abraxdice"
   },
   "email": {
     "title": "Электронная почта",
-    "detail": "hello@kubiki.example"
+    "detail": "hello@abraxdice.example"
   },
   "phone": {
     "title": "Телефон",

@@ -18,7 +18,7 @@
 
 @layer theme {
   :root {
-    /* Dark is the default; the root attribute stores the selected theme. */
+    /* Dark surfaces are fixed; the selected dice body sets the accent. */
     color-scheme: dark;
     /* Dice colors feed decorative light and accents, not neutral backgrounds or surfaces. */
     --set-color: #dd2b55;
@@ -27,14 +27,14 @@
     --marker-color: var(--marker-gold);
     --aurora-primary: var(--set-color);
     --aurora-secondary: var(--marker-color);
-    --aurora-strength: 0.58;
-    --color-accent: var(--marker-color);
-    --color-accent-on-light: color-mix(in srgb, var(--marker-color), var(--color-black) 56%);
+    --aurora-strength: 0.24;
+    --color-accent: color-mix(in srgb, var(--set-color), white 22%);
+    --color-accent-on-light: color-mix(in srgb, var(--set-color), var(--color-black) 56%);
     --color-accent-hover: color-mix(in srgb, var(--color-accent), var(--color-white) 12%);
     --color-black: #000000;
     --color-white: #ffffff;
 
-    /* Physical dice previews use the same neutral stage in both themes. */
+    /* Physical dice previews use a neutral stage. */
     --color-preview: var(--color-white);
     --color-preview-ink: var(--color-black);
     --color-dice-label: var(--color-white);
@@ -87,31 +87,12 @@
     --color-focus: var(--color-accent);
     --border-default: 1px solid var(--color-border);
   }
-  :root[data-theme="light"] {
-    color-scheme: light;
-    --color-accent: var(--color-accent-on-light);
-    --color-on-action: var(--color-white);
-    --color-accent-hover: color-mix(in srgb, var(--color-accent), var(--color-black) 8%);
-    --aurora-strength: 0.39;
-    --background-base: #fafafa;
-    --surface-base: #ffffff;
-    --color-text: var(--color-black);
-    --color-border: rgb(0 0 0 / 0.14);
-    --shadow-card: 0 8px 24px rgb(0 0 0 / 0.035);
-  }
-
   :root[data-set-ink="silver"] {
     --marker-color: var(--marker-silver);
   }
 
   :root[data-set-ink="white"] { --marker-color: #f1f0eb; }
   :root[data-set-ink="black"] { --marker-color: #161616; }
-  :root[data-set-ink="black"]:not([data-theme="light"]) {
-    --color-accent: #a4a4a4;
-  }
-  :root[data-set-ink="black"][data-theme="light"] {
-    --color-accent: #161616;
-  }
   :root[data-set-color="water-blue"] { --set-color: #63add9; }
   :root[data-set-color="water-turquoise"] { --set-color: #33b9ae; }
   :root[data-set-color="yellow"] { --set-color: #dbbd32; }

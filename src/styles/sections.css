@@ -106,7 +106,6 @@
   .hero-slider-controls button { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 1px solid var(--color-control-border); border-radius: var(--radius-full); background: var(--color-background); color: var(--color-text); }
   .hero-slider-controls span { min-inline-size: 7rem; text-align: center; }
   .abraxdice-mascot { display: block; inline-size: 8rem; block-size: auto; }
-  :root[data-theme="light"] .abraxdice-mascot { filter: brightness(0); }
   .hero-centered .hero-copy {
     position: relative;
     z-index: 1;

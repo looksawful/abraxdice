@@ -14,17 +14,6 @@
     visibility: visible;
     pointer-events: none;
   }
-  .dice-loader::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    inline-size: min(78%, 17rem);
-    max-block-size: 78%;
-    aspect-ratio: 1;
-    border-radius: var(--radius-lg);
-    background: color-mix(in srgb, currentColor 5.5%, transparent);
-  }
   .dice-loader-content {
     position: relative;
     display: grid;
