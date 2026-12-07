@@ -33,7 +33,7 @@ export const numeralFonts = [
   { id: 'gothica', name: 'Gothica Bold' },
 ] as const;
 export const availableFillers = [
-  { id: 'none', name: 'Без наполнителя' }, { id: 'glow', name: 'Бело-фиолетовый люминофор' },
+  { id: 'none', name: 'Без наполнителя' }, { id: 'glow', name: 'Люминофор' },
   { id: 'moss', name: 'Ягель' }, { id: 'foil', name: 'Поталь' },
 ] as const;
 export const fillers = [

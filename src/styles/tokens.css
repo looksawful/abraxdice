@@ -28,8 +28,8 @@
     --aurora-primary: var(--set-color);
     --aurora-secondary: var(--marker-color);
     --aurora-strength: 0.24;
-    --color-accent: color-mix(in srgb, var(--set-color), white 22%);
-    --color-accent-on-light: color-mix(in srgb, var(--set-color), var(--color-black) 56%);
+    --color-accent: var(--marker-foreground, var(--marker-color));
+    --color-accent-on-light: color-mix(in srgb, var(--marker-color), var(--color-black) 56%);
     --color-accent-hover: color-mix(in srgb, var(--color-accent), var(--color-white) 12%);
     --color-black: #000000;
     --color-white: #ffffff;
@@ -82,8 +82,9 @@
     --color-control-border: color-mix(in srgb, var(--color-text) 50%, var(--color-background));
     --shadow-card: 0 8px 24px rgb(0 0 0 / 0.12);
     --color-hover: color-mix(in srgb, var(--color-text) 8%, var(--color-background));
-    --color-action: var(--color-accent);
-    --color-on-action: var(--color-black);
+    --color-action: color-mix(in srgb, var(--set-color) 25%, #141414);
+    --color-action-hover: color-mix(in srgb, var(--set-color) 32%, #141414);
+    --color-on-action: var(--color-accent);
     --color-focus: var(--color-accent);
     --border-default: 1px solid var(--color-border);
   }
@@ -92,7 +93,7 @@
   }
 
   :root[data-set-ink="white"] { --marker-color: #f1f0eb; }
-  :root[data-set-ink="black"] { --marker-color: #161616; }
+  :root[data-set-ink="black"] { --marker-color: #161616; --marker-foreground: #aaa; }
   :root[data-set-color="water-blue"] { --set-color: #63add9; }
   :root[data-set-color="water-turquoise"] { --set-color: #33b9ae; }
   :root[data-set-color="yellow"] { --set-color: #dbbd32; }
@@ -116,5 +117,54 @@
   }
   :root[data-set-color="clear"] {
     --set-color: #748da6;
+  }
+}
+
+@property --atmosphere-color {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #50090a;
+}
+
+@layer theme {
+  :root[data-set-color="red"] { --atmosphere-pigment: #50090a; }
+  :root[data-set-color="black"] { --atmosphere-pigment: #17171b; }
+  :root[data-set-color="green"] { --atmosphere-pigment: #0a3522; }
+  :root[data-set-color="blue"] { --atmosphere-pigment: #0a2450; }
+  :root[data-set-color="purple"] { --atmosphere-pigment: #331541; }
+  :root[data-set-color="amber"] { --atmosphere-pigment: #513008; }
+  :root[data-set-color="clear"] { --atmosphere-pigment: #303236; }
+  :root[data-set-color="water-blue"] { --atmosphere-pigment: #14394b; }
+  :root[data-set-color="water-turquoise"] { --atmosphere-pigment: #0b3e39; }
+  :root[data-set-color="yellow"] { --atmosphere-pigment: #484006; }
+  :root[data-set-color="brown"] { --atmosphere-pigment: #3a2016; }
+  :root[data-set-color="warm-red"] { --atmosphere-pigment: #591b0d; }
+}
+
+@layer components {
+  .constructor-atmosphere {
+    --atmosphere-color: var(--atmosphere-pigment, #50090a);
+    --atmosphere-direction: to bottom;
+    --atmosphere-shade: #080909;
+    --atmosphere-start: var(--atmosphere-color);
+    --atmosphere-end: var(--atmosphere-shade);
+    --atmosphere-end-stop: 86%;
+    --atmosphere-color-share: 60%;
+    --atmosphere-duration: 860ms;
+    background-color: #080909;
+    background-image: linear-gradient(var(--atmosphere-direction), var(--atmosphere-start) 0%, color-mix(in srgb, var(--atmosphere-color) var(--atmosphere-color-share), var(--atmosphere-shade)) 48%, var(--atmosphere-end) var(--atmosphere-end-stop));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .constructor-atmosphere { transition: --atmosphere-color var(--atmosphere-duration) ease-in-out; }
+  }
+  @media (min-width: 58rem) and (min-height: 34rem) {
+    .constructor-atmosphere {
+      --atmosphere-direction: to right;
+      --atmosphere-shade: #080505;
+      --atmosphere-start: var(--atmosphere-shade);
+      --atmosphere-end: var(--atmosphere-color);
+      --atmosphere-end-stop: 100%;
+      --atmosphere-color-share: 52%;
+    }
   }
 }

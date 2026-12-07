@@ -107,7 +107,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
   );
   if(path==='/constructor') return <div className="site site-constructor"><main ref={mainRef}>{children}</main><CookieBanner /></div>;
   return <div className="site">
-    <div className="site-aurora" aria-hidden="true" />
+    <div className={path === "/" ? "site-aurora constructor-atmosphere" : "site-aurora"} aria-hidden="true" />
     <header className={revealed || path === '/' ? "topbar topbar-surface topbar-visible" : "topbar topbar-surface"}>
       <div className="wrapper topbar-inner cluster">
         <TopbarBrand />

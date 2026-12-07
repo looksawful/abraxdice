@@ -95,10 +95,10 @@
     background: var(--button-background);
   }
   .button-black:hover {
-    --button-background: var(--color-accent-hover);
+    --button-background: var(--color-action-hover);
   }
-  .button-secondary { color: var(--color-text); background: transparent; }
-  .button-secondary:hover { background: var(--color-hover); }
+  .button-secondary { color: var(--color-accent); background: transparent; }
+  .button-secondary:hover { background: var(--color-action); }
   :where(.cart-shortcut, .quantity button, .option-list button,
     .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a) {
     transition: transform 160ms ease, background-color 160ms ease, opacity 160ms ease;

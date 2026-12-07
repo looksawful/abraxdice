@@ -4,7 +4,7 @@ import { stages, constructorCopy } from '@/content/constructor';
 import { topbarCopy } from '@/content/common';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { SET_ACCENT_KEY, SET_DRAFT_KEY, availableBodyColors, canConfigureSet, cloneSet, createSetDraft, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, type SetConfiguration } from '@/lib/setPrototype';
+import { SET_ACCENT_KEY, SET_DRAFT_KEY, availableBodyColors, canConfigureSet, cloneSet, createSetDraft, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, getDiceShapes, numeralColors, numeralFonts, availableFillers, type SetConfiguration } from '@/lib/setPrototype';
 import { useCart } from './CartState';
 import TopbarBrand from './TopbarBrand';
 
@@ -78,6 +78,16 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
     return()=>window.removeEventListener('message',onMessage);
   },[loaded,error,storageKey,router]);
   const navigate=(index:number)=>send({type:'abraxdice:constructor-stage',stage:index});
+  const randomize=()=>{
+    const pick=<T,>(choices: readonly T[]): T=>choices[Math.floor(Math.random()*choices.length)];
+    const config=createSetDraft();
+    config.forms.d4=pick(getDiceShapes("d4")).id;
+    config.style.bodyColor=pick(availableBodyColors.filter(color=>color.id!==draft.style.bodyColor)).id;
+    config.style.numeralFont=pick(numeralFonts).id;
+    config.style.numeralColor=pick(numeralColors).id;
+    config.style.filler=pick(availableFillers).id;
+    send({type:"abraxdice:constructor-init",config,stage:4});
+  };
   const finish=()=>{
     if(!ready||!cart.ready||error||!canConfigureSet(current.current))return;
     if(editId&&!cart.edit(editId,current.current)){setError(constructorCopy.editError);return}
@@ -95,6 +105,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
       <details className="constructor-help"><summary aria-label={constructorCopy.helpLabel}>?</summary><div><strong>{constructorCopy.helpTitle}</strong><p>{constructorCopy.helpText}</p><Link href="/contacts">{constructorCopy.contact}</Link></div></details>
       <strong className="constructor-price" aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
       {stage>0&&<button type="button" onClick={()=>navigate(stage-1)} disabled={!ready} aria-label={constructorCopy.previousStage}>{constructorCopy.back}</button>}
+      {stage===4&&!editId&&<button type="button" className="button button-secondary constructor-random" disabled={!ready||Boolean(error)} onClick={randomize}>{constructorCopy.randomSet}</button>}
       <button type="button" className="button button-fill" disabled={!ready||Boolean(error)||!canConfigureSet(draft)} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?constructorCopy.save:constructorCopy.buy):constructorCopy.next}</button>
       {!availableBodyColors.some(color=>color.id===draft.style.bodyColor)&&<p role="status">{constructorCopy.unavailableColor}</p>}
       {error&&<p role="alert">{error}</p>}

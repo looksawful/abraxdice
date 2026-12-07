@@ -156,6 +156,8 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       };
       assert.equal(await evaluate('!!document.querySelector(".theme-toggle:not([hidden])")'),false,'theme button is hidden');
       const home=await until('('+inspect.toString()+')(document,".topbar")');
+      const homeBackground=await evaluate('getComputedStyle(document.querySelector(".constructor-atmosphere")).backgroundImage');
+      assert.match(homeBackground,/linear-gradient/);
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar")).opacity'), '1');
       assert.ok(home.logoHeight>=40);
       assert.equal(await evaluate('document.querySelector(".topbar-brand-name").textContent'),"abraxdice");
@@ -166,6 +168,7 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       const editor=await until('(()=>{const d=document.querySelector("iframe[data-constructor-scene]")?.contentDocument;return d&&('+inspect.toString()+')(d,".desktop-header")})()');
       assert.deepEqual(editor,home,'same appearance on both routes');
       assert.equal(await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelector(".desktop-header .topbar-brand").getBoundingClientRect().height>=44'),true);
+      assert.equal(await evaluate('(()=>{const d=document.querySelector("iframe[data-constructor-scene]").contentDocument;return d.defaultView.getComputedStyle(d.querySelector(".constructor-atmosphere")).backgroundImage})()'),homeBackground);
       await until('document.querySelector("iframe[data-constructor-scene]")?.contentDocument?.querySelector("button.topbar-brand")');
       await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelector("button.topbar-brand").click()');
       await until('location.pathname === '+JSON.stringify(new URL(base).pathname));
@@ -498,6 +501,19 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".constructor-help")).display'), 'none');
       await viewport(390,844);
       await press('Как оформить индивидуальный заказ');await exists('details[open]');
+      await viewport(1440,900);await open('constructor/?stage=5');await step(5);await preview();
+      const beforeRandom=await frameEvaluate('window.preview.configuration.style.bodyColor');
+      assert.ok(await evaluate('document.querySelector(".constructor-random").getBoundingClientRect().right < innerWidth/2 && document.querySelector(".constructor-purchase .button-fill").getBoundingClientRect().left > innerWidth/2'));
+      await press('Случайный набор');
+      await frameUntil('window.preview.configuration.style.bodyColor!=='+JSON.stringify(beforeRandom));
+      await step(5);
+      await viewport(390,844);
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".constructor-random")).display'),'none');
+      await viewport(1440,900);await open('constructor/?stage=4');await step(4);await preview();
+      await frameSelect('ink','silver');
+      await frameUntil('document.documentElement.dataset.setInk==="silver"');
+      assert.notEqual(await frameEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim()'),await frameEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--set-color").trim()'));
+      assert.equal(await frameEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim()'),'#c4c8ce');
     });
     await t.test('mobile cookie notice and ignored legacy light theme',async()=>{
       await fresh(320);

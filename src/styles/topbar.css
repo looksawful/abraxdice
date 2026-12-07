@@ -1,7 +1,7 @@
 /* One visual contract for the site and the isolated constructor document. */
 @layer components {
   .topbar-surface {
-    color: var(--color-text);
+    color: var(--color-accent);
     background: transparent;
     border: 0;
     box-shadow: none;
@@ -25,7 +25,8 @@
     block-size: clamp(2.15rem, 3vw, 3rem);
     inline-size: auto;
   }
-  .topbar-brand img { filter: invert(1); }
+  .topbar-brand-mark { display: block; flex: none; background: var(--color-accent); mask-size: contain; mask-position: center; mask-repeat: no-repeat; }
+  .topbar-brand-mark img { opacity: 0; }
   .topbar-brand-name { color: inherit; font-size: clamp(.9rem, 1.15vw, 1.2rem); font-weight: 650; line-height: 1; letter-spacing: -.025em; }
   .topbar-surface .nav, .topbar-surface .cart-shortcut { font: inherit; }
   .topbar-surface .cart-shortcut:hover { background: transparent; opacity: .75; }

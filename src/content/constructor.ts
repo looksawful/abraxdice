@@ -44,6 +44,7 @@ export const constructorCopy = {
   "next": "Далее",
   "save": "Сохранить изменения",
   "buy": "В корзину",
+  "randomSet": "Случайный набор",
   "unavailableColor": "Этот цвет пока недоступен. Выберите другой цвет корпуса.",
   "legacyTitle": "Конструктор",
   "legacyLink": "Перейти в конструктор"
