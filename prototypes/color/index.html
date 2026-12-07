@@ -1443,13 +1443,15 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { loadCastDie } from '/source/castDice.js';
 import { getEngravedSetModel, getDiceShapes } from '/source/setPrototype.js';
 import { colorRimLight } from '/source/rimLight.js';
+import { createDicePostprocessing, mountRenderControls } from '/source/dicePostprocessing.js';
+import { createStudioEnvironment } from '/source/studioEnvironment.js';
 import { frameSetModel } from '/source/setPreview.js';
 import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, facePreviewOrder, facePreviewAt, numeralSwapPose, fillerStagePose, blendDicePose } from '/source/diceMotion.js';
 const {dice}=window.preview,sceneEl=document.querySelector('.scene');
 const assetBase=window.constructorAssetBase||'';
 let renderer;
 try{
- renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+ renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -1462,7 +1464,9 @@ if(renderer){
  camera.position.set(0,0,CAMERA_DISTANCE);
  const environment=await new HDRLoader().loadAsync(assetBase+'/environments/catalog-rim.hdr').catch(()=>null);
  renderer.toneMappingExposure=environment ? .76 : 1;
- world.add(new THREE.HemisphereLight(0xffffff,0xb9b2ad,environment ? .95 : 1.6));
+ const ambient=new THREE.HemisphereLight(0xffffff,0xb9b2ad,environment ? .95 : 1.6);world.add(ambient);
+ const post=createDicePostprocessing(renderer,world,camera,renderer.toneMappingExposure);
+ let studioMap=null,lastStudio=post.studio;
  let lost=false,activeShell=window.preview.selected[3],paintedShell=activeShell,paint=null,frame=0,last=0,loaded=false;
  const flow=createDiceMotion(window.preview.path,window.gsap.parseEase("sine.inOut"),{cyclePaths:true});
  let numeralTime=0,faceTime=0,swap=null,fontRevision=0,disposed=false,fillerOffset=null,shapeOffset=null,manualFace=null;
@@ -1717,7 +1721,18 @@ window.endGrab=()=>{
  }
  window.updatePath=()=>{flow.request(window.preview.path,!loaded||motion.matches||lost||document.hidden);syncMorphState();positionFlow(true);render()};
  syncMorphState();
- const render=()=>{if(!lost&&!document.hidden){renderer.render(world,camera);for(const die of dice)if(die.cast&&die.el.dataset.loadState!=='ready')window.preview.setDieState(die,'ready')}};
+ const render=(frameMs=0)=>{
+  if(lost||document.hidden)return;
+  if(lastStudio!==post.studio)setEnvironment(paintedShell);
+  const state=window.preview.scrollState;
+  const front=dice.filter(d=>d.lastPose?.visible).reduce((best,d)=>!best||d.lastPose.screenRadius>best.lastPose.screenRadius?d:best,null);
+  const focal=inspection?dice[inspection.grab?inspection.slot:physicalIndex(inspection.slot)]:state.stage==='numerals'?numeralHero():front;
+  const p=focal?.lastPose,focus=p?CAMERA_DISTANCE-p.z:CAMERA_DISTANCE;
+  const range=Math.max(state.stage==='filler'?.34:.13,(p?.radius??.16)*1.3);
+  post.render(focus,range,motion.matches,frameMs);
+  document.documentElement.dataset.renderPipeline=post.supported&&post.settings.enabled?'cinematic':'original';
+  for(const die of dice)if(die.cast&&die.el.dataset.loadState!=='ready')window.preview.setDieState(die,'ready');
+ };
  window.updateConstructor=()=>{
   const state=window.preview.scrollState;
   if(motion.matches||lost)swap=null;
@@ -1782,10 +1797,19 @@ window.endGrab=()=>{
  }
  window.updateFont=font=>{if(loaded)void changeFont(font)};
 
- function setEnvironment(shell){if(!environment)return;const previous=world.environment;world.environment=colorRimLight(environment,shell);previous?.dispose()}
+ function setEnvironment(shell){
+  if(!environment)return;
+  lastStudio=post.studio;
+  if(lastStudio&&!studioMap)studioMap=createStudioEnvironment(environment);
+  const source=lastStudio?studioMap:environment,previous=world.environment;
+  world.environment=colorRimLight(source,shell);previous?.dispose();
+  world.environmentIntensity=lastStudio?1.16:1;
+  ambient.intensity=lastStudio?.60:.95;
+ }
  setEnvironment(activeShell);
- function resize(){const box=sceneEl.getBoundingClientRect();renderer.setSize(Math.max(1,box.width*1.12),Math.max(1,box.height*1.12),false);render()}
+ function resize(){const box=sceneEl.getBoundingClientRect();post.resize(box.width*1.12,box.height*1.12);render()}
  const observer=new ResizeObserver(resize);observer.observe(sceneEl);resize();
+ const removeRenderControls=mountRenderControls(post,render);
  // Same pigment uniforms and timing as configureMotion.ts: .86s, sine.inOut.
  // One pigment clock for the group and both D4 variants; rapid scrolls retain the latest target.
  function commitPaint(shell){paint=null;paintedShell=shell;for(const die of dice)die.cast?.setShell(shell);setEnvironment(shell);document.documentElement.dataset.paintShell=shell}
@@ -1794,7 +1818,7 @@ window.endGrab=()=>{
  window.updateCastColor=shell=>{if(shell===activeShell)return;activeShell=shell;if(!loaded||motion.matches||lost||document.hidden){commitPaint(shell);render();return}beginPaint()};
  document.documentElement.dataset.paintShell=paintedShell;
  function schedule(){
-  if(frame)cancelAnimationFrame(frame);frame=0;
+  if(frame)cancelAnimationFrame(frame);frame=0;post.reset();
   if(!motion.matches&&manualFace?.idle===Infinity)manualFace.idle=INSPECT.idle;
   if(motion.matches||lost){
    if(inspection&&inspection.phase!=='inspect')advanceInspect(inspection.duration);
@@ -1833,7 +1857,7 @@ window.endGrab=()=>{
  if((state.numeralTransition!==1||state.fillerTransition!==0)&&manualFace?.active)window.finishNumeralRotation();
  if(state.numeralTransition===0){faceTime=0;swap=null;manualFace=null}
  if(state.fillerTransition===1&&manualFace){manualFace=null;faceTime=0}
- syncMorphState();positionFlow();advancePaint(time);render()}
+ syncMorphState();positionFlow();advancePaint(time);render(frameMs)}
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;positionFlow(true);renderer.domElement.hidden=true;for(const die of dice)window.preview.setDieState(die,'fallback');document.documentElement.dataset.graphics='fallback';schedule()});
  renderer.domElement.addEventListener('webglcontextrestored',()=>{lost=false;renderer.domElement.hidden=false;document.documentElement.dataset.graphics='cast';schedule()});
  motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);
@@ -1857,9 +1881,9 @@ window.endGrab=()=>{
   cast.setInk(window.preview.ink);
   cast.setFoil(window.preview.filler==='foil');
   const framed=frameSetModel(cast.scene);
-  if(die.object){die.object.clear();die.cast.dispose()}
+  if(die.object){post.forgetTexture(die.cast.texture);die.object.clear();die.cast.dispose()}
   else{die.object=new THREE.Group();world.add(die.object)}
-  die.object.add(framed);die.cast=cast;
+  die.object.add(framed);die.cast=cast;post.trackTexture(cast.texture);
   die.faceQuats=cast.faceFrames.map(frameQuaternion);die.faceOrder=facePreviewOrder(cast.faceFrames.map(f=>f.normal));
  }
  function publishModelState(font){
@@ -1879,7 +1903,7 @@ window.endGrab=()=>{
  if(paintedShell!==activeShell)commitPaint(activeShell);
  if(window.preview.font!==initialFont)void changeFont(window.preview.font);
  schedule();
- window.addEventListener('pagehide',event=>{if(event.persisted)return;disposed=true;cancelAnimationFrame(frame);observer.disconnect();for(const die of dice)die.cast?.dispose();world.environment?.dispose();environment?.dispose();renderer.dispose()},{once:true});
+ window.addEventListener('pagehide',event=>{if(event.persisted)return;disposed=true;cancelAnimationFrame(frame);observer.disconnect();for(const die of dice)die.cast?.dispose();world.environment?.dispose();studioMap?.dispose();environment?.dispose();removeRenderControls();post.dispose();renderer.dispose()},{once:true});
 }
 </script>
 </body></html>

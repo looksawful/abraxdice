@@ -312,6 +312,8 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await until('document.querySelector("iframe[data-constructor-scene]")?.contentWindow?.preview?.dice.length===8');
       await until('document.querySelector("iframe[data-constructor-scene]").contentDocument.documentElement.dataset.modelsLoaded==="8"');
       assert.equal(await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelectorAll(".scene canvas").length'),1);
+      assert.match(await frameEvaluate('document.documentElement.dataset.renderPipeline'),/^(cinematic|original)$/);
+      assert.equal(await frameEvaluate('!!document.querySelector("[data-render-controls]")'),false);
       const engraving = await frameEvaluate(`(() => {
         const die = window.preview.dice.find(d => d.shape === 'd20');
         const layers = [];

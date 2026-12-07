@@ -18,7 +18,7 @@ write('index.html',html);
 for(const file of ['tokens.css','dice-loader.css','topbar.css'])copy('src/styles/'+file,file);
 copy('src/styles/fonts/geologica-variable.ttf','fonts/geologica-variable.ttf');
 copy('node_modules/gsap/dist/gsap.min.js','gsap.js');
-for(const name of ['castDice','rimLight','diceTransitionShaders','setPreview','diceMotion','setPrototype','catalog','cubeOutline','constructor','common']){
+for(const name of ['castDice','rimLight','diceTransitionShaders','setPreview','diceMotion','setPrototype','catalog','cubeOutline','constructor','common','dicePostprocessing','studioEnvironment']){
   const code=ts.transpileModule(readFileSync('src/'+(['constructor','common'].includes(name)?'content':'lib')+'/'+name+'.ts','utf8'),{
     compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,rewriteRelativeImportExtensions:true}
   }).outputText.replace(/(from\s+['"])(\.\/[\w-]+)(['"])/g,'$1$2.js$3');
@@ -37,4 +37,5 @@ function copyModule(relative){
   }
 }
 for(const relative of ['build/three.module.js','examples/jsm/loaders/HDRLoader.js','examples/jsm/loaders/GLTFLoader.js','examples/jsm/math/ConvexHull.js','examples/jsm/geometries/ConvexGeometry.js'])copyModule(relative);
+for(const name of ['EffectComposer','RenderPass','UnrealBloomPass','ShaderPass','OutputPass','SMAAPass'])copyModule('examples/jsm/postprocessing/'+name+'.js');
 console.log('Constructor runtime generated from prototypes/color/index.html');
