@@ -334,6 +334,46 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       }], 'Engraving stays solid and depth-tested without entering the transmission pass');
       assert.ok(await fits());
     });
+    await t.test('distance fade and dim preserve the original dice silhouettes',async()=>{
+      await viewport(1440);
+      await send('Storage.clearDataForOrigin',{origin:new URL(base).origin,storageTypes:'local_storage'});
+      await send('Page.navigate',{url:new URL('constructor-runtime/index.html?renderDebug=1',base).href});
+      await until('document.documentElement.dataset.modelsLoaded==="8" && !!document.querySelector("[data-render-controls]")');
+      const result=await evaluate(`(() => {
+        const panel=document.querySelector('[data-render-controls]');
+        const field=name=>panel.querySelector('[data-setting="'+name+'"]');
+        const values={fade:Number(field('distanceFade').value),dim:Number(field('distanceDim').value),
+          oldBlur:!!panel.querySelector('[data-setting="motion"],[data-setting="dof"],[data-setting="motionGain"],[data-setting="aperture"]')};
+        if(document.documentElement.dataset.renderPipeline!=='cinematic')return values;
+        const source=document.querySelector('.scene canvas');
+        const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        const capture=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0);return ctx.getImageData(0,0,canvas.width,canvas.height).data};
+        const toggle=(name,checked)=>{const control=field(name);control.checked=checked;control.dispatchEvent(new Event('input',{bubbles:true}))};
+        toggle('bloom',false);toggle('distance',false);const original=capture();
+        toggle('distance',true);const attenuated=capture();
+        let faded=0,darkened=0,unchanged=0,ghost=0;
+        for(let i=0;i<original.length;i+=4){
+          const a=original[i+3],b=attenuated[i+3];
+          if(a===0&&b>0)ghost++;
+          if(a-b>4){
+            faded++;
+            if(original[i]+original[i+1]+original[i+2]>attenuated[i]+attenuated[i+1]+attenuated[i+2]+5)darkened++;
+          }
+          if(a>240&&a===b&&original[i]===attenuated[i]&&original[i+1]===attenuated[i+1]&&original[i+2]===attenuated[i+2])unchanged++;
+        }
+        return {...values,faded,darkened,unchanged,ghost};
+      })()`);
+      assert.equal(result.fade,.12);
+      assert.equal(result.dim,.22);
+      assert.equal(result.oldBlur,false);
+      if(result.faded!==undefined){
+        assert.ok(result.faded>10,'distant pixels actually fade');
+        assert.ok(result.darkened>10,'distant pixels also darken');
+        assert.ok(result.unchanged>10,'foreground remains unchanged');
+        assert.equal(result.ghost,0,'distance attenuation never creates coverage outside the original silhouette');
+      }
+    });
     await t.test('legacy constructor links preserve step, preset, edit and fragment',async()=>{
       await reset(390);
       for(const query of ['?step=2&preset=demo-2#preview','?step=4&edit=missing-id']) {
