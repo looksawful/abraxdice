@@ -180,10 +180,14 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
   const rimFilter = new Vector3(1, 1, 1);
   const dyeDensity = new Vector3();
   const effects = { ink: { value: 1 }, glint: { value: 1.7 } };
+  const blackBody = { value: 0 };
+  const foil = { value: 0 };
+  const foilCapable = config.shape === 'd6';
   const opaqueBody = { value: 0 }, opaqueColor = { value: new Color(opaqueShell) };
   const paint = {
     uNextTint: { value: new Color() },
     uNextOpaqueBody: { value: 0 },
+    uNextBlackBody: { value: 0 },
     uNextDye: { value: new Vector3() },
     uNextRim: { value: new Vector3() },
     uNextDistance: { value: 1 },
@@ -191,13 +195,15 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
     uFlowDirection: { value: 1 },
   };
   const distance = (shell: CastShell) => castScale * (shell === '#000000' ? 0.97 : 1.32);
-  surface.customProgramCacheKey = () => animated ? 'cast-transition' : 'cast-still';
+  surface.customProgramCacheKey = () => (animated ? 'cast-transition' : 'cast-still') + (foilCapable ? ':foil' : '');
   surface.onBeforeCompile = shader => {
     shader.uniforms.uCastPlanes = { value: castPlanes };
     shader.uniforms.uRimFilter = { value: rimFilter };
     shader.uniforms.uDyeDensity = { value: dyeDensity };
     shader.uniforms.uCastScale = { value: castScale };
     shader.uniforms.uOpaqueBody = opaqueBody;
+    shader.uniforms.uBlackBody = blackBody;
+    if (foilCapable) shader.uniforms.uFoil = foil;
     shader.uniforms.uOpaqueColor = opaqueColor;
     if (animated) Object.assign(shader.uniforms, paint);
     shader.vertexShader = 'varying vec3 vCastPosition;\n' + shader.vertexShader.replace(
@@ -211,8 +217,10 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
       uniform vec3 uDyeDensity;
       uniform float uCastScale;
       uniform float uOpaqueBody;
+      uniform float uBlackBody;
+      ${foilCapable ? 'uniform float uFoil;' : ''}
       uniform vec3 uOpaqueColor;
-      ${animated ? 'uniform float uNextOpaqueBody;' : ''}
+      ${animated ? 'uniform float uNextOpaqueBody; uniform float uNextBlackBody;' : ''}
       ${animated ? pigmentUniforms : ''}
 
       float pathThroughCast(vec3 start, vec3 ray) {
@@ -249,6 +257,23 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
         return vec2(glint, 0.32 * shade + 0.06 * body) * visibility;
       }
 
+${foilCapable ? `
+      // Test a small cluster of irregular thin metallic flakes inside the D6.
+      float foilWeight(vec3 start, vec3 ray, float path, vec3 center, vec3 axis, vec2 size, float seed, float density) {
+        float facing = dot(ray, axis);
+        if (abs(facing) < .01) return 0.;
+        float depth = dot(center - start, axis) / facing;
+        if (depth <= .001 || depth >= path) return 0.;
+        vec3 tangent = normalize(cross(axis, vec3(0., 1., 0.)));
+        vec3 across = cross(axis, tangent);
+        vec3 offset = start + ray * depth - center;
+        vec2 uv = vec2(dot(offset, tangent), dot(offset, across)) / size;
+        float angle = atan(uv.y, uv.x);
+        float border = .80 + .13 * sin(3. * angle + seed) + .08 * sin(5. * angle - seed);
+        float mask = 1. - smoothstep(border - .06, border + .06, length(uv));
+        return mask * exp(-depth * (.8 + density * 7.));
+      }
+` : ''}
       float pigmentFleck(vec3 start, vec3 ray, float path) {
         vec3 stretch = vec3(9.0, 24.0, 17.0);
         vec3 offset = (start - vec3(0.42, 0.12, -0.38)) * stretch;
@@ -260,6 +285,11 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
       #include <color_fragment>
       float castOpaque = ${animated ? 'mix(uOpaqueBody, uNextOpaqueBody, uPaintFlow)' : 'uOpaqueBody'};
       diffuseColor.rgb = mix(diffuseColor.rgb, uOpaqueColor, castOpaque);
+      float blackBody = ${animated ? 'mix(uBlackBody, uNextBlackBody, uPaintFlow)' : 'uBlackBody'};
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.060, .063, .067), blackBody);
+    `).replace('#include <roughnessmap_fragment>', `
+      #include <roughnessmap_fragment>
+      roughnessFactor = mix(roughnessFactor, .18, blackBody);
     `).replace('#include <lights_fragment_end>', `
       #include <lights_fragment_end>
       float grazing = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
@@ -303,7 +333,25 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
           vec3 bubbleLight = 0.10 * sqrt(material.attenuationColor);
           transmitted.rgb += bubbleLight * bubbles.x;
           // Keep the color transition smooth while fully suppressing transmitted light in neutral resin.
-          material.transmission *= 1.0 - castOpaque;
+          material.transmission *= 1.0 - min(1.0, castOpaque + .90 * blackBody);
+          ${foilCapable ? `
+          #ifdef USE_ENVMAP
+          if (uFoil > .5 && castOpaque < .99) {
+            for (int i=0; i<9; i++) {
+              float fi = float(i);
+              vec3 center = vec3(-1.04, .98, 1.16) + vec3(.16*sin(fi*2.39), .20*cos(fi*2.39), .075*sin(fi*4.1));
+              vec3 axis = normalize(vec3(.75*sin(fi*1.91), .85*cos(fi*2.13), 1.));
+              float weight = foilWeight(start, ray, path, center, axis, vec2(.075+.045*sin(fi*2.2), .045+.02*cos(fi*1.4)), fi, blackBody);
+              if (weight > .002) {
+                vec3 flakeNormal = normalize(mat3(viewMatrix * modelMatrix) * axis);
+                vec3 flakeView = normalize(mat3(viewMatrix * modelMatrix) * -ray);
+                flakeNormal *= dot(flakeNormal, flakeView) < 0. ? -1. : 1.;
+                totalSpecular += getIBLRadiance(flakeView, flakeNormal, .18) * vec3(1., .64, .22) * weight * (1. - castOpaque);
+              }
+            }
+          }
+          #endif
+` : ''}
           material.transmissionAlpha = mix
         `),
     );
@@ -371,8 +419,11 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
     effects,
     paintProgress: paint.uPaintFlow,
     get bodyOpacity(){return opaqueBody.value},
+    setFoil(enabled: boolean) { foil.value = foilCapable && enabled ? 1 : 0; },
     texture: map,
     setShell(shell: CastShell) {
+      blackBody.value = shell === '#000000' ? 1 : 0;
+      paint.uNextBlackBody.value = blackBody.value;
       opaqueBody.value = shell === opaqueShell ? 1 : 0;
       paint.uNextOpaqueBody.value = opaqueBody.value;
       const [r, g, b] = rimFilters[shell];
@@ -382,6 +433,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
       paint.uPaintFlow.value = 0;
     },
     preparePaint(shell: CastShell) {
+      paint.uNextBlackBody.value = shell === '#000000' ? 1 : 0;
       paint.uNextOpaqueBody.value = shell === opaqueShell ? 1 : 0;
       const [r, g, b] = rimFilters[shell];
       setDye(paint.uNextDye.value, paint.uNextTint.value.set(castTints[shell]));

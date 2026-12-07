@@ -1130,6 +1130,7 @@ function selectFiller(index){
  fillerIndex=index;
  legacyFiller=null;
  screen.dataset.filler=fillers[fillerIndex].id;
+ window.updateFiller?.(screen.dataset.filler);
  if(previous!==screen.dataset.filler&&visualScroll===4&&inspectPhase==='group')window.beginFillerReview?.();
  emitConstructorState();
 }
@@ -1412,6 +1413,7 @@ function initializeConstructor(config,index){
  else{
   legacyFiller=config.style.filler;
   screen.dataset.filler=legacyFiller;
+  window.updateFiller?.(legacyFiller);
   fillerPicker.sync(-1);
  }
  horizontal=config.forms.d4==='pyramid'?1:0;shapePicker.sync(horizontal);selectShape(horizontal,true);
@@ -1763,6 +1765,7 @@ window.endGrab=()=>{
   if(index!=null)window.preview.chooseFocus(index);
  };
  window.updateInk=ink=>{for(const die of dice)die.cast?.setInk(ink);render()};
+ window.updateFiller=filler=>{dice.find(die=>die.shape==='d6')?.cast?.setFoil(filler==='foil');render()};
  // Keep the last complete set visible while loading; discard stale requests.
  async function changeFont(font){
   const version=++fontRevision;
@@ -1852,6 +1855,7 @@ window.endGrab=()=>{
    cast.paintProgress.value=die.cast?.paintProgress.value??0;
   }
   cast.setInk(window.preview.ink);
+  cast.setFoil(window.preview.filler==='foil');
   const framed=frameSetModel(cast.scene);
   if(die.object){die.object.clear();die.cast.dispose()}
   else{die.object=new THREE.Group();world.add(die.object)}
