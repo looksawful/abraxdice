@@ -1,8 +1,8 @@
 // Cast optics adapted from AwfulShading (MIT, Ivan Krushinsky).
 // See public/models/cast/awfulshading-code-license.txt.
 import {
-  Color, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry,
-  ShaderChunk, SRGBColorSpace, TextureLoader, Vector3, type Texture,
+  Color, DataTexture, FloatType, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry,
+  RGBAFormat, ShaderChunk, SRGBColorSpace, TextureLoader, Vector3, type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
@@ -10,6 +10,7 @@ import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import type { DiceConfig } from './catalog';
 import { bodyColors, availableBodyColors, numeralColors, type CastShell, type NumeralColor } from './setPrototype.ts';
 import { rimFilters } from './rimLight';
+import { buildFoilInclusions, foilClusterCount, foilFacetsPerCluster } from './foilInclusions.ts';
 
 import { numeralDissolve, numeralHighlight, numeralUniforms, pigmentRefraction, pigmentUniforms } from './diceTransitionShaders';
 
@@ -182,7 +183,8 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
   const effects = { ink: { value: 1 }, glint: { value: 1.7 } };
   const blackBody = { value: 0 };
   const foil = { value: 0 };
-  const foilCapable = config.shape === 'd6';
+  const foilTriangles = { value: null as DataTexture | null };
+  const foilBounds = { value: new Float32Array(foilClusterCount*4) };
   const opaqueBody = { value: 0 }, opaqueColor = { value: new Color(opaqueShell) };
   const paint = {
     uNextTint: { value: new Color() },
@@ -195,7 +197,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
     uFlowDirection: { value: 1 },
   };
   const distance = (shell: CastShell) => castScale * (shell === '#000000' ? 0.97 : 1.32);
-  surface.customProgramCacheKey = () => (animated ? 'cast-transition' : 'cast-still') + (foilCapable ? ':foil' : '');
+  surface.customProgramCacheKey = () => (animated ? 'cast-transition' : 'cast-still') + ':folded-foil';
   surface.onBeforeCompile = shader => {
     shader.uniforms.uCastPlanes = { value: castPlanes };
     shader.uniforms.uRimFilter = { value: rimFilter };
@@ -203,7 +205,9 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
     shader.uniforms.uCastScale = { value: castScale };
     shader.uniforms.uOpaqueBody = opaqueBody;
     shader.uniforms.uBlackBody = blackBody;
-    if (foilCapable) shader.uniforms.uFoil = foil;
+    shader.uniforms.uFoil = foil;
+    shader.uniforms.uFoilTriangles = foilTriangles;
+    shader.uniforms.uFoilBounds = foilBounds;
     shader.uniforms.uOpaqueColor = opaqueColor;
     if (animated) Object.assign(shader.uniforms, paint);
     shader.vertexShader = 'varying vec3 vCastPosition;\n' + shader.vertexShader.replace(
@@ -218,7 +222,9 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
       uniform float uCastScale;
       uniform float uOpaqueBody;
       uniform float uBlackBody;
-      ${foilCapable ? 'uniform float uFoil;' : ''}
+      uniform float uFoil;
+      uniform sampler2D uFoilTriangles;
+      uniform vec4 uFoilBounds[${foilClusterCount}];
       uniform vec3 uOpaqueColor;
       ${animated ? 'uniform float uNextOpaqueBody; uniform float uNextBlackBody;' : ''}
       ${animated ? pigmentUniforms : ''}
@@ -257,23 +263,41 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
         return vec2(glint, 0.32 * shade + 0.06 * body) * visibility;
       }
 
-${foilCapable ? `
-      // Test a small cluster of irregular thin metallic flakes inside the D6.
-      float foilWeight(vec3 start, vec3 ray, float path, vec3 center, vec3 axis, vec2 size, float seed, float density) {
-        float facing = dot(ray, axis);
-        if (abs(facing) < .01) return 0.;
-        float depth = dot(center - start, axis) / facing;
-        if (depth <= .001 || depth >= path) return 0.;
-        vec3 tangent = normalize(cross(axis, vec3(0., 1., 0.)));
-        vec3 across = cross(axis, tangent);
-        vec3 offset = start + ray * depth - center;
-        vec2 uv = vec2(dot(offset, tangent), dot(offset, across)) / size;
-        float angle = atan(uv.y, uv.x);
-        float border = .80 + .13 * sin(3. * angle + seed) + .08 * sin(5. * angle - seed);
-        float mask = 1. - smoothstep(border - .06, border + .06, length(uv));
-        return mask * exp(-depth * (.8 + density * 7.));
+      // Intersect actual folded leaf facets, only within the cast and the two
+      // small cluster bounds. A nearest hit avoids adding overlapping gold light.
+      bool foilHit(vec3 start, vec3 ray, float path, out vec3 normal, out float depth, out float roughness) {
+        depth = path;
+        bool found = false;
+        for (int cluster = 0; cluster < ${foilClusterCount}; cluster++) {
+          vec4 bound = uFoilBounds[cluster];
+          vec3 offset = start - bound.xyz;
+          float along = clamp(-dot(offset,ray),0.,depth);
+          vec3 radial = offset + ray*along;
+          if (dot(radial,radial) > bound.w*bound.w) continue;
+          for (int facet = 0; facet < ${foilFacetsPerCluster}; facet++) {
+            int index = (cluster*${foilFacetsPerCluster}+facet)*3;
+            vec4 a = texelFetch(uFoilTriangles,ivec2(index,0),0);
+            vec3 e1 = texelFetch(uFoilTriangles,ivec2(index+1,0),0).xyz-a.xyz;
+            vec3 e2 = texelFetch(uFoilTriangles,ivec2(index+2,0),0).xyz-a.xyz;
+            vec3 p = cross(ray,e2);
+            float determinant = dot(e1,p);
+            if (abs(determinant) < 1e-7) continue;
+            vec3 t = start-a.xyz;
+            float u = dot(t,p)/determinant;
+            if (u < 0. || u > 1.) continue;
+            vec3 q = cross(t,e1);
+            float v = dot(ray,q)/determinant;
+            if (v < 0. || u+v > 1.) continue;
+            float hit = dot(e2,q)/determinant;
+            if (hit <= .001 || hit >= depth) continue;
+            depth = hit;
+            normal = normalize(cross(e1,e2));
+            roughness = a.w;
+            found = true;
+          }
+        }
+        return found;
       }
-` : ''}
       float pigmentFleck(vec3 start, vec3 ray, float path) {
         vec3 stretch = vec3(9.0, 24.0, 17.0);
         vec3 offset = (start - vec3(0.42, 0.12, -0.38)) * stretch;
@@ -334,24 +358,24 @@ ${foilCapable ? `
           transmitted.rgb += bubbleLight * bubbles.x;
           // Keep the color transition smooth while fully suppressing transmitted light in neutral resin.
           material.transmission *= 1.0 - min(1.0, castOpaque + .90 * blackBody);
-          ${foilCapable ? `
-          #ifdef USE_ENVMAP
-          if (uFoil > .5 && castOpaque < .99) {
-            for (int i=0; i<9; i++) {
-              float fi = float(i);
-              vec3 center = vec3(-1.04, .98, 1.16) + vec3(.16*sin(fi*2.39), .20*cos(fi*2.39), .075*sin(fi*4.1));
-              vec3 axis = normalize(vec3(.75*sin(fi*1.91), .85*cos(fi*2.13), 1.));
-              float weight = foilWeight(start, ray, path, center, axis, vec2(.075+.045*sin(fi*2.2), .045+.02*cos(fi*1.4)), fi, blackBody);
-              if (weight > .002) {
-                vec3 flakeNormal = normalize(mat3(viewMatrix * modelMatrix) * axis);
-                vec3 flakeView = normalize(mat3(viewMatrix * modelMatrix) * -ray);
-                flakeNormal *= dot(flakeNormal, flakeView) < 0. ? -1. : 1.;
-                totalSpecular += getIBLRadiance(flakeView, flakeNormal, .18) * vec3(1., .64, .22) * weight * (1. - castOpaque);
-              }
+                    #ifdef USE_ENVMAP
+          if (uFoil > .5) {
+            vec3 foilNormal;
+            float foilDepth, foilRoughness;
+            if (foilHit(start,ray,path,foilNormal,foilDepth,foilRoughness)) {
+              vec3 flakeNormal = normalize(mat3(viewMatrix * modelMatrix) * foilNormal);
+              vec3 flakeView = normalize(mat3(viewMatrix * modelMatrix) * -ray);
+              flakeNormal *= dot(flakeNormal,flakeView) < 0. ? -1. : 1.;
+              float grazingFoil = pow(1.-abs(dot(flakeNormal,flakeView)),5.);
+              vec3 fresnel = mix(vec3(1.,.687,.283),vec3(1.),grazingFoil);
+              // Foil remains near the skin in dense resin, and is darker at depth.
+              float visibility = exp(-foilDepth*(1.1 + 6.*blackBody + 8.*castOpaque));
+              transmitted.rgb *= 1.-.78*visibility;
+              totalDiffuse *= 1.-.3*visibility;
+              totalSpecular += getIBLRadiance(flakeView,flakeNormal,foilRoughness)*fresnel*visibility;
             }
           }
           #endif
-` : ''}
           material.transmissionAlpha = mix
         `),
     );
@@ -419,7 +443,16 @@ ${foilCapable ? `
     effects,
     paintProgress: paint.uPaintFlow,
     get bodyOpacity(){return opaqueBody.value},
-    setFoil(enabled: boolean) { foil.value = foilCapable && enabled ? 1 : 0; },
+    setFoil(enabled: boolean) {
+      if (enabled && !foilTriangles.value) {
+        const {vertices,bounds} = buildFoilInclusions(planes,castScale,config.shape+':'+(shapeModel??''));
+        const texture = new DataTexture(vertices,vertices.length/4,1,RGBAFormat,FloatType);
+        texture.needsUpdate = true;
+        foilTriangles.value = texture;
+        foilBounds.value = bounds;
+      }
+      foil.value = enabled ? 1 : 0;
+    },
     texture: map,
     setShell(shell: CastShell) {
       blackBody.value = shell === '#000000' ? 1 : 0;
@@ -463,6 +496,7 @@ ${foilCapable ? `
         if (node instanceof Mesh) node.geometry.dispose();
       });
       surface.dispose();
+      foilTriangles.value?.dispose();
       gold.dispose();
       gold.map?.dispose();
       engravedGold?.dispose();

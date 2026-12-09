@@ -1718,7 +1718,7 @@ window.endGrab=()=>{
   if(index!=null)window.preview.chooseFocus(index);
  };
  window.updateInk=ink=>{for(const die of dice)die.cast?.setInk(ink);render()};
- window.updateFiller=filler=>{dice.find(die=>die.shape==='d6')?.cast?.setFoil(filler==='foil');render()};
+ window.updateFiller=filler=>{for(const die of dice)die.cast?.setFoil(filler==='foil');render()};
  // Keep the last complete set visible while loading; discard stale requests.
  async function changeFont(font){
   const version=++fontRevision;

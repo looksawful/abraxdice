@@ -7,7 +7,7 @@ const renderConstructorHtml=require(join(repo,'scripts/render-constructor-html.c
 const port=Number(process.env.PORT || 4178);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid PORT');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.glb':'model/gltf-binary','.webp':'image/webp','.hdr':'application/octet-stream','.ttf':'font/ttf','.svg':'image/svg+xml'};
-const sourceModules=new Set(['castDice','rimLight','diceTransitionShaders','setPreview','diceMotion','setPrototype','catalog','cubeOutline','constructor','common']);
+const sourceModules=new Set(['castDice','foilInclusions','rimLight','diceTransitionShaders','setPreview','diceMotion','setPrototype','catalog','cubeOutline','constructor','common']);
 sourceModules.add('dicePostprocessing');sourceModules.add('studioEnvironment');
 function source(name){
  let code=readFileSync(join(repo,['constructor','common'].includes(name)?'src/content':'src/lib',name+'.ts'),'utf8');
