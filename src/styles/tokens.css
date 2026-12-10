@@ -1,6 +1,3 @@
-/* The first imported stylesheet declares the order before any layer block. */
-@layer theme, base, layouts, components, utilities;
-
 /* Global decisions only. Pattern-specific knobs intentionally stay undefined
    until a consumer provides them, with local fallbacks in patterns.css. */
 /* Geologica variable: shared by the site and standalone preview. SIL OFL 1.1. */
@@ -19,7 +16,7 @@
   font-display: swap;
 }
 
-@layer theme {
+@layer tokens {
   :root {
     /* Dark surfaces are fixed; the selected dice body sets the accent. */
     color-scheme: dark;
@@ -31,16 +28,37 @@
     --aurora-primary: var(--set-color);
     --aurora-secondary: var(--marker-color);
     --aurora-strength: 0.24;
-    --color-accent: var(--marker-foreground, var(--marker-color));
-    --color-accent-on-light: color-mix(in srgb, var(--marker-color), var(--color-black) 56%);
-    --color-accent-hover: color-mix(in srgb, var(--color-accent), var(--color-white) 12%);
-    --color-black: #000000;
-    --color-white: #ffffff;
+    --clr-accent: var(--marker-foreground, var(--marker-color));
+    /* Neutral primitives: light to dark. */
+    --clr-neutral-100: #ffffff;
+    --clr-neutral-200: #dddddd;
+    --clr-neutral-300: #aaaaaa;
+    --clr-neutral-400: #a3a3a3;
+    --clr-neutral-500: #666666;
+    --clr-neutral-700: #282828;
+    --clr-neutral-750: #202020;
+    --clr-neutral-800: #161616;
+    --clr-neutral-825: #151515;
+    --clr-neutral-850: #141414;
+    --clr-neutral-900: #101010;
+    --clr-neutral-950: #000000;
+    --clr-black: var(--clr-neutral-950);
+    --clr-white: var(--clr-neutral-100);
+    --clr-text-muted: var(--clr-neutral-400);
+    --clr-text-muted-hover: var(--clr-neutral-200);
+    --clr-border-muted: var(--clr-neutral-500);
+    --clr-border-subtle: #ffffff20;
+    --clr-swatch-edge: #ffffff18;
+    --clr-atmosphere-red: #50090a;
+    --clr-atmosphere-shade-mobile: #080909;
+    --clr-atmosphere-shade-desktop: #080505;
+    --image-star-spectrum: linear-gradient(180deg,#FF0004 33.03%,#FFC400 100%),linear-gradient(15.01deg,#000000 5.41%,#0000FF 18.79%,#000000 32.16%,#000000 45.54%,#00FF00 58.92%,#000000 72.3%,#000000 85.67%,#FF0000 94.59%),conic-gradient(from 180deg at 50% 50%,#00A2FF 0deg,#000000 36deg,#000000 90deg,#00FF00 144deg,#000000 198deg,#000000 252deg,#0000FF 306deg,#00A1FF 360deg);
+    --filter-clear-die: grayscale(1) brightness(2);
 
     /* Physical dice previews use a neutral stage. */
-    --color-preview: var(--color-white);
-    --color-preview-ink: var(--color-black);
-    --color-dice-label: var(--color-white);
+    --clr-preview: var(--clr-white);
+    --clr-preview-ink: var(--clr-black);
+    --clr-dice-label: var(--clr-white);
 
     /* Geologica contains Cyrillic and Latin; normal case is the UI default. */
     --ff-body: Geologica, Arial, Helvetica, sans-serif;
@@ -65,11 +83,28 @@
     --header-height: calc(max(2.75rem, clamp(2.15rem, 3vw, 3rem)) + 2 * var(--topbar-padding));
     --measure: 62ch;
 
-    /* Material 3-inspired corners, deliberately limited to four useful steps. */
-    --radius-sm: 0.75rem;
-    --radius-md: 1rem;
-    --radius-lg: 1.75rem;
+    /* Only action controls and their visual indicators have rounded corners. */
+    --radius-none: 0;
+    --radius-100: .25rem;
+    --radius-200: .5rem;
+    --radius-300: .75rem;
+    --radius-400: 1rem;
+    --radius-500: 1.75rem;
     --radius-full: 999px;
+    --radius-circle: 50%;
+    --radius-button: var(--radius-full);
+    --radius-control: var(--radius-200);
+    --radius-card: var(--radius-none);
+    --radius-panel: var(--radius-none);
+    --radius-media: var(--radius-none);
+    --radius-thumbnail: var(--radius-none);
+    --radius-field: var(--radius-none);
+    --radius-checkout-field: var(--radius-none);
+    --radius-notice: var(--radius-none);
+    --radius-question: var(--radius-none);
+    --radius-badge: var(--radius-none);
+    --radius-picker: var(--radius-300);
+    --radius-debug: var(--radius-none);
 
     --space-1: 0.5rem;
     --space-2: 1rem;
@@ -77,28 +112,114 @@
     --space-4: clamp(1.5rem, 3vw, 3.5rem);
     --space-5: clamp(3rem, 5.5vw, 6rem);
 
-    /* Semantic theme roles are inherited by the entire document. */
-    --background-base: #151515;
-    --surface-base: #202020;
-    --color-background: var(--background-base);
-    --color-text: var(--color-white);
-    --color-surface: var(--surface-base);
-    --color-border: rgb(255 255 255 / 0.16);
-    --color-control-border: color-mix(in srgb, var(--color-text) 50%, var(--color-background));
-    --shadow-card: 0 8px 24px rgb(0 0 0 / 0.12);
-    --color-hover: color-mix(in srgb, var(--color-text) 8%, var(--color-background));
-    --color-action: color-mix(in srgb, var(--set-color) 25%, #141414);
-    --color-action-hover: color-mix(in srgb, var(--set-color) 32%, #141414);
-    --color-on-action: var(--color-accent);
-    --color-focus: var(--color-accent);
-    --border-default: 1px solid var(--color-border);
+    /* Five surface roles. Accent pigments are independent of elevation. */
+    --clr-surface-flat: transparent;
+    --clr-surface-base: var(--clr-neutral-825);
+    --clr-surface-recessed: var(--clr-neutral-900);
+    --clr-surface-raised: var(--clr-neutral-750);
+    --clr-surface-overlay: var(--clr-neutral-700);
+    --clr-background: var(--clr-surface-base);
+    --clr-text: var(--clr-neutral-100);
+    --clr-surface-card: var(--clr-surface-raised);
+    --clr-surface-field: var(--clr-surface-recessed);
+    --clr-surface-control: var(--clr-surface-raised);
+    --clr-surface-media: var(--clr-surface-raised);
+    --clr-surface-stage: var(--clr-surface-recessed);
+    --clr-surface-notice: var(--clr-surface-overlay);
+    --clr-surface-popover: var(--clr-surface-overlay);
+    --clr-surface-menu: var(--clr-surface-overlay);
+    --clr-surface-question: var(--clr-surface-flat);
+    --clr-surface-badge: var(--clr-surface-overlay);
+    --clr-surface-debug: var(--clr-surface-overlay);
+    --clr-surface-hover: var(--clr-surface-raised);
+    --clr-border: rgb(255 255 255 / .16);
+    --clr-control-border: #8a8a8a;
+    --clr-card-border-hover: rgb(255 255 255 / .2);
+
+    --stroke-thin: 1px;
+    --stroke-strong: 2px;
+    --focus-offset: 4px;
+    --border-none: 0;
+    --border-default: var(--stroke-thin) solid var(--clr-border);
+    --border-control: var(--border-none);
+    --border-muted: var(--border-none);
+    --border-subtle: var(--stroke-thin) solid var(--clr-border-subtle);
+    --border-card: var(--border-none);
+    --border-field: var(--border-none);
+    --border-checkout-field: var(--border-none);
+    --border-panel: var(--border-none);
+    --border-notice: var(--border-none);
+    --border-media: var(--border-none);
+    --border-badge: var(--border-none);
+    --border-menu: var(--border-none);
+    --border-question: var(--border-none);
+    --clr-field-indicator: var(--clr-neutral-400);
+    --border-field-indicator: var(--stroke-thin) solid var(--clr-field-indicator);
+
+    --shadow-none: none;
+    --shadow-overlay: 0 8px 24px rgb(0 0 0 / .24);
+    --shadow-card: var(--shadow-none);
+    --shadow-notice: var(--shadow-overlay);
+    --shadow-badge: var(--shadow-none);
+    --shadow-swatch: inset 0 0 0 var(--stroke-thin) var(--clr-swatch-edge);
+    --shadow-swatch-selected: 0 0 0 2px var(--clr-surface-control), 0 0 0 3.5px var(--clr-accent);
+    --backdrop-none: none;
+    --blur-inspection-fallback: 1.5px;
+    --size-inspect-thumbnail: 3.5rem;
+    --size-hit-area: 2.75rem;
+    --opacity-disabled: .45;
+    --shadow-media-icon: 0 1px 3px var(--clr-black);
+    --clr-media-backdrop: rgb(0 0 0 / .7);
+    --surface-effect-none: none;
+
+    /* Safe fallbacks for browsers without color-mix(). */
+    --clr-hover: #282828;
+    --clr-action: #46202e;
+    --clr-action-hover: #542032;
+    --clr-on-action: var(--clr-accent);
+    --clr-focus: var(--clr-accent);
+    --clr-accent-on-light: var(--clr-neutral-950);
+    --clr-accent-hover: var(--clr-accent);
+    --atmosphere-pigment: var(--clr-atmosphere-red);
+
+    --duration-160: 160ms;
+    --duration-180: 180ms;
+    --duration-280: 280ms;
+    --duration-300: 300ms;
+    --duration-860: 860ms;
+    --duration-1800: 1800ms;
+    --duration-control: var(--duration-160);
+    --duration-card: var(--duration-180);
+    --duration-loader: var(--duration-280);
+    --duration-reveal: var(--duration-300);
+    --duration-atmosphere: var(--duration-860);
+    --duration-loader-turn: var(--duration-1800);
+    --ease-standard: ease;
+    --ease-in-out: ease-in-out;
+    --ease-exit: ease-out;
+    --ease-linear: linear;
+    --fw-normal: 400;
+    --fw-medium: 500;
+    --fw-semibold: 600;
+    --fw-bold: 700;
+    --fw-heavy: 800;
+  }
+  @supports (color: color-mix(in srgb, black, white)) {
+    :root {
+      --clr-accent-on-light: color-mix(in srgb, var(--marker-color), var(--clr-black) 56%);
+      --clr-accent-hover: color-mix(in srgb, var(--clr-accent), var(--clr-white) 12%);
+      --clr-control-border: color-mix(in srgb, var(--clr-text) 50%, var(--clr-background));
+      --clr-hover: color-mix(in srgb, var(--clr-text) 8%, var(--clr-background));
+      --clr-action: color-mix(in srgb, var(--set-color) 25%, var(--clr-neutral-850));
+      --clr-action-hover: color-mix(in srgb, var(--set-color) 32%, var(--clr-neutral-850));
+    }
   }
   :root[data-set-ink="silver"] {
     --marker-color: var(--marker-silver);
   }
 
   :root[data-set-ink="white"] { --marker-color: #f1f0eb; }
-  :root[data-set-ink="black"] { --marker-color: #161616; --marker-foreground: #aaa; }
+  :root[data-set-ink="black"] { --marker-color: var(--clr-neutral-800); --marker-foreground: var(--clr-neutral-300); }
   :root[data-set-color="water-blue"] { --set-color: #63add9; }
   :root[data-set-color="water-turquoise"] { --set-color: #33b9ae; }
   :root[data-set-color="yellow"] { --set-color: #dbbd32; }
@@ -131,7 +252,7 @@
   initial-value: #50090a;
 }
 
-@layer theme {
+@layer tokens {
   :root[data-set-color="red"] { --atmosphere-pigment: #50090a; }
   :root[data-set-color="black"] { --atmosphere-pigment: #17171b; }
   :root[data-set-color="green"] { --atmosphere-pigment: #0a3522; }
@@ -144,32 +265,4 @@
   :root[data-set-color="yellow"] { --atmosphere-pigment: #484006; }
   :root[data-set-color="brown"] { --atmosphere-pigment: #3a2016; }
   :root[data-set-color="warm-red"] { --atmosphere-pigment: #591b0d; }
-}
-
-@layer components {
-  .constructor-atmosphere {
-    --atmosphere-color: var(--atmosphere-pigment, #50090a);
-    --atmosphere-direction: to bottom;
-    --atmosphere-shade: #080909;
-    --atmosphere-start: var(--atmosphere-color);
-    --atmosphere-end: var(--atmosphere-shade);
-    --atmosphere-end-stop: 86%;
-    --atmosphere-color-share: 60%;
-    --atmosphere-duration: 860ms;
-    background-color: #080909;
-    background-image: linear-gradient(var(--atmosphere-direction), var(--atmosphere-start) 0%, color-mix(in srgb, var(--atmosphere-color) var(--atmosphere-color-share), var(--atmosphere-shade)) 48%, var(--atmosphere-end) var(--atmosphere-end-stop));
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .constructor-atmosphere { transition: --atmosphere-color var(--atmosphere-duration) ease-in-out; }
-  }
-  @media (min-width: 58rem) and (min-height: 34rem) {
-    .constructor-atmosphere {
-      --atmosphere-direction: to right;
-      --atmosphere-shade: #080505;
-      --atmosphere-start: var(--atmosphere-shade);
-      --atmosphere-end: var(--atmosphere-color);
-      --atmosphere-end-stop: 100%;
-      --atmosphere-color-share: 52%;
-    }
-  }
 }

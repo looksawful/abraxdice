@@ -1,0 +1,31 @@
+/* Static-first: decorative motion is opt-in. */
+@layer motion {
+  @media (prefers-reduced-motion: no-preference) {
+    .delivery-map-activate:active span { transform: scale(0.98)
+    }
+    .button {
+        transition: color var(--duration-control), background-color var(--duration-control), transform var(--duration-control) var(--ease-standard)
+    }
+    .button:hover { transform: translateY(-1px)
+    }
+    .button:active { transform: translateY(0)
+    }
+    :where(.cart-shortcut, .quantity button,
+        .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a) {
+        transition: transform var(--duration-control) var(--ease-standard), background-color var(--duration-control) var(--ease-standard), opacity var(--duration-control) var(--ease-standard)
+    }
+    :where(.cart-shortcut, .quantity button,
+        .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a):active {
+        transform: scale(0.96)
+    }
+    .product {
+        transition: transform var(--duration-card) var(--ease-standard), border-color var(--duration-card) var(--ease-standard), box-shadow var(--duration-card) var(--ease-standard)
+    }
+    .product:hover {
+        transform: translateY(-2px)
+    }
+    .product-add-count {
+        animation: add-count-pop var(--duration-card) var(--ease-exit) both
+    }
+  }
+}

@@ -1,19 +1,20 @@
+@layer components {
 .cardLabel,
 .caption {
   font-size: var(--fs-small);
   line-height: var(--lh-small);
-  color: var(--color-text);
+  color: var(--clr-text);
   opacity: 0.82;
 }
 .cardLabel { display: block; margin-block-start: 0.4rem; }
-.coverRender { background: var(--color-surface); }
+.coverRender { --surface-fill: var(--clr-surface-media); }
 .coverRender img { object-fit: contain; }
-.stage { overflow: hidden; border-radius: var(--radius-lg); background: var(--color-surface); }
+.stage { overflow: hidden; --surface-radius: var(--radius-media); --surface-fill: var(--clr-surface-media); }
 .stage img { object-fit: contain; }
-.stage :global(.product-detail-photo-trigger) { background: var(--color-surface); }
+.stage :global(.product-detail-photo-trigger) { --surface-fill: var(--clr-surface-media); }
 .missingModel { display: grid; place-items: center; block-size: 100%; text-align: center; padding: 1rem; }
 .missingPreview { display: grid; place-items: center; inline-size: 100%; aspect-ratio: 1; }
-.video { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; background: var(--color-surface); }
+.video { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; background: var(--clr-surface-media); }
 .reference { margin-block-start: 0.65rem; }
 .stage + .caption { margin-block-start: 0.65rem; }
 .facts { margin-block-start: 0.4rem; font-size: var(--fs-small); }
@@ -23,16 +24,17 @@
 .facts dt { opacity: 0.75; }
 .facts dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
 .facts p { margin-block-start: 0.5rem; }
-.facts a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 0.2em; }
+.facts a { color: var(--clr-accent); text-decoration: underline; text-underline-offset: 0.2em; }
 .mediaStrip { flex-wrap: nowrap; overflow-x: auto; padding: 0.25rem 0.3rem 0.6rem; max-inline-size: 100%; }
 .mediaStrip button { flex: 0 0 auto; }
 .mediaStrip button:disabled { opacity: 0.45; cursor: not-allowed; }
 .diceSection { margin-block-start: 1.25rem; }
 .diceHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .diceHeading h2 { font-size: var(--fs-title); line-height: var(--lh-title); }
-.allDice { min-block-size: 2.75rem; padding-inline: 0.75rem; border: 1px solid var(--color-control-border); border-radius: var(--radius-md); color: inherit; background: none; cursor: pointer; }
+.allDice { min-block-size: 2.75rem; padding-inline: 0.75rem; border: var(--border-control); border-radius: var(--radius-control); color: inherit; background: none; cursor: pointer; }
 .diceGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4rem), 1fr)); gap: 0.5rem; margin-block-start: 0.75rem; }
-.diceGrid button { min-inline-size: 0; display: grid; place-items: center; gap: 0.3rem; padding: 0.35rem; border: 1px solid var(--color-control-border); border-radius: var(--radius-md); color: inherit; background: var(--color-surface); cursor: pointer; }
+.diceGrid button { min-inline-size: 0; display: grid; place-items: center; gap: 0.3rem; padding: 0.35rem; border: var(--border-control); border-radius: var(--radius-control); color: inherit; background: var(--clr-surface-control); cursor: pointer; }
 .diceGrid img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 1; object-fit: contain; }
-.diceGrid button[aria-pressed=true], .allDice[aria-pressed=true] { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-.diceGrid button:focus-visible, .allDice:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.diceGrid button[aria-pressed=true], .allDice[aria-pressed=true] { outline: var(--stroke-strong) solid var(--clr-accent); outline-offset: 1px; }
+.diceGrid button:focus-visible, .allDice:focus-visible { outline: var(--stroke-strong) solid var(--clr-focus); outline-offset: 2px; }
+}

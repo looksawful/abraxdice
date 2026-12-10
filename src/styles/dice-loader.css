@@ -8,7 +8,7 @@
     inset: 0;
     display: grid;
     place-items: center;
-    color: var(--color-text);
+    color: var(--clr-text);
     font-size: var(--fs-small);
     opacity: 1;
     visibility: visible;
@@ -31,8 +31,8 @@
   .dice-loader[data-active="false"] { opacity: 0; visibility: hidden; }
   @keyframes dice-loader-turn { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: no-preference) {
-    .dice-loader { transition: opacity 280ms ease, visibility 280ms; }
-    .dice-loader[data-active="true"] svg { animation: dice-loader-turn 1.8s linear infinite; }
-    [data-dice-viewer] > canvas { transition: opacity 300ms ease; }
+    .dice-loader { transition: opacity var(--duration-loader) var(--ease-standard), visibility var(--duration-loader); }
+    .dice-loader[data-active="true"] svg { animation: dice-loader-turn var(--duration-loader-turn) var(--ease-linear) infinite; }
+    [data-dice-viewer] > canvas { transition: opacity var(--duration-reveal) var(--ease-standard); }
   }
 }

@@ -18,21 +18,21 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    border: var(--border-default);
-    border-radius: var(--radius-full);
+    --surface-border: var(--border-badge);
+    --surface-radius: var(--radius-badge);
     padding: 0.35rem 0.65rem;
-    background: var(--color-surface);
-    color: var(--color-text);
-    box-shadow: var(--shadow-card);
+    --surface-fill: var(--clr-surface-badge);
+    color: var(--clr-text);
+    --surface-shadow: var(--shadow-badge);
     font-size: var(--fs-small);
-    font-weight: 600;
+    font-weight: var(--fw-semibold);
     pointer-events: none;
   }
   .dice-preview-badge .icon { --icon-size: 1rem; }
   .hero-copy { --stack-space: var(--space-3); align-items: flex-start; }
   .hero h1 {
     font-size: var(--fs-display);
-    font-weight: 800;
+    font-weight: var(--fw-heavy);
     line-height: var(--lh-display);
     letter-spacing: var(--tracking-display);
     text-wrap: balance;
@@ -61,7 +61,7 @@
     z-index: 0;
     min-block-size: 0;
     border: 0;
-    border-radius: 0;
+    border-radius: var(--radius-none);
     background: transparent;
     opacity: 1;
     pointer-events: none;

@@ -30,6 +30,10 @@ export const stages = [
 
 export const constructorCopy = {
   "title": "Конструктор набора",
+  "inspectBuy": "Купить набор",
+  "inspectorSettings": "Настройки набора",
+  "inspectorSetStyle": "Общий стиль семи кубиков",
+  "inspectorUnavailable": "Недоступный вариант",
   "loading": "Загрузка конструктора…",
   "missingCartSet": "Набор больше не находится в корзине. Вернитесь в корзину.",
   "missingProduct": "Набор не найден. Вернитесь в каталог.",
@@ -62,8 +66,6 @@ export const sceneCopy = {
   "pyramidLabel": "Pyramid",
   "fontPicker": "Шрифт цифр",
   "fillerPicker": "Наполнитель, прокрутите для выбора",
-  "inspectPrevious": "Предыдущий кубик",
-  "inspectNext": "Следующий кубик",
   "fontClose": "Закрыть просмотр шрифта",
   "fontDigits": "0–20, 00, 30, 40, 50, 60, 70, 80, 90",
   "chooseColor": "Выберите доступный цвет",

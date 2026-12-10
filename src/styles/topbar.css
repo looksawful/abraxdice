@@ -1,10 +1,10 @@
 /* Shared topbar for storefront and constructor. */
 @layer components {
   .topbar-surface {
-    color: var(--color-accent);
-    background: transparent;
-    border: 0;
-    box-shadow: none;
+    color: var(--clr-accent);
+    --surface-fill: transparent;
+    --surface-border: 0;
+    --surface-shadow: var(--shadow-none);
     font: 400 clamp(1rem, 1vw, 1.125rem)/var(--lh-title) var(--ff-body);
   }
   :where(.topbar-brand, .topbar-cart) {
@@ -25,7 +25,7 @@
     block-size: clamp(2.15rem, 3vw, 3rem);
     inline-size: auto;
   }
-  :is(.topbar-brand-mark, .topbar-brand-wordmark) { display: block; flex: none; background: var(--color-accent); mask-size: contain; mask-position: center; mask-repeat: no-repeat; }
+  :is(.topbar-brand-mark, .topbar-brand-wordmark) { display: block; flex: none; background: var(--clr-accent); mask-size: contain; mask-position: center; mask-repeat: no-repeat; }
   :is(.topbar-brand-mark, .topbar-brand-wordmark) img { opacity: 0; }
   .topbar-brand-wordmark img { block-size: clamp(1.25rem, 1.7vw, 1.6rem); }
   .topbar-surface .nav, .topbar-surface .cart-shortcut { font: inherit; }
@@ -48,7 +48,7 @@
   .topbar-inner > .topbar-cart { justify-self: end; }
   .topbar-links { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--cluster-gap, var(--space-2)); white-space: nowrap; }
   .topbar-menu-toggle { display: none; }
-  .topbar .cart-shortcut .icon { display: none; }
+
   .site:not(.site-constructor):not(:has(.hero)) main { padding-block-start: var(--header-height); }
 
   @media not all and (min-width:58rem) and (min-height:34rem) {
@@ -76,12 +76,13 @@
       position: absolute;
       inset: 100% var(--topbar-gutter) auto;
       padding: .5rem 1rem;
-      background: var(--color-background);
-      border: var(--border-default);
-      border-radius: var(--radius-md);
+      --surface-fill: var(--clr-surface-menu);
+      --surface-border: var(--border-menu);
+      --surface-radius: var(--radius-panel);
       flex-direction: column;
       align-items: stretch;
       gap: 0;
+      --surface-shadow: var(--shadow-overlay);
     }
     .topbar-nav[data-open=true] .topbar-links { display: flex; }
     .topbar-links a { display: flex; align-items: center; min-block-size: 2.75rem; }

@@ -1,0 +1,32 @@
+@layer components {
+  .constructor-atmosphere {
+    --atmosphere-color: var(--atmosphere-pigment, var(--clr-atmosphere-red));
+    --atmosphere-direction: to bottom;
+    --atmosphere-shade: var(--clr-atmosphere-shade-mobile);
+    --atmosphere-start: var(--atmosphere-color);
+    --atmosphere-end: var(--atmosphere-shade);
+    --atmosphere-end-stop: 86%;
+    --atmosphere-color-share: 60%;
+    --atmosphere-duration: var(--duration-atmosphere);
+    background-color: var(--clr-atmosphere-shade-mobile);
+    background-image: linear-gradient(var(--atmosphere-direction), var(--atmosphere-start), var(--atmosphere-end));
+  }
+  @supports (color: color-mix(in srgb, black, white)) {
+    .constructor-atmosphere {
+      background-image: linear-gradient(var(--atmosphere-direction), var(--atmosphere-start) 0%, color-mix(in srgb, var(--atmosphere-color) var(--atmosphere-color-share), var(--atmosphere-shade)) 48%, var(--atmosphere-end) var(--atmosphere-end-stop));
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .constructor-atmosphere { transition: --atmosphere-color var(--atmosphere-duration) var(--ease-in-out); }
+  }
+  @media (min-width: 58rem) and (min-height: 34rem) {
+    .constructor-atmosphere {
+      --atmosphere-direction: to right;
+      --atmosphere-shade: var(--clr-atmosphere-shade-desktop);
+      --atmosphere-start: var(--atmosphere-shade);
+      --atmosphere-end: var(--atmosphere-color);
+      --atmosphere-end-stop: 100%;
+      --atmosphere-color-share: 52%;
+    }
+  }
+}

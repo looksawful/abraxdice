@@ -8,7 +8,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 const defaults = {
   enabled: true, bloom: true, bloomStrength: .32, bloomThreshold: .65, bloomRadius: .30,
   grade: true, exposure: 0, contrast: 1.06, saturation: 1, warmth: 0, shadows: 0, agx: false,
-  distance: true, distanceFade: .12, distanceDim: .22, focusOffset: 0,
+  distance: true, distanceFade: .12, distanceDim: .22, focusOffset: 0, inspectionBlur: 1.5,
   aa: true, anisotropy: 8,
   studio: true, adaptive: true, view: 'color',
 };
@@ -34,12 +34,24 @@ function createDepthBuffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   const material = new THREE.ShaderMaterial({
     vertexShader: `varying float depth;
       void main(){vec4 view=modelViewMatrix*vec4(position,1.);depth=-view.z;gl_Position=projectionMatrix*view;}`,
-    fragmentShader: `varying float depth;void main(){gl_FragColor=vec4(0.,0.,depth,1.);}`,
+    uniforms: { inspectionMask: { value: new THREE.Vector2(0, 1) } },
+    fragmentShader: `varying float depth;uniform vec2 inspectionMask;void main(){gl_FragColor=vec4(inspectionMask,depth,1.);}`,
     blending: THREE.NoBlending, toneMapped: false,
   });
+  // Reuse the depth pass's unused R/G channels, with one stable ID per die.
+  // The override material reads the owning group, not the physical material.
+  let inspect = false;
+  material.onBeforeRender = (_renderer, _scene, _camera, _geometry, object) => {
+    let owner: THREE.Object3D | null = inspect ? object : null;
+    while (owner && owner.userData.inspectionMask === undefined) owner = owner.parent;
+    const mask = owner?.userData.inspectionMask as readonly [number, number] | undefined;
+    material.uniforms.inspectionMask.value.set(mask?.[0] ?? 0, mask?.[1] ?? 1);
+    material.uniformsNeedUpdate = true;
+  };
   const clear = new THREE.Color();
   return { target,
-    render(){
+    render(inspectionActive: boolean){
+      inspect = inspectionActive;
       camera.updateMatrixWorld(); scene.updateMatrixWorld();
       const hidden: THREE.Object3D[] = [];
       scene.traverseVisible(object=>{
@@ -68,10 +80,19 @@ function gradedOutput() {
   Object.assign(pass.uniforms, {
     contrast:{value:1}, saturation:{value:1}, warmth:{value:0}, shadows:{value:0},
     depthTexture:{value:null}, debugView:{value:0}, focus:{value:3}, focusRange:{value:.2},
-    distanceFade:{value:0}, distanceDim:{value:0},
+    distanceFade:{value:0}, distanceDim:{value:0}, inspectionBlur:{value:0}, pixelSize:{value:new THREE.Vector2(1,1)},
   });
   pass.material.fragmentShader = pass.material.fragmentShader.replace('uniform sampler2D tDiffuse;',
-    'uniform sampler2D tDiffuse, depthTexture; uniform float contrast, saturation, warmth, shadows, debugView, focus, focusRange, distanceFade, distanceDim;')
+    `uniform sampler2D tDiffuse, depthTexture;
+      uniform float contrast, saturation, warmth, shadows, debugView, focus, focusRange, distanceFade, distanceDim, inspectionBlur;
+      uniform vec2 pixelSize;
+      void inspectSample(vec2 uv, float objectId, inout vec3 sum, inout float weight){
+        vec4 mask=texture2D(depthTexture,uv);
+        if(mask.a>.5 && abs(mask.r-objectId)<.01){
+          vec4 sampleColor=texture2D(tDiffuse,uv);
+          if(sampleColor.a>.95){sum+=sampleColor.rgb*.5;weight+=.5;}
+        }
+      }`)
     .replace('gl_FragColor = texture2D( tDiffuse, vUv );',`gl_FragColor = texture2D(tDiffuse,vUv);
       gl_FragColor.a=clamp(gl_FragColor.a,0.,1.);
       vec4 depthSample=texture2D(depthTexture,vUv);
@@ -80,6 +101,17 @@ function gradedOutput() {
       }
       float distanceWeight=depthSample.a>.5?smoothstep(focusRange,focusRange+1.8,depthSample.z-focus):0.;
       vec3 c=gl_FragColor.rgb;
+      // Only soften the interior of the same dimmed object; alpha and the hero
+      // are untouched. No separate render pass, no bleeding across silhouettes.
+      if(inspectionBlur>0. && depthSample.a>.5 && depthSample.r>.5 && depthSample.g<.995 && gl_FragColor.a>.95){
+        vec2 delta=pixelSize*max(1.,floor(inspectionBlur+.5));
+        vec3 sum=c;float weight=1.;
+        inspectSample(vUv+vec2(delta.x,0.),depthSample.r,sum,weight);
+        inspectSample(vUv-vec2(delta.x,0.),depthSample.r,sum,weight);
+        inspectSample(vUv+vec2(0.,delta.y),depthSample.r,sum,weight);
+        inspectSample(vUv-vec2(0.,delta.y),depthSample.r,sum,weight);
+        c=mix(c,sum/weight,clamp(1.-depthSample.g,0.,1.));
+      }
       float luminance=dot(c,vec3(.2126,.7152,.0722));
       c=mix(vec3(luminance),c,saturation)*vec3(1.+warmth*.15,1.,1.-warmth*.15);
       float pivot=.18*gl_FragColor.a;
@@ -140,7 +172,7 @@ export function createDicePostprocessing(renderer: THREE.WebGLRenderer, scene: T
     forgetTexture(texture: THREE.Texture|null){if(texture)textures.delete(texture)},
     update,
     reset(){focus=NaN;frames=slow=fast=0;avg=16.7},
-    render(targetFocus: number, focusRange: number, reduced: boolean, dt=0){
+    render(targetFocus: number, focusRange: number, reduced: boolean, dt=0, inspectionActive=false){
       if(disposed)return;
       if(!active()||!composer||!depthBuffer||!bloom||!smaa||!output){
         renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=baseExposure;
@@ -151,13 +183,16 @@ export function createDicePostprocessing(renderer: THREE.WebGLRenderer, scene: T
       const lensFocus=Math.max(camera.near+.01,(Number.isFinite(targetFocus)?targetFocus:3)+settings.focusOffset);
       focus=!Number.isFinite(focus)||reduced||dt<=0?lensFocus:THREE.MathUtils.damp(focus,lensFocus,6,dt/1000);
       const view=settings.view;
-      if(settings.distance||view==='depth')depthBuffer.render();
+      const soften = inspectionActive && settings.inspectionBlur > 0 && step < 2 && view === 'color';
+      if(settings.distance||view==='depth'||soften)depthBuffer.render(soften);
       bloom.enabled=settings.bloom&&view==='color';bloom.strength=settings.bloomStrength;bloom.threshold=settings.bloomThreshold;bloom.radius=settings.bloomRadius;
       smaa.enabled=settings.aa&&samples===0&&view==='color';
       const u=output.material.uniforms;
       for(const key of ['contrast','saturation','warmth','shadows'] as const)u[key].value=settings.grade?settings[key]:key==='contrast'||key==='saturation'?1:0;
       u.depthTexture.value=depthBuffer.target.texture;u.debugView.value=view==='depth'?1:0;u.focus.value=focus;u.focusRange.value=focusRange;
       u.distanceFade.value=settings.distance?settings.distanceFade:0;u.distanceDim.value=settings.distance?settings.distanceDim:0;
+      u.inspectionBlur.value=soften?settings.inspectionBlur*pixelRatio:0;
+      u.pixelSize.value.set(1/drawingSize.x,1/drawingSize.y);
       renderer.toneMapping=settings.grade&&settings.agx?THREE.AgXToneMapping:THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure=baseExposure*2**(settings.grade?settings.exposure:0);
       composer.render(Math.max(0,dt)/1000);
@@ -173,7 +208,7 @@ export function mountRenderControls(post: ReturnType<typeof createDicePostproces
   const ranges = [
     ['bloomStrength','Bloom intensity',0,1,.01],['bloomThreshold','Bloom threshold',0,3,.05],['bloomRadius','Bloom radius',0,1,.02],
     ['exposure','Exposure EV',-2,2,.05],['contrast','Contrast',.7,1.5,.01],['saturation','Saturation',0,1.5,.02],['warmth','Warmth',-1,1,.05],['shadows','Shadow lift',-.08,.08,.005],
-    ['distanceFade','Distance fade',0,.4,.01],['distanceDim','Distance dim',0,.5,.01],['focusOffset','Focus offset',-1,1,.02],['anisotropy','Anisotropy',1,16,1],
+    ['distanceFade','Distance fade',0,.4,.01],['distanceDim','Distance dim',0,.5,.01],['focusOffset','Focus offset',-1,1,.02],['inspectionBlur','Inspection softness',0,3,.25],['anisotropy','Anisotropy',1,16,1],
   ] as const;
   const toggles=['enabled','bloom','grade','agx','distance','aa','studio','adaptive'] as const;
   try{

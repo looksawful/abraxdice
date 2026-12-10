@@ -1,0 +1,38 @@
+/* A surface is a composition, not a component. Reset local knobs at every instance
+   so a nested surface never inherits the elevation of its parent. */
+@layer layouts {
+  :where(.topbar-surface,
+    .topbar-links,
+    .cookie-banner,
+    .product,
+    .cart-entry,
+    .cart-summary,
+    .empty-state,
+    .delivery-map,
+    .cart-entry-media,
+    .constructor-help > div,
+    .constructor-scene .question,
+    .constructor-scene .motion-debug,
+    .dice-preview-badge,
+    .editorial-photo img,
+    .product-visual,
+    .product-detail-main,
+    .product-detail-photo-trigger,
+    .contact-form :is(input, textarea),
+    .checkout-form input:not([type='checkbox']),
+    .checkout-form textarea) {
+    --surface-fill: var(--clr-surface-flat);
+    --surface-border: var(--border-none);
+    --surface-radius: var(--radius-none);
+    --surface-shadow: var(--shadow-none);
+    --surface-image: var(--surface-effect-none);
+    --surface-backdrop: var(--backdrop-none);
+    background-color: var(--surface-fill);
+    background-image: var(--surface-image);
+    border: var(--surface-border);
+    border-radius: var(--surface-radius);
+    box-shadow: var(--surface-shadow);
+    -webkit-backdrop-filter: var(--surface-backdrop);
+    backdrop-filter: var(--surface-backdrop);
+  }
+}

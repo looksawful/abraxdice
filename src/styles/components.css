@@ -10,11 +10,11 @@
     max-block-size: calc(100dvh - 2 * var(--space-2));
     overflow: auto;
     padding: var(--space-3);
-    color: var(--color-text);
-    background: var(--color-surface);
-    border: var(--border-default);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-card);
+    color: var(--clr-text);
+    --surface-fill: var(--clr-surface-notice);
+    --surface-border: var(--border-notice);
+    --surface-radius: var(--radius-notice);
+    --surface-shadow: var(--shadow-notice);
     font-size: var(--fs-small);
   }
   .cookie-banner-actions {
@@ -25,14 +25,13 @@
   .cookie-banner-actions .button { gap: 0; justify-content: center; min-block-size: 2.75rem; }
   :is(button, a, summary):active { opacity: 0.75; }
   :is(.how-to-buy-step, .footer, .delivery-map-caption) a:hover { text-decoration-thickness: 0.15em; }
-  .faq-list summary:hover { background: var(--color-surface); }
-  .delivery-map-activate:active span { transform: scale(0.98); }
-  .quantity button:hover { background: var(--color-text); color: var(--color-background); }
+  .faq-list summary:hover { background: var(--clr-surface-hover); }
+  .quantity button:hover { background: var(--clr-text); color: var(--clr-background); }
   .nav {
     --cluster-gap: clamp(1rem, 2vw, 2.75rem);
     font-size: var(--fs-body);
     line-height: var(--lh-small);
-    font-weight: 600;
+    font-weight: var(--fw-semibold);
   }
 
   .nav a { text-underline-offset: 0.3em; }
@@ -44,53 +43,32 @@
     justify-content: space-between;
     gap: 4rem;
     min-block-size: 3.25rem;
-    border: 1px solid var(--color-control-border);
-    border-radius: var(--radius-full);
+    border: var(--border-control);
+    border-radius: var(--radius-button);
     padding: 0.75rem 1rem;
     font-size: var(--fs-small);
     line-height: var(--lh-small);
-    font-weight: 700;
-    transition: color 0.16s, background-color 0.16s, transform 0.16s ease;
-  }
-  .button:hover { transform: translateY(-1px); }
-  .button:active { transform: translateY(0); }
-  @media (prefers-reduced-motion: reduce) {
-    .button { transition: none; }
-    .button:hover { transform: none; }
+    font-weight: var(--fw-bold);
   }
 
   /* Component-level knobs follow the global semantic tokens. */
   .button-black {
-    --button-background: var(--color-action);
-    --button-text: var(--color-on-action);
+    --button-background: var(--clr-action);
+    --button-text: var(--clr-on-action);
     border-color: transparent;
     color: var(--button-text);
     background: var(--button-background);
   }
   .button-black:hover {
-    --button-background: var(--color-action-hover);
+    --button-background: var(--clr-action-hover);
   }
-  .button-secondary { color: var(--color-accent); background: transparent; }
-  .button-secondary:hover { background: var(--color-action); }
-  :where(.cart-shortcut, .quantity button,
-    .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a) {
-    transition: transform 160ms ease, background-color 160ms ease, opacity 160ms ease;
-  }
+  .button-secondary { color: var(--clr-accent); background: transparent; }
+  .button-secondary:hover { background: var(--clr-action); }
   :where(.cart-shortcut, .quantity button):hover {
-    background: var(--color-surface);
+    background: var(--clr-surface-control);
   }
   :where(.product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a):hover {
     opacity: 0.75;
-  }
-  :where(.cart-shortcut, .quantity button,
-    .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a):active {
-    transform: scale(0.96);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :where(.cart-shortcut, .quantity button,
-      .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a) {
-      transition: none;
-    }
   }
   .visually-hidden {
     position: absolute;
@@ -111,9 +89,9 @@
     place-items: center;
     inline-size: 2.75rem;
     block-size: 2.75rem;
-    border: 1px solid var(--color-control-border);
-    border-radius: var(--radius-full);
-    background: var(--color-surface);
+    border: var(--border-control);
+    border-radius: var(--radius-button);
+    background: var(--clr-surface-control);
   }
   .quantity button:disabled { opacity: 0.35; cursor: not-allowed; }
 }

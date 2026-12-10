@@ -151,8 +151,8 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
   ]`);
   assert.deepEqual(await cssMotionDurations(), ['0.86s', '0.18s, 0.18s']);
   const assertAtmosphere=async(vertical=false)=>{
-   const a=await evaluate('(()=>{const css=s=>getComputedStyle(document.querySelector(s)),q=css(".question"),screen=css(".screen");return {gradient:screen.backgroundImage,fill:q.backgroundColor,radius:parseFloat(q.borderTopLeftRadius),border:q.borderTopColor,menu:[".topbar",".desktop-steps",".picker-viewport"].every(s=>css(s).backgroundColor==="rgba(0, 0, 0, 0)"),panels:[...document.querySelectorAll(".color-panel")].every(e=>getComputedStyle(e).backgroundColor==="rgba(0, 0, 0, 0)")} })()');
-   assert.ok((vertical?(a.gradient.startsWith("linear-gradient(rgb(")||a.gradient.startsWith("linear-gradient(to bottom,")||a.gradient.startsWith("linear-gradient(180deg,")):a.gradient.startsWith("linear-gradient(to right,"))&&a.fill.startsWith("rgba(")&&a.radius>=26&&a.border==="rgba(0, 0, 0, 0)"&&a.menu&&a.panels,JSON.stringify(a));
+   const a=await evaluate('(()=>{const css=s=>getComputedStyle(document.querySelector(s)),q=css(".question"),screen=css(".screen");return {gradient:screen.backgroundImage,fill:q.backgroundColor,radius:parseFloat(q.borderTopLeftRadius),border:q.borderTopWidth,menu:[".topbar",".desktop-steps",".picker-viewport"].every(s=>css(s).backgroundColor==="rgba(0, 0, 0, 0)"),panels:[...document.querySelectorAll(".color-panel")].every(e=>getComputedStyle(e).backgroundColor==="rgba(0, 0, 0, 0)")} })()');
+   assert.ok((vertical?(a.gradient.startsWith("linear-gradient(rgb(")||a.gradient.startsWith("linear-gradient(to bottom,")||a.gradient.startsWith("linear-gradient(180deg,")):a.gradient.startsWith("linear-gradient(to right,"))&&a.fill==="rgba(0, 0, 0, 0)"&&a.radius===0&&a.border==="0px"&&a.menu&&a.panels,JSON.stringify(a));
   };
   await assertAtmosphere();
   const assertPickerEdges=async()=>{
@@ -370,7 +370,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
   await until('JSON.stringify(('+heroExpression+').object.quaternion.toArray())!=='+JSON.stringify(beforeDrag));
   await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:heroXY.x+55,y:heroXY.y+23,button:'left',buttons:0,clickCount:1});
   const oldInspect=await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectIndex');
-  await wheel('.inspect-info',120,0);await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectPhase==="inspect"&&document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectIndex==='+((oldInspect+1)%7));
+  await wheel('[data-inspect-description]',120,0);await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectPhase==="inspect"&&document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectIndex==='+((oldInspect+1)%7));
   const inspectComposition='(()=>{const hero='+heroExpression+';return document.querySelector(".constructor-scene")?.constructorDiagnostics.dice.filter(d=>d.object.visible).map(d=>({shape:d.shape,hero:d===hero,x:d.lastPose.screenX,y:d.lastPose.screenY,z:d.lastPose.z,r:d.lastPose.screenRadius,dim:d.inspectDim}))})()';
   function assertInspectComposition(items){
    const hero=items.find(d=>d.hero);
@@ -380,8 +380,12 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
    }
   }
   assertInspectComposition(await evaluate(inspectComposition));
-  await evaluate('document.querySelector("[data-inspect-next]").click()');
-  await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectPhase==="inspect"');
+  assert.equal(await evaluate('document.querySelectorAll("[data-inspect-meta],[data-inspect-prev],[data-inspect-next]").length'),0);
+  const nextInspect=await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectIndex');
+  await evaluate('document.querySelector(".scene").focus()');
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectPhase==="inspect"&&document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectIndex==='+((nextInspect+1)%7));
   assertInspectComposition(await evaluate(inspectComposition));
   console.log('PASS inspected die transfers center, brightness and size; previous hero returns to background');
   await evaluate('document.querySelector("[data-inspect-close]").click()');
@@ -540,7 +544,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
   const fillerConfig=await evaluate('JSON.stringify(document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration)'),fillerY=await evaluate('document.querySelector(".constructor-scroll").scrollTop');
   await doubleInspect();
   assert.ok(await evaluate('document.querySelector(".filler-panel").inert'));
-  await wheel('.inspect-info',0,-120);
+  await wheel('[data-inspect-description]',0,-120);
   await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectPhase==="group"&&!document.querySelector(".filler-panel").inert');
   assert.equal(await evaluate('document.querySelector(".constructor-scroll").scrollTop'),fillerY,'vertical gesture exits without moving stage');
   assert.equal(await evaluate('JSON.stringify(document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration)'),fillerConfig);
@@ -768,7 +772,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
   await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectPhase==="inspect"');
   const mobileInspect=await inspectLayout();
   assert.ok(mobileInspect.font>=15&&mobileInspect.descInside&&mobileInspect.descWidth>=240&&mobileInspect.infoBottom<=845&&Math.abs(mobileInspect.scene[2]-beforeMobileInspect.scene[2])<2&&Math.abs(mobileInspect.center-.5)<.01,JSON.stringify(mobileInspect));
-  const swipeStart=await evaluate('(()=>{const r=document.querySelector(".inspect-info").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+  const swipeStart=await evaluate('(()=>{const r=document.querySelector("[data-inspect-description]").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
   const mobileIndex=await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectIndex');
   async function inspectSwipe(dx,dy){
    await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[swipeStart]});

@@ -1,7 +1,9 @@
 'use client';
-import type { Ref } from 'react';
+import type { Ref, ReactNode } from 'react';
+import type { DiceType } from '@/lib/catalog';
+import { getDiceShapes, type SetConfiguration } from '@/lib/setPrototype';
+import { inspectDetails } from '@/content/constructor';
 import { stages, sceneCopy, constructorCopy } from '@/content/constructor';
-import '@/styles/constructor-scene.css';
 
 const copy = { ...sceneCopy, screen: constructorCopy.legacyTitle,
   colorLabel: stages[0].label, colorQuestion: stages[0].question,
@@ -10,7 +12,9 @@ const copy = { ...sceneCopy, screen: constructorCopy.legacyTitle,
   inkLabel: stages[3].label, inkQuestion: stages[3].question,
   fillerLabel: stages[4].label, fillerQuestion: stages[4].question,
 };
-export default function ConstructorScene({ rootRef }: {rootRef?: Ref<HTMLDivElement>}) {
+export default function ConstructorScene({ rootRef, inspectedDie, configuration, inspectorContent, inspectorPreview }: {rootRef?: Ref<HTMLDivElement>; inspectedDie: DiceType | null; configuration: SetConfiguration; inspectorContent?: ReactNode; inspectorPreview?: ReactNode}) {
+ const details = inspectedDie ? inspectDetails[inspectedDie] : null;
+ const title = inspectedDie === 'd4' ? copy.d4TitlePrefix + getDiceShapes('d4').find(form => form.id === configuration.forms.d4)?.name : details?.title;
   return <div ref={rootRef} className="constructor-scene">
 <div className="constructor-scroll"><div className="scroll-track">
 <div className="scroll-stop" aria-hidden="true"></div><div className="scroll-stop" aria-hidden="true"></div><div className="scroll-stop" id="numerals" aria-hidden="true"></div><div className="scroll-stop" id="ink" aria-hidden="true"></div><div className="scroll-stop" id="filler" aria-hidden="true"></div>
@@ -37,7 +41,7 @@ export default function ConstructorScene({ rootRef }: {rootRef?: Ref<HTMLDivElem
 </defs></svg>
 <div className="star-stack upper" aria-hidden="true" hidden></div>
 <div className="star-stack lower" aria-hidden="true" hidden></div>
-<h2 className="question" id="question"><span className="color-question">{copy.colorQuestion}</span><span className="shape-question" aria-hidden="true">{copy.shapeQuestion}</span><span className="font-question" aria-hidden="true">{copy.fontQuestion}</span><span className="ink-question" aria-hidden="true">{copy.inkQuestion}</span><span className="filler-question" aria-hidden="true">{copy.fillerQuestion}</span><span className="inspect-heading" hidden><b data-inspect-title=""></b><button type="button" aria-label={copy.inspectClose} data-inspect-close="">×</button></span></h2>
+<h2 className="question" id="question"><span className="color-question">{copy.colorQuestion}</span><span className="shape-question" aria-hidden="true">{copy.shapeQuestion}</span><span className="font-question" aria-hidden="true">{copy.fontQuestion}</span><span className="ink-question" aria-hidden="true">{copy.inkQuestion}</span><span className="filler-question" aria-hidden="true">{copy.fillerQuestion}</span><span className="inspect-heading" hidden><b data-inspect-title="">{title}</b><button type="button" aria-label={copy.inspectClose} data-inspect-close="">×</button></span></h2>
 <nav className="desktop-steps" aria-label={copy.steps}>
  <button type="button" data-stage-target="0" aria-current="step">{copy.colorLabel}</button>
  <button type="button" data-stage-target="1">{copy.shapeLabel}</button>
@@ -61,6 +65,7 @@ export default function ConstructorScene({ rootRef }: {rootRef?: Ref<HTMLDivElem
 <div className="shape-scroll font-scroll" role="group" aria-label={copy.fontGallery} inert aria-hidden="true" tabIndex={0}></div>
 <div className="numeral-hero-drag" hidden aria-hidden="true"></div><div className="grab-hit" hidden aria-hidden="true"></div>
 </section>
+{inspectorPreview}
 <div className="shape-pagination" role="group" aria-label="D4" hidden>
  <button type="button" aria-label={copy.crystalLabel} aria-pressed="true" data-form-index="0"></button>
  <button type="button" aria-label={copy.pyramidLabel} aria-pressed="false" data-form-index="1"></button>
@@ -79,9 +84,7 @@ export default function ConstructorScene({ rootRef }: {rootRef?: Ref<HTMLDivElem
 <div className="filler-options picker-track" data-layout="carousel" role="listbox" aria-label={copy.fillerPicker} aria-orientation="horizontal" tabIndex={0}></div>
 </section>
 <div className="inspect-info" hidden aria-live="polite">
- <button type="button" aria-label={copy.inspectPrevious} data-inspect-prev="">‹</button>
- <div><p data-inspect-description=""></p><p data-inspect-meta="" className="inspect-meta"></p></div>
- <button type="button" aria-label={copy.inspectNext} data-inspect-next="">›</button>
+ <div><p data-inspect-description="">{details?.description}</p>{inspectorContent}</div>
 </div>
 </div>
 <dialog className="font-inspect" aria-labelledby="font-inspect-title">

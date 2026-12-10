@@ -2,6 +2,24 @@
 
 > Актуально для исходников `main` на 8 ноября 2026 года. **Источник истины — CSS и TSX**, а не этот документ. Здесь нет новых токенов или новых компонентов. Прототип не принимает оплату и заявки.
 
+## Актуальный контракт CSS и поверхностей · 10.12.2026
+
+Источники: `src/app/globals.css`, `src/styles/tokens.css`, `src/styles/surfaces.css`. Ниже сохранена история предыдущих решений; при расхождении действует этот контракт и исходники.
+
+Каскад: reset → tokens → base → layouts → components → motion → utilities. Композиционные паттерны используют intrinsic sizing, локальные custom properties и fallbacks. Декоративное движение включается только при no-preference; функциональное поведение и доступность сохраняются.
+
+| Роль | Токен | Значение | Применение |
+|---|---|---|---|
+| Flat | --clr-surface-flat | transparent | Навигация, текстовые секции, вопрос конструктора, корзина |
+| Base | --clr-surface-base | #151515 | Страница |
+| Recessed | --clr-surface-recessed | #101010 | Поля ввода, фон сцены |
+| Raised | --clr-surface-raised | #202020 | Карточки, медиа, контролы |
+| Overlay | --clr-surface-overlay | #282828 | Меню, подсказки, cookie-баннер |
+
+Поверхности имеют независимые локальные свойства `--surface-fill`, `--surface-border`, `--surface-radius`, `--surface-shadow`, `--surface-image`, `--surface-backdrop`. По умолчанию прозрачны, без обводки, скругления, тени и размытия. Непрозрачный фон остаётся fallback для эффектов. Тень только у перекрывающих интерфейс панелей; обычные контейнеры плоские. Радиусы только у действий/кнопок и их индикаторов; функциональные линии полей, разделители, focus-visible и selected сохраняются. Физические цвета моделей и фоновые пигменты не являются уровнями элевации.
+
+В Figma: Primitive/Neutral → Semantic/Surface, одна тема; отдельные свойства fill, stroke, corner radius, shadow и background blur. Без нового набора несвязанных цветов.
+
 ## 1. Архитектура и источники
 
 - `src/app/globals.css` задаёт каскад: `@layer theme, base, layouts, components, utilities` и импортирует `tokens.css`, `base.css`, `patterns.css`, `components.css`, `sections.css`, `responsive.css`, `pages.css`.

@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
+import type { DiceType } from '@/lib/catalog';
 import { stages, constructorCopy } from '@/content/constructor';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { SET_ACCENT_KEY, SET_DRAFT_KEY, availableBodyColors, canConfigureSet, cloneSet, createSetDraft, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, getDiceShapes, numeralColors, numeralFonts, availableFillers, type SetConfiguration } from '@/lib/setPrototype';
+import { SET_ACCENT_KEY, SET_DRAFT_KEY, availableBodyColors, canConfigureSet, cloneSet, createSetDraft, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, getDiceShapes, getOrderableShapes, materials, numeralColors, numeralFonts, availableFillers, type SetConfiguration, type SetStyle } from '@/lib/setPrototype';
 import { useCart } from './CartState';
 import ConstructorScene from './ConstructorScene';
+import InspectorMedia, { InspectorStaticMedia } from './InspectorMedia';
 import { mountConstructor } from './constructor-scene';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -29,6 +31,8 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
   const controller = useRef<ReturnType<typeof mountConstructor> | null>(null);
   const current = useRef(createSetDraft()), currentStage = useRef(startStage);
   const [draft,setDraft] = useState(current.current), [stage,setStage] = useState(startStage);
+  const [inspection,setInspection] = useState<{ die: DiceType | null; mediaFirst: boolean }>({die:null,mediaFirst:false});
+  const inspectedDie=inspection.die;
   const [loaded,setLoaded] = useState(false), [ready,setReady] = useState(false), [error,setError] = useState('');
   useEffect(()=>{
     if(!cart.ready || loaded)return;
@@ -59,7 +63,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
         if(url.searchParams.has('step'))url.searchParams.set('step',String([1,2,3,3,4][nextStage]));
         window.history.replaceState(window.history.state,'',url);
       }
-    });
+    }, (die,mediaFirst)=>setInspection(previous=>previous.die===die&&previous.mediaFirst===mediaFirst?previous:{die,mediaFirst}));
     controller.current=scene;
     return()=>{controller.current=null;scene.dispose()};
   },[loaded,error,storageKey]);
@@ -74,25 +78,72 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
     config.style.filler=pick(availableFillers).id;
     controller.current?.applyConfiguration(config,4);
   };
+  const changeStyle=<K extends keyof SetStyle,>(key: K, value: SetStyle[K])=>{
+    const config=current.current;
+    controller.current?.applyConfiguration({...config,style:{...config.style,[key]:value}});
+  };
+  const changeD4=(shape: SetConfiguration['forms']['d4'])=>{
+    const config=current.current;
+    controller.current?.applyConfiguration({...config,forms:{...config.forms,d4:shape}});
+  };
+  const finishing=useRef(false);
+  const [submitted,setSubmitted]=useState(false);
+  const canFinish=ready&&cart.ready&&!error&&canConfigureSet(draft)&&!submitted;
   const finish=()=>{
-    if(!ready||!cart.ready||error||!canConfigureSet(current.current))return;
-    if(editId&&!cart.edit(editId,current.current)){setError(constructorCopy.editError);return}
+    if(finishing.current||!ready||!cart.ready||error||!canConfigureSet(current.current))return;
+    finishing.current=true;
+    if(editId&&!cart.edit(editId,current.current)){finishing.current=false;setError(constructorCopy.editError);return}
     if(!editId)cart.add(current.current);
+    setSubmitted(true);
     try{sessionStorage.removeItem(storageKey)}catch{}
     router.push('/cart');
   };
   return <section className="constructor-experience" data-dice-set-constructor data-step={stage+1} data-ready={ready} data-color={draft.style.bodyColor}>
     <h1 className="constructor-sr-only">{constructorCopy.title}</h1>
-    <ConstructorScene rootRef={sceneHost} />
+    <ConstructorScene rootRef={sceneHost} inspectedDie={inspectedDie} configuration={draft}
+      inspectorPreview={inspectedDie&&inspection.mediaFirst&&<InspectorStaticMedia key={inspectedDie+':'+draft.forms[inspectedDie]} configuration={draft} diceType={inspectedDie} />}
+      inspectorContent={inspectedDie && <>
+        <InspectorMedia key={inspectedDie+':'+draft.forms[inspectedDie]} configuration={draft} diceType={inspectedDie} />
+        <div className="inspect-interactive inspect-purchase cluster">
+          <strong aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
+          <button type="button" className="button button-black" disabled={!canFinish} onClick={finish}>{editId?constructorCopy.save:constructorCopy.inspectBuy}</button>
+        </div>
+        <details className="inspect-interactive inspect-settings">
+          <summary>{constructorCopy.inspectorSettings}</summary>
+          <div className="grid inspect-settings-grid">
+            <InspectorSelect name="bodyColor" label={stages[0].label} value={draft.style.bodyColor} options={availableBodyColors} onChange={value=>changeStyle('bodyColor',value)} />
+            {inspectedDie==='d4'&&<InspectorSelect name="shape" label={stages[1].label} value={draft.forms.d4} options={getOrderableShapes('d4')} onChange={changeD4} />}
+            <InspectorSelect name="numeralFont" label={stages[2].label} value={draft.style.numeralFont} options={numeralFonts} onChange={value=>changeStyle('numeralFont',value)} />
+            <InspectorSelect name="numeralColor" label={stages[3].label} value={draft.style.numeralColor} options={numeralColors} onChange={value=>changeStyle('numeralColor',value)} />
+            <InspectorSelect name="filler" label={stages[4].label} value={draft.style.filler} options={availableFillers} onChange={value=>changeStyle('filler',value)} />
+          </div>
+          <small>{constructorCopy.inspectorSetStyle} · {materials[0].name}</small>
+        </details>
+      </>} />
     <div className="constructor-purchase">
       <span className="constructor-stage-label">{stage+1} / 5 · {stages[stage].label}</span>
       <details className="constructor-help"><summary aria-label={constructorCopy.helpLabel}>?</summary><div><strong>{constructorCopy.helpTitle}</strong><p>{constructorCopy.helpText}</p><Link href="/contacts">{constructorCopy.contact}</Link></div></details>
       <strong className="constructor-price" aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
       <button className="constructor-back" type="button" onClick={()=>navigate(stage-1)} disabled={!ready||stage===0} aria-hidden={stage===0} aria-label={constructorCopy.previousStage}>{constructorCopy.back}</button>
       {stage===4&&!editId&&<button type="button" className="button button-secondary constructor-random" disabled={!ready||Boolean(error)} onClick={randomize}>{constructorCopy.randomSet}</button>}
-      <button type="button" className="button button-fill" disabled={!ready||Boolean(error)||!canConfigureSet(draft)} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?constructorCopy.save:constructorCopy.buy):constructorCopy.next}</button>
+      <button type="button" className="button button-fill" disabled={!canFinish} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?constructorCopy.save:constructorCopy.buy):constructorCopy.next}</button>
       {!availableBodyColors.some(color=>color.id===draft.style.bodyColor)&&<p role="status">{constructorCopy.unavailableColor}</p>}
       {error&&<p role="alert">{error}</p>}
     </div>
   </section>;
+}
+
+function InspectorSelect<T extends string>({name,label,value,options,onChange}: {
+  name: string; label: string; value: T; options: readonly {id:T; name:string}[]; onChange: (value:T)=>void;
+}) {
+  return <label className="inspect-setting">
+    <span>{label}</span>
+    <select name={name} value={value} onChange={event=>{
+      const option=options.find(option=>option.id===event.currentTarget.value);
+      if(option)onChange(option.id);
+    }}>
+      {!options.some(option=>option.id===value)&&<option value={value} disabled>{constructorCopy.inspectorUnavailable}</option>}
+      {options.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}
+    </select>
+  </label>;
 }

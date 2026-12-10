@@ -1,8 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { hero, faqTitle, faq, about } from '@/content/home';
-import { samplePhotos } from '@/content/diceSamples';
+import { hero, faqTitle, faq, about, aboutPhotos } from '@/content/home';
 import { mediaUrl } from '@/lib/catalogMedia';
 import { contactsTitle } from '@/content/contacts';
 import { useEffect, useState } from 'react';
@@ -28,7 +27,7 @@ export default function Storefront() {
   }, []);
   const [photo, setPhoto] = useState(1);
   const [unavailablePhotos, setUnavailablePhotos] = useState<readonly string[]>([]);
-  const currentPhoto = samplePhotos[photo - 1];
+  const currentPhoto = aboutPhotos[photo - 1];
   const movePhoto = (direction: number) => setPhoto(current => (current - 1 + direction + about.photoCount) % about.photoCount + 1);
   return <>
     <section className="wrapper hero hero-centered" aria-labelledby="hero-title">

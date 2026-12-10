@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, createStageMotion, pickerFocusScale, createInspectTap, inspectNeighbor, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta, CAMERA_DISTANCE, CAMERA_HALF_SPAN, facePreviewOrder, facePreviewAt, numeralSwapPose, blendDicePose } from "@/lib/diceMotion";
 import { bodyColors, availableBodyColors, numeralColors, numeralFonts, availableFillers as fillers, cloneSet, fillerPreviewImage, getDiceShapes, getEngravedSetModel } from "@/lib/setPrototype";
 import { cubeOutlinePaths } from "@/lib/cubeOutline";
-import { sceneCopy, inspectDetails } from "@/content/constructor";
+import { sceneCopy } from "@/content/constructor";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { loadCastDie } from "@/lib/castDice";
 import { colorRimLight } from "@/lib/rimLight";
@@ -18,8 +18,9 @@ import { gsap } from 'gsap';
  * @param {() => import('@/lib/setPrototype').SetConfiguration} getConfiguration
  * @param {number} initialStage
  * @param {(config: import('@/lib/setPrototype').SetConfiguration, stage: number) => void} onState
+ * @param {(diceType: import('@/lib/catalog').DiceType | null, mediaFirst: boolean) => void} onInspect
  */
-export function mountConstructor(host, assetBase, getConfiguration, initialStage, onState) {
+export function mountConstructor(host, assetBase, getConfiguration, initialStage, onState, onInspect) {
  const abort=new AbortController(),onDispose=[],observers=new Set(),frames=new Set(),timers=new Set(),timelines=new Set();
  const rendererControls={};
  let disposed=false;
@@ -155,7 +156,7 @@ const scroller=host.querySelector('.colors'),paletteMotion=matchMedia('(prefers-
 let visualScroll=0,scrollTarget=0,scrollRaf=0,scrollLast=0,horizontal=0,shapeDrag=null;
 const sceneMotion=createStageMotion(0);
 let canvasClock=false,scenePaused=false,sceneRate=1,sceneStep=0;
-let inspectPhase='group',inspectIndex=null,inspectStage=0,inspectWheelUntil=0;
+let inspectPhase='group',inspectIndex=null,inspectStage=0,inspectWheelUntil=0,fallbackInspection=false;
 screen.dataset.inspect=inspectPhase;
 const sceneReady=()=>!sceneMotion.moving&&!scenePaused&&sceneMotion.progress===Math.round(visualScroll);
 const grabActive=()=>screen.dataset.grab==='true';
@@ -164,32 +165,42 @@ const grabReady=()=>sceneReady()&&inspectPhase==='group'&&!grabActive()&&[0,1,4]
 let inspectTap=createInspectTap();
 
 const inspectHeading=host.querySelector('.inspect-heading'),inspectInfo=host.querySelector('.inspect-info');
+function notifyInspection(){
+ const active=inspectPhase!=='group'&&inspectIndex!==null;
+ const mediaFirst=active&&(fallbackInspection||paletteMotion.matches);
+ screen.dataset.inspectMedia=String(mediaFirst);
+ onInspect(active?dice[inspectIndex].shape:null,mediaFirst);
+}
+function fallbackInspect(){
+ if(inspectPhase==='group')return;
+ if(inspectPhase==='exiting'){inspectFinished('group');return}
+ fallbackInspection=true;showInspect(inspectIndex,'inspect');
+}
 function showInspect(index,phase){
  inspectIndex=index;inspectPhase=phase;screen.dataset.inspect=phase;
  const active=phase!=='group';inspectHeading.hidden=inspectInfo.hidden=!active;
  inspectInfo.inert=phase!=='inspect';
  gsap.killTweensOf(inspectInfo);
- if(phase==='inspect'&&!paletteMotion.matches)gsap.fromTo(inspectInfo,{opacity:0},{opacity:1,duration:.35,ease:'sine.out'});
+ if(phase==='inspect'&&!paletteMotion.matches&&!fallbackInspection)gsap.fromTo(inspectInfo,{opacity:0},{opacity:1,duration:.35,ease:'sine.out'});
  else gsap.set(inspectInfo,{opacity:phase==='inspect'?1:0});
- if(active&&index!==null){
-  const {title:name,description}=inspectDetails[dice[index].shape];
-  const title=dice[index].shape==='d4'?sceneCopy.d4TitlePrefix+getDiceShapes('d4').find(form=>form.id===(scrollState.shape==='pyramid'?'pyramid':'crystal')).name:name;
-  host.querySelector('[data-inspect-title]').textContent=title;
-  host.querySelector('[data-inspect-description]').textContent=description;
-  host.querySelector('[data-inspect-meta]').textContent=(index+1)+' / 7';
- }
+ notifyInspection();
  reflectControls(visualScroll);
 }
 function openInspect(index){
  if(index==null||(!groupReady()&&inspectPhase==='group')||inspectPhase==='exiting')return;
  if(inspectPhase==='group')inspectStage=visualScroll;
- if(!rendererControls.canInspect?.()||(inspectPhase!=='group'&&inspectIndex===(index===7?0:index)))return;
- showInspect(index===7?0:index,'entering');
- rendererControls.beginInspect(index===7?0:index);
+ const slot=index===7?0:index;
+ if(inspectPhase!=='group'&&inspectIndex===slot)return;
+ if(fallbackInspection||!rendererControls.canInspect?.()){
+  fallbackInspection=true;showInspect(slot,'inspect');return;
+ }
+ showInspect(slot,'entering');
+ rendererControls.beginInspect(slot);
 }
 function closeInspect(){
  if(inspectPhase==='group'||inspectPhase==='exiting')return;
  inspectWheelUntil=performance.now()+280;
+ if(fallbackInspection){inspectFinished('group');return}
  showInspect(inspectIndex,'exiting');
  rendererControls.endInspect?.();
 }
@@ -198,6 +209,7 @@ function stepInspect(direction){
  openInspect(inspectNeighbor(inspectIndex,direction));
 }
 function inspectFinished(phase){
+ if(phase==='group')fallbackInspection=false;
  showInspect(phase==='group'?null:inspectIndex,phase);
  if(phase==='group')sceneEl.focus({preventScroll:true});
 }
@@ -640,13 +652,11 @@ listen(sceneEl,'keydown',event=>{
  event.preventDefault();stepGroup(event.key==='ArrowRight'?1:-1);
 });
 listen(host.querySelector('[data-inspect-close]'),'click',closeInspect);
-listen(host.querySelector('[data-inspect-prev]'),'click',()=>stepInspect(-1));
-listen(host.querySelector('[data-inspect-next]'),'click',()=>stepInspect(1));
-listen(window,'keydown',event=>{if(event.key==='Escape'&&inspectPhase!=='group'){event.preventDefault();closeInspect()}});
+listen(window,'keydown',event=>{if(event.key==='Escape'&&inspectPhase!=='group'&&!host.querySelector('.inspect-media-dialog[open]')){event.preventDefault();closeInspect()}});
 let inspectPointer=null;
 listen(screen,'pointerdown',event=>{
- if(inspectPhase==='group'||inspectPhase==='exiting'||event.button!==0||event.target.closest('button,.motion-debug'))return;
- const hero=sceneEl.contains(event.target)&&rendererControls.inspectHeroHit?.(event.clientX,event.clientY);
+ if(inspectPhase==='group'||inspectPhase==='exiting'||event.button!==0||event.target.closest('button,.motion-debug,.inspect-interactive'))return;
+ const hero=screen.dataset.inspectMedia!=='true'&&sceneEl.contains(event.target)&&rendererControls.inspectHeroHit?.(event.clientX,event.clientY);
  inspectPointer={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,hero,moved:false};
  screen.setPointerCapture(event.pointerId);
  if(hero)rendererControls.startInspectRotation?.();
@@ -831,6 +841,7 @@ function routeWheel(event){
  if(grabActive()){event.preventDefault();return}
  const now=performance.now();
  if(inspectPhase!=='group'||now<inspectWheelUntil){
+  if(inspectPhase!=='group'&&event.target.closest('.inspect-interactive'))return;
   event.preventDefault();
   if(inspectPhase==='group'||inspectPhase==='exiting'){inspectWheelUntil=now+180;return}
   if(now<inspectWheelUntil){inspectWheelUntil=now+180;return}
@@ -906,7 +917,7 @@ let lastWidth=host.clientWidth,lastHeight=host.clientHeight;
   host.style.setProperty('--constructor-height',lastHeight+'px');
   scrollToStage(stage,true);readScroll();
  }).observe(host);
-listen(paletteMotion,'change',readScroll);
+listen(paletteMotion,'change',()=>{readScroll();notifyInspection()});
 const motionDebug=host.querySelector('.motion-debug');
 motionDebug.hidden=!debugPaths;
 const debugHistory=[];
@@ -947,7 +958,7 @@ if(debugPaths){
   sceneMotion.durations[Number(input.dataset.motionDuration)]=value;input.value=String(value);
  });}
 }
-const preview={dice,palette,pickRenderedDie:(x,y)=>rendererControls.pickRenderedDie?.(x,y),setDieState,get selected(){return selected},selectColor,get path(){return path},setPath,reflectPath,setFallback,get scrollState(){return scrollState},advanceScene,setCanvasClock(active){canvasClock=active;if(!active&&!scenePaused){sceneMotion.request(Math.round(scrollTarget),true);scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);reflectControls(visualScroll)}},get sceneMoving(){return sceneMotion.moving},get sceneProgress(){return sceneMotion.progress},get motionPaused(){return scenePaused},get groupDirection(){return rendererControls.readGroupDirection?.()??fallbackFlow.direction},get groupVelocity(){return rendererControls.readGroupVelocity?.()??fallbackFlow.velocity},get inspectPhase(){return inspectPhase},get inspectIndex(){return inspectIndex},inspectFinished,grabReady,grabFinished(){screen.dataset.grab="false";reflectControls(visualScroll)},cancelGrabPointer,get focusIndex(){return focusIndex},orbitSlots,chooseFocus,get font(){return activeFont},get ink(){return activeInk},get filler(){return legacyFiller??fillers[fillerIndex].id},get fillerLayout(){return fillerScroll.dataset.layout},get configuration(){return configuration()}};
+const preview={dice,palette,pickRenderedDie:(x,y)=>rendererControls.pickRenderedDie?.(x,y),setDieState,get selected(){return selected},selectColor,get path(){return path},setPath,reflectPath,setFallback,get scrollState(){return scrollState},advanceScene,setCanvasClock(active){canvasClock=active;if(!active&&!scenePaused){sceneMotion.request(Math.round(scrollTarget),true);scrollState=constructorScrollAt(sceneMotion.progress,horizontal,false);reflectControls(visualScroll)}},get sceneMoving(){return sceneMotion.moving},get sceneProgress(){return sceneMotion.progress},get motionPaused(){return scenePaused},get groupDirection(){return rendererControls.readGroupDirection?.()??fallbackFlow.direction},get groupVelocity(){return rendererControls.readGroupVelocity?.()??fallbackFlow.velocity},get inspectPhase(){return inspectPhase},get inspectIndex(){return inspectIndex},inspectFinished,fallbackInspect,grabReady,grabFinished(){screen.dataset.grab="false";reflectControls(visualScroll)},cancelGrabPointer,get focusIndex(){return focusIndex},orbitSlots,chooseFocus,get font(){return activeFont},get ink(){return activeInk},get filler(){return legacyFiller??fillers[fillerIndex].id},get fillerLayout(){return fillerScroll.dataset.layout},get configuration(){return configuration()}};
 applyScroll(0);readScroll();
 
 // Report committed choices to the owning React component.
@@ -966,9 +977,10 @@ function emitConstructorState(next=getConfiguration()){
   lastPublishedConfig=next;lastPublishedStage=stage;onState(next,stage);
  }
 }
-/** @param {import('@/lib/setPrototype').SetConfiguration} config @param {number} index */
+/** @param {import('@/lib/setPrototype').SetConfiguration} config @param {number} [index] */
 function initializeConstructor(config,index){
- if(!config?.style||!config.forms||!Number.isInteger(index)||index<0||index>4)return;
+ if(!config?.style||!config.forms||(index!==undefined&&(!Number.isInteger(index)||index<0||index>4)))return;
+ if(index===undefined&&inspectPhase!=='inspect')return;
  initialized=false;
  const color=allPalette.find(item=>item[0]===config.style.bodyColor);
  if(color)selectColor(color);
@@ -985,7 +997,13 @@ function initializeConstructor(config,index){
   fillerPicker.sync(-1);
  }
  horizontal=config.forms.d4==='pyramid'?1:0;shapePicker.sync(horizontal);selectShape(horizontal,true);
- scrollTarget=index;sceneMotion.request(index,true);scrollToStage(index,true);applyScroll(index);
+ if(index!==undefined){
+  scrollTarget=index;sceneMotion.request(index,true);scrollToStage(index,true);applyScroll(index);
+ }else{
+  // Preserve the inspected logical type and the current stage.
+  applyScroll(visualScroll);
+  rendererControls.updateConstructor?.();
+ }
  initialized=true;emitConstructorState(config);
 }
 
@@ -1012,7 +1030,7 @@ if(renderer){
  let studioMap=null,lastStudio=post.studio;
  let lost=false,activeShell=preview.selected[3],paintedShell=activeShell,paint=null,frame=0,last=0,loaded=false;
  const flow=createDiceMotion(preview.path,gsap.parseEase("sine.inOut"),{cyclePaths:true});
- let numeralTime=0,faceTime=0,swap=null,fontRevision=0,fillerOffset=null,shapeOffset=null,manualFace=null;
+ let numeralTime=0,faceTime=0,swap=null,fontRevision=0,fillerOffset=null,shapeOffset=null,manualFace=null,inspectedShape=null;
  // Inspection is local to the same scene. A seekable GSAP clock is advanced by the render loop.
  const INSPECT={enter:900,exchange:700,exit:900,brake:500,dim:.18,idle:1200,faceTurn:700},GRAB={enter:260,exit:320,dim:.28,scale:1.16};
  let inspection=null,removeRenderControls=()=>{};
@@ -1105,6 +1123,7 @@ if(renderer){
   if(die.inspectDim!==dim){
    die.inspectDim=dim;die.cast?.setInspectionDim(dim);
    die.el.style.opacity=String(dim);
+   die.el.style.setProperty("--die-dim",String(1-dim));
   }
   return {pose,quaternion};
  }
@@ -1121,6 +1140,7 @@ rendererControls.endGrab=()=>{
   if(motion.matches||lost||document.hidden){advanceInspect(GRAB.exit);positionFlow(true);render()}
 };
  rendererControls.beginInspect=slot=>{
+  inspectedShape=preview.scrollState.shape;
   const first=!inspection;
   inspectLeg('entering',slot,first?INSPECT.enter:INSPECT.exchange,first);
   if(motion.matches||document.hidden){advanceInspect(inspection.duration);positionFlow(true);render()}
@@ -1237,6 +1257,7 @@ rendererControls.endGrab=()=>{
    die.lastPose=pose;
    if(die.object){
     die.object.visible=pose.visible;
+    die.object.userData.inspectionMask=[i+1,die.inspectDim??1];
     die.object.position.set(pose.x,pose.y,pose.z);
     die.object.scale.setScalar(Math.max(.00001,pose.radius));
     die.object.quaternion.copy(quaternion);
@@ -1273,12 +1294,17 @@ rendererControls.endGrab=()=>{
   const focal=inspection?dice[inspection.grab?inspection.slot:physicalIndex(inspection.slot)]:state.stage==='numerals'?numeralHero():front;
   const p=focal?.lastPose,focus=p?CAMERA_DISTANCE-p.z:CAMERA_DISTANCE;
   const range=Math.max(state.stage==='filler'?.34:.13,(p?.radius??.16)*1.3);
-  post.render(focus,range,motion.matches,frameMs);
+  post.render(focus,range,motion.matches,frameMs,Boolean(inspection));
   host.dataset.renderPipeline=post.supported&&post.settings.enabled?'cinematic':'original';
   for(const die of dice)if(die.cast&&die.el.dataset.loadState!=='ready')preview.setDieState(die,'ready');
  };
  rendererControls.updateConstructor=()=>{
   const state=preview.scrollState;
+  if(inspection&&!inspection.grab&&inspection.slot===0&&inspectedShape!==state.shape){
+   inspectedShape=state.shape;
+   inspection.order=nearestFace(dice[physicalIndex(0)],inspection.rotation);
+   inspection.faceTime=0;inspection.resume=null;
+  }
   if(motion.matches||lost)swap=null;
   positionFlow(true);if(!loaded||motion.matches||lost)render();
  };
@@ -1370,7 +1396,7 @@ rendererControls.endGrab=()=>{
     preview.cancelGrabPointer();
     if(inspection){
      const grab=inspection.grab;inspection.tween.kill();inspection=null;
-     if(grab)preview.grabFinished();else preview.inspectFinished('group');
+     if(grab)preview.grabFinished();else preview.fallbackInspect();
     }
    }
    flow.cancelFocus();flow.request(preview.path,true);syncMorphState();positionFlow(true);
@@ -1422,6 +1448,7 @@ rendererControls.endGrab=()=>{
    cast.preparePaint(paint.shell);
    cast.paintProgress.value=die.cast?.paintProgress.value??0;
   }
+  cast.setInspectionDim(die.inspectDim??1);
   cast.setInk(preview.ink);
   cast.setFoil(preview.filler==='foil');
   const framed=frameSetModel(cast.scene);
@@ -1462,6 +1489,7 @@ rendererControls.endGrab=()=>{
   preview.setCanvasClock(false);
   for(const die of dice)setDieState(die,'fallback');
   host.dataset.graphics='fallback';
+  fallbackInspect();
   console.warn('Constructor scene fallback',error);
  });
  return {applyConfiguration:initializeConstructor,goToStage:scrollToStage,dispose};

@@ -33,11 +33,13 @@ export const faq = [
   { question: 'Как связаться с вами?', answer: 'Наш Telegram-канал — @abraxdice.' },
 ];
 
+export const aboutPhotos = ["photo-13", "photo-15", "photo-01"].map(id => samplePhotos.find(photo => photo.id === id)!);
+
 export const about = {
   "title": "О нас",
   "galleryLabel": "Фотографии кубиков и упаковки",
   "photoLabel": "Фото",
-  "photoCount": samplePhotos.length,
+  "photoCount": aboutPhotos.length,
   "photoUnavailable": "Фото недоступно",
   "previousPhoto": "Предыдущее фото",
   "nextPhoto": "Следующее фото",

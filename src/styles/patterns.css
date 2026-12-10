@@ -1,6 +1,6 @@
 @layer layouts {
   .wrapper {
-    inline-size: min(100% - var(--gutter) * 2, var(--content-max));
+    inline-size: min(100% - var(--wrapper-gutter, var(--gutter)) * 2, var(--wrapper-max, var(--content-max)));
     margin-inline: auto;
   }
 
@@ -73,5 +73,5 @@
   }
 
 
-  .box { padding: var(--box-padding, var(--space-2)); border: var(--box-border, var(--border-default)); border-radius: var(--radius-md); }
+  .box { padding: var(--box-padding, var(--space-2)); border: var(--box-border, var(--border-none)); border-radius: var(--radius-panel); }
 }

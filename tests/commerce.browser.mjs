@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { stages, sceneCopy } from '../src/content/constructor.ts';
 import { siteTitle } from '../src/content/common.ts';
+import { mediaForSet } from '../src/lib/catalogMedia.ts';
 import { evaluationValue, cartTotal, waitForValue, localBase } from './browser-assertions.mjs';
 
 // Run against a running dev server, static preview, or deployed project site.
@@ -110,6 +111,39 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
     const headingEmptyCart = () => until('document.querySelector("main .empty-state h2")?.textContent === "Пока ничего нет"');
     const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")');
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
+    await t.test('surfaces use neutral elevation and keep only functional edges',async()=>{
+      await fresh(1440);
+      const surfaces=async selectors=>evaluate('('+((selectors)=>{
+        const palette=document.createElement('span');
+        document.body.append(palette);
+        const resolve=token=>{palette.style.backgroundColor='var('+token+')';return getComputedStyle(palette).backgroundColor};
+        const result=selectors.map(([selector,token,overlay=false,field=false])=>{
+          const el=document.querySelector(selector);if(!el)return {selector,missing:true};
+          const c=getComputedStyle(el);
+          return {selector,fill:c.backgroundColor===resolve(token),square:c.borderRadius==='0px',
+            border:[c.borderTopWidth,c.borderRightWidth,c.borderBottomWidth,c.borderLeftWidth].every((v,i)=>v===(field&&i===2?'1px':'0px')),
+            shadow:overlay?c.boxShadow!=='none':c.boxShadow==='none',
+            blur:c.backdropFilter==='none',image:c.backgroundImage==='none'};
+        });
+        palette.remove();return result;
+      }).toString()+')('+JSON.stringify(selectors)+')');
+      const check=async selectors=>{for(const r of await surfaces(selectors)){assert.ok(!r.missing&&r.fill&&r.square&&r.border&&r.shadow&&r.blur&&r.image,JSON.stringify(r))}};
+      await check([['.topbar-surface','--clr-surface-flat'],['.cookie-banner','--clr-surface-overlay',true],['.product','--clr-surface-raised'],['.contact-form textarea','--clr-surface-recessed',false,true],['.delivery-map','--clr-surface-raised']]);
+      await press('Принять');await absent(notice);
+      await open('contacts/');
+      await check([['.contact-form input','--clr-surface-recessed',false,true]]);
+      await send('Emulation.setFocusEmulationEnabled',{enabled:true});
+      await evaluate('document.querySelector(".contact-form input").focus()');
+      assert.equal(await evaluate('getComputedStyle(document.activeElement).outlineStyle'),'solid');
+      await viewport(390,844);
+      await open('constructor/');
+      await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
+      await check([['.question','--clr-surface-flat'],['.topbar-surface','--clr-surface-flat']]);
+      await evaluate('document.querySelector(".topbar-menu-toggle").click()');
+      await until('document.querySelector(".topbar-menu-toggle").getAttribute("aria-expanded")==="true"');
+      await check([['.topbar-links','--clr-surface-overlay',true]]);
+      await evaluate('document.querySelector(".topbar-menu-toggle").click()');
+    });
     await t.test('constructor uses native DOM and leaves its scene on navigation', async()=>{
       for(const [width,height] of [[1440,900],[390,844]]){
         await reset(width);await viewport(width,height);await open('constructor/');
@@ -165,10 +199,12 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
         await reset(width);await viewport(width,height);
         const snapshot=()=>evaluate('(()=>{const h=document.querySelector("header.topbar"),n=h?.querySelector(".topbar-inner");if(!n)return null;const r=n.getBoundingClientRect();return {links:[...h.querySelectorAll("nav a")].map(a=>[a.textContent,a.getAttribute("href")]),left:r.left,right:document.documentElement.clientWidth-r.right,background:getComputedStyle(h).backgroundColor,visible:getComputedStyle(h).opacity,position:getComputedStyle(h).position}})()');
         const home=await snapshot();
+        assert.ok(await evaluate('document.querySelector(".topbar-cart .icon").getBoundingClientRect().width>0'));
         assert.ok(home && home.left<=32.5 && home.right<=32.5 && home.background==="rgba(0, 0, 0, 0)",JSON.stringify(home));
         await open('constructor/');
         await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
         assert.deepEqual(await snapshot(),home);
+        assert.ok(await evaluate('document.querySelector(".topbar-cart .icon").getBoundingClientRect().width>0'));
         assert.equal(await evaluate('document.querySelectorAll("header.topbar").length'),1);
         assert.ok(await fits());
         if(width<928){
@@ -224,7 +260,7 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       assert.ok(await evaluate('document.querySelector(".topbar .topbar-brand-mark img").src.endsWith("/abrax-emblem-on-dark.svg")'));
       assert.ok(await fits());
     });
-    await t.test('home keeps one hero action and shows all numbered review photos',async()=>{
+    await t.test('home keeps one hero action and shows selected review photos',async()=>{
       await reset(1440);
       assert.equal(await evaluate('document.querySelectorAll(".hero-copy a").length'),1);
       await absent('.hero-slider-controls');
@@ -232,19 +268,160 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await absent('main .benefits');
       assert.ok(await evaluate('!!document.querySelector(".about-logo[src$=\\"abrax-lockup-on-dark.svg\\"]")'));
       assert.equal(await evaluate('getComputedStyle(document.querySelector("#about figure img")).objectFit'),'cover');
-      await until('document.querySelector("#about figure figcaption")?.textContent?.trim()==="Фото 1 из 36"');
+      await until('document.querySelector("#about figure figcaption")?.textContent?.trim()==="Фото 1 из 3"');
       await evaluate('document.querySelector("#about figure").scrollIntoView({block:"center",behavior:"instant"})');
-      for(let number=1;number<=36;number++){
+      for(const [index,number] of [13,15,1].entries()){
         await until('(()=>{const img=document.querySelector("#about figure img");return img?.complete&&img.naturalWidth>0&&img.getAttribute("src").endsWith("/"+'+number+'+".jpg")})()');
-        assert.equal(await evaluate('document.querySelector("#about figure figcaption").textContent.trim()'),'Фото '+number+' из 36');
-        if(number<36)await press('Следующее фото');
+        assert.equal(await evaluate('document.querySelector("#about figure figcaption").textContent.trim()'),'Фото '+(index+1)+' из 3');
+        if(index<2)await press('Следующее фото');
       }
       await press('Следующее фото');
-      await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 1 из 36"');
+      await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 1 из 3"');
       await press('Предыдущее фото');
-      await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 36 из 36"');
+      await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 3 из 3"');
+      assert.equal(await evaluate('document.querySelector("#about figure img").dataset.mediaId'),"photo-01");
       await viewport(390,844);
       assert.ok(await fits());
+    });
+    await t.test('inspector content follows the selected die without visible navigation controls',async()=>{
+      await reset(1440);
+      await open('constructor/');
+      const diag='document.querySelector(".constructor-scene")?.constructorDiagnostics';
+      await until(diag+'?.dice.every(d=>d.cast)');
+      await evaluate('document.querySelector(".scene").focus()');
+      const key=async(key,code,vk)=>{for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode:vk,...(type==='keyDown'&&key==='Enter'?{text:'\r'}:{})})};
+      await key('Enter','Enter',13);
+      await until(diag+'.inspectPhase==="inspect"');
+      assert.ok(await evaluate('document.querySelector("[data-inspect-title]").textContent.startsWith("D20")'));
+      assert.ok(await evaluate('document.querySelector("[data-inspect-description]").textContent.length>0'));
+      assert.equal(await evaluate('document.querySelectorAll("[data-inspect-meta],[data-inspect-prev],[data-inspect-next]").length'),0);
+      const assertMedia=async()=>{
+        const config=await evaluate(diag+'.configuration');
+        const shape=await evaluate(diag+'.dice['+await evaluate(diag+'.inspectIndex')+'].shape');
+        const media=mediaForSet(config,shape);
+        await until('JSON.stringify([...document.querySelectorAll(".inspect-thumbs [data-media-id]")].map(e=>e.dataset.mediaId))==='+JSON.stringify(JSON.stringify([...media.photos,...media.videos].map(entry=>entry.asset.id))));
+      };
+      await assertMedia();
+      await evaluate('document.querySelector(".inspect-thumb").focus()');
+      await key('Enter','Enter',13);
+      await until('document.querySelector(".inspect-media-dialog").open&&document.querySelector(".inspect-media-stage img")?.naturalWidth>0');
+      await key('Escape','Escape',27);
+      await until('!document.querySelector(".inspect-media-dialog").open&&'+diag+'.inspectPhase==="inspect"');
+      assert.ok(await evaluate('document.activeElement.matches(".inspect-thumb")'));
+      await evaluate('document.querySelector(".inspect-thumb[data-media-id^=video-]").focus()');
+      await key('Enter','Enter',13);
+      await until('document.querySelector(".inspect-media-dialog").open&&document.querySelector(".inspect-media-stage video")?.readyState>=1');
+      assert.ok(await evaluate('document.querySelector(".inspect-media-stage video").paused&&!document.querySelector(".inspect-media-stage video").autoplay'));
+      await key('Escape','Escape',27);
+      await until('!document.querySelector(".inspect-media-dialog").open');
+      await evaluate('document.querySelector(".scene").focus()');
+      for(let i=0;i<7;i++){
+        const previous=await evaluate(diag+'.inspectIndex');
+        await key('ArrowRight','ArrowRight',39);
+        await until(diag+'.inspectPhase==="inspect"&&'+diag+'.inspectIndex==='+((previous+1)%7));
+        const shape=await evaluate(diag+'.dice['+((previous+1)%7)+'].shape');
+        await until('document.querySelector("[data-inspect-title]").textContent.startsWith('+JSON.stringify(shape.toUpperCase())+')');
+        await assertMedia();
+      }
+      await key('Escape','Escape',27);
+      await until(diag+'.inspectPhase==="group"&&document.querySelector(".inspect-info").hidden');
+    });
+    await t.test('inspector has static media for reduced motion and WebGL failure',async()=>{
+      await reset(390);await open('constructor/');
+      const diag='document.querySelector(".constructor-scene")?.constructorDiagnostics';
+      const key=async(key,code,vk)=>{for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode:vk,...(type==='keyDown'&&key==='Enter'?{text:'\r'}:{})})};
+      const openInspector=async()=>{
+        await until(diag+'?.dice.length===8');
+        await evaluate('document.querySelector(".scene").focus()');
+        await key('Enter','Enter',13);
+        await until(diag+'.inspectPhase==="inspect"');
+        await until('document.querySelector(".inspect-static-media img")?.naturalWidth>0');
+      };
+      await until(diag+'?.dice.every(d=>d.cast)');
+      await openInspector();
+      const slot=await evaluate(diag+'.inspectIndex');
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".scene canvas")).visibility'),'hidden');
+      assert.ok(await evaluate('(()=>{const a=document.querySelector(".scene").getBoundingClientRect(),b=document.querySelector(".inspect-static-media").getBoundingClientRect();return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top})()'));
+      assert.equal(await evaluate('document.querySelectorAll(".scene canvas").length'),1);
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+      await absent('.inspect-static-media');
+      assert.equal(await evaluate(diag+'.inspectIndex'),slot);
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      await until('document.querySelector(".inspect-static-media img")?.naturalWidth>0');
+      assert.equal(await evaluate(diag+'.inspectIndex'),slot);
+      const {identifier}=await send('Page.addScriptToEvaluateOnNewDocument',{source:`const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl'||type==='webgl2'||type==='experimental-webgl'?null:original.call(this,type,...args)}`});
+      try{
+        await open('constructor/');
+        await until('document.querySelector(".constructor-scene")?.dataset.graphics==="fallback"');
+        await openInspector();
+        assert.equal(await evaluate('document.querySelectorAll(".scene canvas").length'),0);
+        const first=await evaluate(diag+'.inspectIndex');
+        await key('ArrowRight','ArrowRight',39);
+        await until(diag+'.inspectIndex==='+((first+1)%7));
+        await until('document.querySelector(".inspect-static-media img")?.naturalWidth>0');
+        await key('Escape','Escape',27);
+        await until(diag+'.inspectPhase==="group"');
+        await openInspector();
+        await press('Купить набор');await atCart();await count(1);
+      }finally{await send('Page.removeScriptToEvaluateOnNewDocument',{identifier})}
+    });
+    await t.test('inspector purchases and edits the complete set',async()=>{
+      await reset(390);await open('constructor/');
+      const diag='document.querySelector(".constructor-scene")?.constructorDiagnostics';
+      const enter=async()=>{
+        await until(diag+'?.dice.every(d=>d.cast)');
+        await evaluate('document.querySelector(".scene").focus()');
+        for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13,...(type==='keyDown'?{text:'\r'}:{})});
+        await until(diag+'.inspectPhase==="inspect"');
+      };
+      await enter();
+      await evaluate('(()=>{const b=document.querySelector(".inspect-purchase button");b.click();b.click()})()');
+      await atCart();await count(1);assert.equal(await total(),700);
+      const originalId=await evaluate('document.querySelector("main article").dataset.cartId');
+      await open('constructor/?edit='+encodeURIComponent(originalId));await enter();
+      await evaluate('(()=>{document.querySelector(".inspect-settings").open=true;const e=document.querySelector(".inspect-setting select[name=bodyColor]");e.value="green";e.dispatchEvent(new Event("change",{bubbles:true}))})()');
+      await until(diag+'.configuration.style.bodyColor==="green"');
+      await press('Сохранить изменения');await atCart();await count(1);
+      assert.equal(await evaluate('document.querySelector("main article").dataset.cartId'),originalId);
+      assert.match(await cartLine(),/Зелёный/);assert.equal(await total(),700);
+    });
+    await t.test('inspector settings update the same draft without changing stage',async()=>{
+      await reset(1440);
+      await open('constructor/');
+      const diag='document.querySelector(".constructor-scene")?.constructorDiagnostics';
+      await until(diag+'?.dice.every(d=>d.cast)');
+      await evaluate('document.querySelector(".scene").focus()');
+      const key=async(key,code,vk)=>{for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode:vk,...(type==='keyDown'&&key==='Enter'?{text:'\r'}:{})})};
+      await key('Enter','Enter',13);
+      await until(diag+'.inspectPhase==="inspect"');
+      const scroll=await evaluate('document.querySelector(".constructor-scroll").scrollTop');
+      await key('ArrowRight','ArrowRight',39);
+      await until(diag+'.inspectIndex===6&&'+diag+'.inspectPhase==="inspect"');
+      await key('ArrowRight','ArrowRight',39);
+      await until(diag+'.inspectIndex===0&&'+diag+'.inspectPhase==="inspect"');
+      await press('Настройки набора');
+      const choose=async(name,value)=>{
+        await evaluate('(()=>{const e=document.querySelector(".inspect-setting select[name="+JSON.stringify('+JSON.stringify(name)+')+"]");e.value='+JSON.stringify(value)+';e.dispatchEvent(new Event("change",{bubbles:true}));return true})()');
+        await until('document.querySelector(".inspect-setting select[name="+JSON.stringify('+JSON.stringify(name)+')+"]").value==='+JSON.stringify(value));
+      };
+      await choose('bodyColor','green');
+      await choose('numeralFont','avqest');
+      await choose('numeralColor','silver');
+      await choose('filler','foil');
+      await choose('shape','pyramid');
+      await until(diag+'.configuration.forms.d4==="pyramid"&&'+diag+'.scrollState.shape==="pyramid"');
+      await until('document.querySelector(".constructor-scene").dataset.loadedFont==="avqest"');
+      const config=await evaluate(diag+'.configuration');
+      assert.deepEqual(config.style,{material:'resin',bodyColor:'green',numeralFont:'avqest',numeralColor:'silver',filler:'foil'});
+      assert.equal(await evaluate(diag+'.inspectIndex'),0);
+      assert.equal(await evaluate(diag+'.inspectPhase'),'inspect');
+      assert.equal(await evaluate('document.querySelector(".constructor-scroll").scrollTop'),scroll);
+      assert.equal(await evaluate('document.querySelector(".constructor-scene").dataset.setInk'),'silver');
+      await key('Escape','Escape',27);
+      await until(diag+'.inspectPhase==="group"');
+      await send('Page.reload');
+      await until(diag+'?.configuration?.forms.d4==="pyramid"');
+      assert.deepEqual(await evaluate(diag+'.configuration'),config);
     });
     await t.test('approved palette and retired draft compatibility',async()=>{
       await reset(1440);
@@ -486,6 +663,41 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
         assert.equal(result.ghost,0,'distance attenuation never creates coverage outside the original silhouette');
       }
     });
+    await t.test('inspection softness only changes dimmed dice pixels',async()=>{
+      await reset(1440);
+      await open('constructor/?renderDebug=1');
+      const diag='document.querySelector(".constructor-scene")?.constructorDiagnostics';
+      await until(diag+'?.dice.every(d=>d.cast)&&document.querySelector("[data-render-controls]")');
+      await evaluate('document.querySelector(".scene").focus()');
+      for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+      await until(diag+'.inspectPhase==="inspect"');
+      const result=await evaluate(`(()=>{
+        if(document.querySelector(".constructor-scene").dataset.renderPipeline!=="cinematic")return {supported:false};
+        const panel=document.querySelector('[data-render-controls]');
+        const set=(name,value)=>{const control=panel.querySelector('[data-setting="'+name+'"]');if(control.type==='checkbox')control.checked=value;else control.value=String(value);control.dispatchEvent(new Event('input',{bubbles:true}))};
+        const source=document.querySelector('.scene canvas'),canvas=document.createElement('canvas');
+        set('adaptive',false);set('bloom',false);
+        canvas.width=source.width;canvas.height=source.height;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        const capture=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0);return ctx.getImageData(0,0,canvas.width,canvas.height).data};
+        set('inspectionBlur',0);const before=capture();
+        set('inspectionBlur',1.5);const after=capture();
+        let changed=0,heroChanged=0,alphaChanged=0;
+        for(let i=0;i<before.length;i+=4){
+          const x=(i/4%canvas.width)/canvas.width,y=Math.floor(i/4/canvas.width)/canvas.height;
+          if(before[i+3]!==after[i+3])alphaChanged++;
+          if(before[i]!==after[i]||before[i+1]!==after[i+1]||before[i+2]!==after[i+2]){
+            changed++;if(Math.abs(x-.5)<.12&&Math.abs(y-.5)<.12)heroChanged++;
+          }
+        }
+        return {supported:true,changed,heroChanged,alphaChanged};
+      })()`);
+      assert.ok(result.supported,'postprocessing required for this visual check');
+      assert.ok(result.changed>10,JSON.stringify(result));
+      assert.equal(result.heroChanged,0,JSON.stringify(result));
+      assert.equal(result.alphaChanged,0,JSON.stringify(result));
+      console.log('INSPECT_SOFTNESS',result);
+    });
     await t.test('legacy constructor links preserve step, preset, edit and fragment',async()=>{
       await reset(390);
       for(const query of ['?step=2&preset=demo-2#preview','?step=4&edit=missing-id']) {
@@ -569,7 +781,7 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics?.dice.length===8');
       assert.equal(await sceneEvaluate('document.querySelectorAll(".scene .die:not([hidden])").length'),7);
       await accent('red','gold');
-      const themeColors = () => evaluate('(() => { const root = getComputedStyle(document.documentElement); return { background: getComputedStyle(document.body).backgroundColor, surface: (() => { const el = document.createElement("div"); el.style.backgroundColor = "var(--color-surface)"; document.body.append(el); const color = getComputedStyle(el).backgroundColor; el.remove(); return color; })(), aurora: root.getPropertyValue("--aurora-primary") }; })()');
+      const themeColors = () => evaluate('(() => { const root = getComputedStyle(document.documentElement); return { background: getComputedStyle(document.body).backgroundColor, surface: (() => { const el = document.createElement("div"); el.style.backgroundColor = "var(--clr-surface-card)"; document.body.append(el); const color = getComputedStyle(el).backgroundColor; el.remove(); return color; })(), aurora: root.getPropertyValue("--aurora-primary") }; })()');
       const redTheme=await themeColors();
       await sceneSelect('color','blue');await accent('blue','gold');
       const blueTheme=await themeColors();
@@ -644,8 +856,8 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await viewport(1440,900);await open('constructor/?stage=4');await step(4);await preview();
       await sceneSelect('ink','silver');
       await sceneUntil('document.documentElement.dataset.setInk==="silver"');
-      assert.notEqual(await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim()'),await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--set-color").trim()'));
-      assert.equal(await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim()'),'#c4c8ce');
+      assert.notEqual(await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--clr-accent").trim()'),await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--set-color").trim()'));
+      assert.equal(await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--clr-accent").trim()'),'#c4c8ce');
     });
     await t.test('mobile cookie notice and ignored legacy light theme',async()=>{
       await fresh(320);
