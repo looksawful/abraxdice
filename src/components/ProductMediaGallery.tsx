@@ -15,6 +15,7 @@ import {
   dieRepresentation, mediaForSet, mediaUrl, relatedSetCards, type RelatedMedia, type SetMedia,
 } from '@/lib/catalogMedia';
 import PrototypeDie from './PrototypeDie';
+import SampleImage from './SampleImage';
 import styles from './ProductMediaGallery.module.css';
 
 type Selection =
@@ -99,8 +100,8 @@ export default function ProductMediaGallery({ product }: { product: ReadyMadeSet
     <div className={'product-detail-main ' + styles.stage} data-media-id={activeMedia?.asset.id ?? representation.modelId ?? modelType}>
       {activePhoto ? <button className="product-detail-photo-trigger" type="button"
         onClick={() => setLightboxOpen(true)} aria-label={productCopy.zoomPrefix + activePhoto.asset.alt}>
-        <img src={mediaUrl(activePhoto.asset.src)} alt={activePhoto.asset.alt} width={activePhoto.asset.width}
-          height={activePhoto.asset.height} onError={() => markUnavailable(activePhoto.asset.id)} />
+        <SampleImage src={mediaUrl(activePhoto.asset.src)} alt={activePhoto.asset.alt} width={activePhoto.asset.width}
+          height={activePhoto.asset.height} onUnavailable={() => markUnavailable(activePhoto.asset.id)} />
       </button> : activeVideo ? <video key={activeVideo.asset.id} data-sample-video={activeVideo.asset.id}
         className={styles.video} src={mediaUrl(activeVideo.asset.src)} poster={mediaUrl(activeVideo.asset.poster)}
         controls playsInline preload="metadata" aria-label={activeVideo.asset.alt}
@@ -127,16 +128,15 @@ export default function ProductMediaGallery({ product }: { product: ReadyMadeSet
         return <button key={asset.id} type="button" aria-label={productCopy.photoPrefix + (number + 1)}
           aria-pressed={activePhoto?.asset.id === asset.id} disabled={failed}
           title={asset.alt} onClick={() => setSelection({ kind: 'photo', id: asset.id })}>
-          {failed ? <span>{number + 1}</span> : <img src={mediaUrl(asset.src)} alt="" width={80} height={80}
-            loading="lazy" onError={() => markUnavailable(asset.id)} />}
+          {failed ? <span>{number + 1}</span> : <SampleImage src={mediaUrl(asset.src)} alt="" width={80} height={80}
+            loading="lazy" onUnavailable={() => markUnavailable(asset.id)} />}
         </button>;
       })}
       {related.videos.map(({ asset }, number) => <button key={asset.id} type="button"
         aria-label={productCopy.videoPrefix + (number + 1)} aria-pressed={activeVideo?.asset.id === asset.id}
         disabled={unavailable.includes(asset.id)} title={asset.alt}
         onClick={() => setSelection({ kind: 'video', id: asset.id })}>
-        <img src={mediaUrl(asset.poster)} alt="" width={80} height={80} loading="lazy"
-          onError={event => { event.currentTarget.hidden = true; }} />
+        <SampleImage src={mediaUrl(asset.poster)} alt="" width={80} height={80} loading="lazy" />
         <Play className="icon" aria-hidden="true" /> {productCopy.videoPrefix}{number + 1}
       </button>)}
       <button type="button" aria-pressed={showingModel} onClick={() => setSelection({ kind: 'model' })}>

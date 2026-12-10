@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useCart } from './CartState';
+import SampleImage from './SampleImage';
 import { dieRepresentation, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
 import { bodyColors, sameSet, priceForSet, formatSetPrice, getReadyMadeSetAvailability, type ReadyMadeSet } from '@/lib/setPrototype';
 import styles from './ProductMediaGallery.module.css';
@@ -36,9 +37,9 @@ export default function ProductCard({ product, duplicate = false }: {
   return <article className="product stack">
     <div className="product-media">
       <div className={'product-visual frame' + (showingPhoto ? '' : ' ' + styles.coverRender)}>
-        {showingPhoto ? <img src={mediaUrl(cover.asset.src)} alt={cover.asset.alt}
+        {showingPhoto ? <SampleImage src={mediaUrl(cover.asset.src)} alt={cover.asset.alt}
           width={cover.asset.width} height={cover.asset.height} loading="lazy" decoding="async"
-          onError={() => setUnavailableCover(cover.asset.id)} /> :
+          onUnavailable={() => setUnavailableCover(cover.asset.id)} /> :
           render.kind === 'model' ? <img src={mediaUrl(render.poster)} alt={productCopy.modelSketch + ' D20'} width={1000} height={800}
             loading="lazy" decoding="async" /> : <span className={styles.missingModel}>{productCopy.modelUnavailable}</span>}
       </div>
