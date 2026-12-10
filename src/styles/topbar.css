@@ -1,4 +1,4 @@
-/* One visual contract for the site and the isolated constructor document. */
+/* Shared topbar for storefront and constructor. */
 @layer components {
   .topbar-surface {
     color: var(--color-accent);
@@ -25,13 +25,66 @@
     block-size: clamp(2.15rem, 3vw, 3rem);
     inline-size: auto;
   }
-  .topbar-brand-mark { display: block; flex: none; background: var(--color-accent); mask-size: contain; mask-position: center; mask-repeat: no-repeat; }
-  .topbar-brand-mark img { opacity: 0; }
-  .topbar-brand-name { color: inherit; font-size: clamp(.9rem, 1.15vw, 1.2rem); font-weight: 650; line-height: 1; letter-spacing: -.025em; }
+  :is(.topbar-brand-mark, .topbar-brand-wordmark) { display: block; flex: none; background: var(--color-accent); mask-size: contain; mask-position: center; mask-repeat: no-repeat; }
+  :is(.topbar-brand-mark, .topbar-brand-wordmark) img { opacity: 0; }
+  .topbar-brand-wordmark img { block-size: clamp(1.25rem, 1.7vw, 1.6rem); }
   .topbar-surface .nav, .topbar-surface .cart-shortcut { font: inherit; }
   .topbar-surface .cart-shortcut:hover { background: transparent; opacity: .75; }
-  @media (width > 56rem) {
-    .topbar { padding-block: clamp(1rem, 2vw, 2rem); }
-    .topbar .cart-shortcut .icon { display: none; }
+  .topbar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    padding-block: var(--topbar-padding);
+  }
+  .topbar-inner {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+    align-items: center;
+    gap: clamp(.75rem,1.8vw,2rem);
+    inline-size: 100%;
+    padding-inline: var(--topbar-gutter);
+  }
+  .topbar-inner > .topbar-brand { justify-self: start; }
+  .topbar-inner > .topbar-cart { justify-self: end; }
+  .topbar-links { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--cluster-gap, var(--space-2)); white-space: nowrap; }
+  .topbar-menu-toggle { display: none; }
+  .topbar .cart-shortcut .icon { display: none; }
+  .site:not(.site-constructor):not(:has(.hero)) main { padding-block-start: var(--header-height); }
+
+  @media not all and (min-width:58rem) and (min-height:34rem) {
+    .topbar {
+      position: relative;
+      padding-block: max(.25rem, env(safe-area-inset-top)) .25rem;
+      flex: none;
+    }
+    .topbar-inner { gap: .5rem; }
+    .topbar-brand-wordmark, .topbar .cart-shortcut-label { display: none; }
+    .topbar .cart-shortcut .icon { display: block; }
+    .topbar-cart { min-inline-size: 2.75rem; justify-content: flex-end; }
+    .topbar-menu-toggle {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.75rem;
+      padding-inline: .5rem;
+      color: inherit;
+      font: inherit;
+      background: transparent;
+      border: 0;
+    }
+    .topbar-links {
+      display: none;
+      position: absolute;
+      inset: 100% var(--topbar-gutter) auto;
+      padding: .5rem 1rem;
+      background: var(--color-background);
+      border: var(--border-default);
+      border-radius: var(--radius-md);
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+    .topbar-nav[data-open=true] .topbar-links { display: flex; }
+    .topbar-links a { display: flex; align-items: center; min-block-size: 2.75rem; }
+    .site:not(.site-constructor):not(:has(.hero)) main { padding-block-start: 0; }
   }
 }

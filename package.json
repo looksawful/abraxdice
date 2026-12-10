@@ -4,14 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "preview:color": "node prototypes/color/server.cjs",
     "build": "next build",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:navigation": "node --test tests/commerce.browser.mjs",
     "verify": "npm test && npm run typecheck && npm run build && npm run test:navigation",
-    "predev": "node scripts/prepare-constructor.mjs",
-    "prebuild": "node scripts/prepare-constructor.mjs"
+    "test:constructor": "node --test tests/constructor-input.browser.mjs"
   },
   "dependencies": {
     "gsap": "3.15.1",

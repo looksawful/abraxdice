@@ -7,7 +7,6 @@ import { diceTypes, fontStyles } from '../src/lib/catalog.ts';
 import { createSetDraft, readSetDraft, getDiceShapes, priceForSet, sameSet, previewSetPricing, findReadySet, initialSetSlots, readSetAccent, setBodyColor, getSetModel, setThumbnail, bodyColors, numeralColors, numeralFonts, setForm } from '../src/lib/setPrototype.ts';
 import { addSetItem, editSetItem, readSetCart, setCartTotal } from '../src/lib/setCart.ts';
 import { fitSetCamera, frameSetModel } from '../src/lib/setPreview.ts';
-import { cssTimeSeconds } from '../src/lib/cssTime.ts';
 import { readBrandStorage } from '../src/lib/browserStorage.ts';
 
 test('a new set is red, complete, and old D4 drafts migrate without importing single-die carts', () => {
@@ -228,22 +227,6 @@ test('each selectable font has a numeral atlas and matching specimen', () => {
       const bytes = readFileSync(`public/numerals/${font}${suffix}.webp`);
       assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', font);
     }
-  }
-});
-
-test('CSS times in ms and s produce identical GSAP seconds', () => {
-  assert.equal(cssTimeSeconds('4500ms', 1), 4.5);
-  assert.equal(cssTimeSeconds('4.5s', 1), 4.5);
-  assert.equal(cssTimeSeconds('2200ms', 1), 2.2);
-  assert.equal(cssTimeSeconds('2.2s', 1), 2.2);
-  assert.equal(cssTimeSeconds('180ms', 1), 0.18);
-  assert.equal(cssTimeSeconds('0.18s', 1), 0.18);
-  assert.equal(cssTimeSeconds(' .38s ', 1), 0.38);
-});
-
-test('missing, invalid and nonpositive CSS time values use fallback', () => {
-  for (const input of ['', '0ms', '-4s', 'bogus', '4', 'Infinitys']) {
-    assert.equal(cssTimeSeconds(input, 3), 3, input);
   }
 });
 

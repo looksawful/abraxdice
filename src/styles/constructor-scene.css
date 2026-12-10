@@ -1,0 +1,290 @@
+.constructor-scene{min-block-size:0;min-inline-size:0;--constructor-height:100dvh;color:#fff;background:#101010;line-height:normal}
+
+
+@media (prefers-reduced-motion: no-preference) {
+ :where(.constructor-scene) .shape-pagination { --shape-indicator-duration: 180ms; }
+ :where(.constructor-scene) .shape-pagination button::before { transition: inline-size var(--shape-indicator-duration) ease, opacity var(--shape-indicator-duration) ease; }
+}
+:where(.constructor-scene) *{box-sizing:border-box}
+
+
+:where(.constructor-scene) button{font:inherit;cursor:pointer}
+:where(.constructor-scene) button:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}
+:where(.constructor-scene) .constructor-scroll{block-size:var(--constructor-height);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none}
+:where(.constructor-scene) .scroll-track{position:relative;margin-inline:auto;--screen-width:min(100%,390px);--screen-height:min(844px,var(--constructor-height));width:var(--screen-width);height:calc(var(--constructor-height) + 4 * var(--screen-height))}
+:where(.constructor-scene) .scroll-stop{position:absolute;inset-inline:0;height:1px;pointer-events:none;scroll-snap-align:start}
+:where(.constructor-scene) .scroll-stop:nth-child(1){top:0}:where(.constructor-scene) .scroll-stop:nth-child(2){top:var(--screen-height)}:where(.constructor-scene) .scroll-stop:nth-child(3){top:calc(2 * var(--screen-height))}:where(.constructor-scene) .scroll-stop:nth-child(4){top:calc(3 * var(--screen-height))}:where(.constructor-scene) .scroll-stop:nth-child(5){top:calc(4 * var(--screen-height))}
+:where(.constructor-scene) .screen{position:sticky;inset:calc((var(--constructor-height) - var(--screen-height))/2) 0 auto;margin-inline:auto;inline-size:var(--screen-width);block-size:var(--screen-height);display:grid;grid-template:auto minmax(0,1fr) auto / minmax(0,1fr);isolation:isolate;overflow:clip;container-type:inline-size}
+@media (max-width:479px){:where(.constructor-scene) .scroll-track{--screen-width:100%;--screen-height:var(--constructor-height)}}
+/* The two source stars are separate. Each uses the same authored gradients and
+   polygon. Interpolated masks crossfade adjacent Gaussian blur levels in
+   screen coordinates, so both stars grow softer towards the bottom. */
+:where(.constructor-scene) .star-stack{position:absolute;inset:0;isolation:isolate;pointer-events:none;z-index:-3;opacity:.32}
+:where(.constructor-scene) .star-stack.lower{z-index:-2;mix-blend-mode:normal}
+@supports(mix-blend-mode:plus-darker){:where(.constructor-scene) .star-stack.lower{mix-blend-mode:plus-darker}}
+:where(.constructor-scene) .blur-band{position:absolute;inset:0;mix-blend-mode:plus-lighter;mask-image:var(--band-mask)}
+:where(.constructor-scene) .star-source{position:absolute;left:5.04%;width:92%;top:13.31%;height:41.22%;transform:scale(1.25);transform-origin:center;filter:blur(var(--band-blur)) url(#source-opacity)}
+:where(.constructor-scene) .lower .star-source{top:24.75%}
+:where(.constructor-scene) .star-art{width:100%;height:100%;clip-path:var(--star-shape);
+background:linear-gradient(180deg,#FF0004 33.03%,#FFC400 100%),linear-gradient(15.01deg,#000000 5.41%,#0000FF 18.79%,#000000 32.16%,#000000 45.54%,#00FF00 58.92%,#000000 72.3%,#000000 85.67%,#FF0000 94.59%),conic-gradient(from 180deg at 50% 50%,#00A2FF 0deg,#000000 36deg,#000000 90deg,#00FF00 144deg,#000000 198deg,#000000 252deg,#0000FF 306deg,#00A1FF 360deg);
+background-blend-mode:exclusion,difference,normal;}
+:where(.constructor-scene) .lower .star-art{transform:rotate(180deg)}
+:where(.constructor-scene) .scene-viewport{position:relative;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;container-type:size;overflow:clip}
+:where(.constructor-scene) .scene{position:relative;inline-size:clamp(320px,min(100cqi,100cqb),390px);aspect-ratio:1;isolation:isolate}
+:where(.constructor-scene) .dice-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:-1;transform:scale(1.38);transform-origin:center;mask-image:linear-gradient(to bottom,#000 0%,#000 85%,transparent 94%)}
+:where(.constructor-scene) .die{position:absolute;transform:translate(-50%,-50%);width:var(--size);height:var(--size);pointer-events:none}
+:where(.constructor-scene) .die img{width:100%;height:100%;object-fit:contain}
+:where(.constructor-scene) .die[data-load-state=loading] img,:where(.constructor-scene) .die[data-load-state=ready] img{visibility:hidden}
+:where(.constructor-scene) .die .dice-loader-content{inline-size:100%}
+:where(.constructor-scene) .die .dice-loader svg{inline-size:min(42%,3rem)}
+:where(.constructor-scene) .screen[data-body=clear] .die img{filter:grayscale(1) brightness(2)}
+:where(.constructor-scene) .scene canvas{position:absolute;left:-6%;top:-6%;display:block;width:112%;height:112%;pointer-events:none}
+:where(.constructor-scene) .scene canvas[hidden]{display:none!important}
+:where(.constructor-scene) .scene:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}
+:where(.constructor-scene) .screen[data-stage=color] .scene{cursor:pointer}
+:where(.constructor-scene) .shape-scroll{position:absolute;inset:0;z-index:2;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;cursor:grab;user-select:none}
+:where(.constructor-scene) .shape-scroll::-webkit-scrollbar{display:none}
+/* A two-position indicator over the actual Shape scene, not another carousel. */
+:where(.constructor-scene) .shape-pagination{position:absolute;z-index:5;inset:auto 0 max(4px,calc(var(--constructor-height) * 0.018000000000000002));display:flex;align-items:center;justify-content:center;gap:4px;pointer-events:none}
+:where(.constructor-scene) .shape-pagination[hidden],:where(.constructor-scene) .screen[data-grab=true] .shape-pagination{display:none}
+:where(.constructor-scene) .shape-pagination button{display:grid;place-items:center;inline-size:52px;min-block-size:44px;padding:0;border:0;background:transparent;color:inherit;pointer-events:auto}
+:where(.constructor-scene) .shape-pagination button::before{content:"";inline-size:12px;block-size:12px;border-radius:999px;background:currentColor;opacity:.38}
+:where(.constructor-scene) .shape-pagination button[aria-pressed=true]::before{inline-size:40px;opacity:.95}
+@media (min-width:58rem) and (min-height:34rem){:where(.constructor-scene) .shape-pagination{bottom:1.5rem;gap:8px}:where(.constructor-scene) .shape-pagination button{inline-size:76px}:where(.constructor-scene) .shape-pagination button::before{inline-size:14px;block-size:14px}:where(.constructor-scene) .shape-pagination button[aria-pressed=true]::before{inline-size:64px}}
+:where(.constructor-scene) .shape-scroll>span{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
+:where(.constructor-scene) .shape-scroll.is-dragging{scroll-snap-type:none;cursor:grabbing}
+:where(.constructor-scene) .question{margin:max(14px,env(safe-area-inset-top)) 4% 0;min-block-size:52px;display:grid;overflow:clip;background:rgba(0,0,0,.4);border:var(--border-default);border-color:transparent;border-radius:999px;text-align:center;font-size:clamp(16px,4.7cqw,19px);font-weight:400;line-height:1.25;letter-spacing:var(--tracking-heading);text-wrap:balance}
+:where(.constructor-scene) .picker-viewport{display:grid;overflow:clip;padding-block:6px max(10px,env(safe-area-inset-bottom))}
+:where(.constructor-scene) .color-panel{grid-area:1/1;min-width:0;display:grid;align-content:center;gap:0;padding:4px 0;border:0;border-radius:var(--radius-md)}
+
+:where(.constructor-scene) .color-panel{overflow:hidden;isolation:isolate;background:transparent}
+:where(.constructor-scene) .color-panel > *{position:relative;z-index:1}
+
+:where(.constructor-scene) .picker-track{--slot:68px;--gap:8px;position:relative;display:flex;align-items:center;gap:var(--gap);width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:auto;padding:6px max(0px,calc((100% - var(--slot))/2));-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;user-select:none;outline-offset:-2px}
+:where(.constructor-scene) .picker-track::-webkit-scrollbar{display:none}
+:where(.constructor-scene) .picker-strip{display:flex;gap:var(--gap);flex:none;align-items:center}
+:where(.constructor-scene) .picker-track[data-looping=true]{mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent)}
+:where(.constructor-scene) .picker-track.is-dragging{scroll-snap-type:none;cursor:grabbing}
+:where(.constructor-scene) .picker-item{flex:0 0 var(--slot);width:var(--slot);min-width:0;scroll-snap-align:center;scroll-snap-stop:normal;display:grid;place-items:center;gap:2px;cursor:pointer;user-select:none;color:inherit}
+:where(.constructor-scene) .picker-face{display:block;scale:var(--picker-scale,1);transform-origin:center;transition:none;pointer-events:none}
+:where(.constructor-scene) .picker-label{font-size:10px;line-height:1.15;text-align:center;opacity:.55;pointer-events:none}
+:where(.constructor-scene) .picker-item[data-selected=true] .picker-label{opacity:1}
+:where(.constructor-scene) .color-token{flex:0 0 var(--slot);width:var(--slot);height:68px;display:grid;place-items:center;scroll-snap-align:center;scroll-snap-stop:normal;padding:0;border:0;background:transparent;color:inherit;border-radius:var(--radius-sm)}
+:where(.constructor-scene) .color-token .picker-face{display:block;width:clamp(37px,12.15cqw,48px);aspect-ratio:1;border-radius:var(--radius-full);background:var(--swatch);box-shadow:inset 0 0 0 1px #ffffff18;transition:none}
+:where(.constructor-scene) .color-token[data-selected=true] .picker-face{box-shadow:0 0 0 2px var(--color-surface),0 0 0 3.5px var(--color-accent)}
+:where(.constructor-scene) .color-panel:not(.filler-panel){margin-inline:4.2%}
+:where(.constructor-scene) .question span{grid-area:1/1;display:grid;place-items:center;padding:10px 12px;min-width:0}
+:where(.constructor-scene) .question span[aria-hidden=true],:where(.constructor-scene) .color-panel[inert]{opacity:0}
+
+:where(.constructor-scene) .font-panel{display:grid;align-content:center;gap:0;padding:0;overflow:visible}
+:where(.constructor-scene) .font-options{--slot:86px;padding-block:5px}
+:where(.constructor-scene) .font-option{height:60px;grid-template-rows:1fr auto}
+:where(.constructor-scene) .font-sample{width:36px;height:36px;background-size:800% 400%;background-position:57.142857% 66.666667%}
+:where(.constructor-scene) .font-option .picker-face{opacity:.55}
+:where(.constructor-scene) .font-option[data-selected=true] .picker-face{opacity:1}
+:where(.constructor-scene) .font-scroll{cursor:default}
+:where(.constructor-scene) .numeral-hero-drag{position:absolute;z-index:3;left:50%;top:50%;width:68%;aspect-ratio:1;transform:translate(-50%,-50%);clip-path:circle(50%);touch-action:none;cursor:grab}
+:where(.constructor-scene) .numeral-hero-drag[hidden],:where(.constructor-scene) .grab-hit[hidden]{display:none}
+:where(.constructor-scene) .grab-hit{position:absolute;z-index:4;aspect-ratio:1;transform:translate(-50%,-50%);clip-path:circle(50%);touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+:where(.constructor-scene) .screen[data-grab=true] .scene{cursor:grabbing}
+:where(.constructor-scene) .numeral-hero-drag:active{cursor:grabbing}
+:where(.constructor-scene) .screen[data-stage=color] .scene,:where(.constructor-scene) .screen[data-stage=filler] .scene{touch-action:pan-y}
+:where(.constructor-scene) .screen[data-stage=numerals][data-ink-step=true] .font-scroll{overflow-x:hidden;touch-action:pan-y}
+:where(.constructor-scene) .shape-panel{padding-inline:0;align-content:center}
+:where(.constructor-scene) .shape-options{--slot:clamp(72px,29cqw,120px);padding-block:12px;touch-action:pan-y}
+:where(.constructor-scene) .shape-option{height:52px;font-size:16px}
+:where(.constructor-scene) .shape-option .picker-face{opacity:.5}
+:where(.constructor-scene) .shape-option[data-selected=true] .picker-face{opacity:1}
+:where(.constructor-scene) .die[hidden]{display:none}
+:where(.constructor-scene) [inert]{pointer-events:none}
+@media (max-height:650px){:where(.constructor-scene) .question{font-size:15px}:where(.constructor-scene) .color-token{height:56px}:where(.constructor-scene) .color-token .picker-face{width:36px}}
+/* Temporary comparison control, not part of the production UI. */
+:where(.constructor-scene) .trajectory-controls{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 58px);inset-inline:4%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;z-index:3}
+:where(.constructor-scene) .trajectory-controls[inert]{visibility:hidden}
+:where(.constructor-scene) .trajectory-controls[hidden]{display:none}
+:where(.constructor-scene) .trajectory-controls button{min-height:44px;padding:4px 2px;background:transparent;color:var(--color-text);border:0;border-bottom:1px solid #ffffff20;font-size:clamp(10px,3cqw,12px);opacity:.55}
+:where(.constructor-scene) .trajectory-controls button[aria-pressed=true]{border-bottom-color:var(--color-accent);opacity:1}
+:where(.constructor-scene) .motion-debug{position:absolute;z-index:5;inset:auto 4% 1rem;background:var(--color-surface);border:var(--border-default);border-radius:var(--radius-sm);padding:8px;max-height:70%;overflow:auto;font-size:12px}
+:where(.constructor-scene) .motion-debug[hidden]{display:none}
+:where(.constructor-scene) .motion-debug summary{cursor:pointer}
+:where(.constructor-scene) .motion-debug label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block:6px}
+:where(.constructor-scene) .motion-debug input[type=number]{width:76px}
+:where(.constructor-scene) .motion-debug input[type=range]{width:48%}
+:where(.constructor-scene) .motion-debug button,:where(.constructor-scene) .motion-debug input,:where(.constructor-scene) .motion-debug select{font:inherit;color:inherit;background:var(--color-background);border:var(--border-default);border-radius:4px;padding:3px}
+:where(.constructor-scene) .motion-debug output{display:block;font-variant-numeric:tabular-nums;white-space:pre-line}
+:where(.constructor-scene) .motion-debug svg{display:block;width:100%;height:48px}
+/* Approved circular filler carousel, using the same center-focus picker. */
+:where(.constructor-scene) .filler-panel{gap:3px;padding:0;overflow:visible}
+:where(.constructor-scene) .filler-options{--slot:clamp(60px,min(24cqw,calc(var(--constructor-height) * 0.095)),100px);--card-h:var(--slot);padding-block:5px}
+:where(.constructor-scene) .filler-option{position:relative;grid-template-rows:var(--card-h) 23px;gap:3px}
+:where(.constructor-scene) .filler-option .picker-face{width:83.3333%;height:calc(var(--card-h) * .833333);display:grid;place-items:center}
+:where(.constructor-scene) .filler-photo{width:100%;height:100%;object-fit:cover;display:block;border:1px solid #ffffff20;border-radius:50%;pointer-events:none}
+:where(.constructor-scene) .filler-option[data-selected=true] .filler-photo{border-color:var(--color-accent)}
+/* Shared spatial defocus for round samples; labels and text-only forms are untouched. */
+:where(.constructor-scene) .color-token .picker-face,:where(.constructor-scene) .filler-option .picker-face{filter:url(#picker-left-blur)}
+:where(.constructor-scene) .filler-label{min-height:23px;display:grid;place-items:center;white-space:normal}
+@media (max-height:650px){:where(.constructor-scene) .font-options{padding-block:2px}:where(.constructor-scene) .font-option{height:48px}:where(.constructor-scene) .font-sample{width:29px;height:29px}:where(.constructor-scene) .filler-options{padding-block:3px;--slot:60px}:where(.constructor-scene) .filler-panel{gap:2px}}
+
+:where(.constructor-scene) .question,:where(.constructor-scene) .picker-viewport{position:relative}
+:where(.constructor-scene) .question .inspect-heading{position:absolute;inset:0;display:grid;grid-template-columns:1fr 44px;align-items:center;padding:0 4px 0 16px}
+:where(.constructor-scene) .inspect-heading[hidden],:where(.constructor-scene) .inspect-info[hidden]{display:none}
+:where(.constructor-scene) .inspect-heading button,:where(.constructor-scene) .inspect-info button{min-width:44px;min-height:44px;border:0;background:transparent;color:inherit;font:inherit}
+:where(.constructor-scene) .inspect-heading b{font-weight:500;justify-self:center}
+/* Inspect shares the scene, but its editorial content has its own layout. */
+:where(.constructor-scene) .inspect-info{position:relative;grid-area:1/1;display:grid;grid-template-columns:1fr 1fr;align-content:center;align-items:center;text-align:start;padding:12px 5% max(8px,env(safe-area-inset-bottom));gap:4px 12px;touch-action:none;min-inline-size:0}
+:where(.constructor-scene) .inspect-info>div{grid-area:1/1/2/-1;min-inline-size:0}
+:where(.constructor-scene) .inspect-info [data-inspect-prev]{grid-area:2/1;justify-self:start}
+:where(.constructor-scene) .inspect-info [data-inspect-next]{grid-area:2/2;justify-self:end}
+:where(.constructor-scene) .inspect-info p{margin:0;font-size:clamp(1rem,4cqw,1.125rem);line-height:1.5;text-wrap:pretty;overflow-wrap:break-word}
+:where(.constructor-scene) .inspect-info .inspect-meta{margin-block-start:.4em;font-size:.8125rem;opacity:.7}
+:where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .picker-viewport{grid-template:minmax(0,auto)/minmax(0,1fr)}
+:where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .color-panel{position:absolute;inset:0;visibility:hidden}
+:where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .question .inspect-heading{font-size:clamp(1.125rem,5cqw,1.5rem)}
+@media (max-height:560px){
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .scene{inline-size:min(100cqi,100cqb,390px)}
+ :where(.constructor-scene) .inspect-info{padding-block:4px;gap:0 12px}
+}
+:where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]){touch-action:none}
+:where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .scene{cursor:grab;touch-action:none}
+:where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .question>span:not(.inspect-heading),
+:where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .color-panel{visibility:hidden}
+:where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .trajectory-controls{visibility:hidden}
+:where(.constructor-scene) .screen[data-stage=filler] .scene{cursor:pointer}
+/* Reference 1844 x 786: the question sits at 67% of the width, its
+   frame is 35.5% wide, and the navigation/picker reserve their own room.
+   Switch layout only when the minimum content sizes and gutters fit. */
+/* Menu and carousel share the screen's atmosphere, not a second surface. */
+:where(.constructor-scene) .desktop-steps,:where(.constructor-scene) .picker-viewport{background:transparent;box-shadow:none;border:0}
+:where(.constructor-scene) .desktop-steps,:where(.constructor-scene) .swatch-label{display:none}
+@media (min-width:58rem) and (min-height:34rem){
+ :where(.constructor-scene) .scroll-track{--screen-width:100%}
+ :where(.constructor-scene) .screen{--layout-pad:clamp(1rem,2vw,2rem);--layout-gap:clamp(.75rem,1.3vw,1.5rem);
+  --nav-min:9rem;--picker-min:clamp(20rem,27vw,26rem);--scene-min:24rem;--scene-height-min:20rem;
+  inset:0 0 auto;block-size:var(--constructor-height);padding:var(--header-height) var(--layout-pad) var(--layout-pad);gap:var(--layout-gap);
+  grid-template:
+   "steps picker question" auto
+   "steps picker scene" minmax(var(--scene-height-min),1fr)
+   / minmax(var(--nav-min),.7fr) minmax(var(--picker-min),1.5fr) minmax(var(--scene-min),3.8fr)}
+ :where(.constructor-scene) .desktop-steps{grid-area:steps;display:grid;align-content:center;justify-items:start;gap:0;min-inline-size:0;font-size:clamp(1rem,1vw,1.125rem)}
+ :where(.constructor-scene) .desktop-steps button{min-block-size:44px;background:transparent;color:#a3a3a3;border:0;text-align:start;padding-inline:0}
+ :where(.constructor-scene) .desktop-steps button[aria-current=step]{color:var(--color-white)}
+ @media(hover:hover){
+  :where(.constructor-scene) .desktop-steps button:not([aria-current=step]):hover{color:#ddd}
+ }
+ :where(.constructor-scene) .desktop-steps button:focus-visible{color:var(--color-white)}
+ @media(prefers-reduced-motion:no-preference){
+  :where(.constructor-scene) .desktop-steps button{transition:color 160ms ease}
+ }
+ :where(.constructor-scene) .question{grid-area:question;justify-self:center;inline-size:min(100%,clamp(24rem,35.5vw,46rem));min-block-size:clamp(3.75rem,6.7vw,7.75rem);font-size:clamp(1.25rem,2.1vw,2.5rem);margin:0}
+ :where(.constructor-scene) .scene-viewport{grid-area:scene;min-inline-size:0;min-block-size:0}
+ :where(.constructor-scene) .scene{inline-size:min(100cqi,100cqb)}
+ /* The desktop picker fills the space below the shared fixed header and
+    reaches the bottom of the screen, without an extra layout-pad inset. */
+ :where(.constructor-scene) .picker-viewport{grid-area:picker;grid-row:1/-1;align-self:stretch;margin-block:0 calc(-1 * var(--layout-pad));min-inline-size:0;min-block-size:0;container-type:size;padding:0;overflow:visible;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+ :where(.constructor-scene) .picker-viewport .color-panel{min-block-size:0;min-inline-size:0;padding:0;border-radius:0;overflow:visible;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+ :where(.constructor-scene) .picker-viewport .color-panel:not(.filler-panel){margin-inline:0}
+ /* Only the common screen paints the background. */
+ :where(.constructor-scene) .desktop-steps,:where(.constructor-scene) .desktop-steps button,:where(.constructor-scene) .picker-viewport,:where(.constructor-scene) .picker-viewport .color-panel,:where(.constructor-scene) .picker-track{background:transparent;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+ :where(.constructor-scene) .picker-viewport .color-panel::before,:where(.constructor-scene) .picker-viewport .color-panel::after{display:none}
+ :where(.constructor-scene) .picker-viewport .picker-track{--slot:clamp(5rem,calc(var(--constructor-height) * 0.183),9.5rem);--gap:8px;--sample:clamp(4rem,min(40cqw,calc(var(--constructor-height) * 0.21)),10.5rem);--face-room:calc(var(--sample)*1.2 + 12px);--arc-room:min(32px,8cqw);--label-room:calc((100cqw - var(--arc-room) - var(--face-room))/1.12);--label-size:clamp(1rem,calc(var(--label-room)/7.6),2rem);flex-direction:column;inline-size:100%;block-size:100%;min-block-size:0;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;padding: max(0px,calc((100cqb - var(--slot))/2)) 0;touch-action:pan-y}
+ :where(.constructor-scene) .picker-viewport .picker-track.is-dragging{scroll-snap-type:none}
+ :where(.constructor-scene) .picker-track[data-looping=true]{mask-image:linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent)}
+ :where(.constructor-scene) .picker-strip{flex-direction:column;inline-size:100%;align-items:flex-start}
+ :where(.constructor-scene) .picker-viewport .picker-item{flex:0 0 var(--slot);inline-size:calc(100% - var(--arc-room));block-size:var(--slot);grid-template:minmax(0,1fr) / var(--face-room) minmax(0,1fr);align-items:center;justify-items:center;gap:0;translate:var(--picker-arc,0px) 0;z-index:var(--picker-depth,0)}
+ :where(.constructor-scene) .picker-viewport .picker-face{max-inline-size:100%;opacity:1}
+ :where(.constructor-scene) .picker-viewport .color-token .picker-face,:where(.constructor-scene) .picker-viewport .font-sample{inline-size:var(--sample);block-size:auto;aspect-ratio:1}
+ :where(.constructor-scene) .picker-viewport .picker-label{display:block;min-inline-size:0;max-inline-size:var(--label-room);justify-self:start;padding-inline:.375rem 0;font-size:var(--label-size);line-height:1.2;text-align:start;overflow-wrap:normal;word-break:normal;text-wrap:pretty;opacity:var(--picker-emphasis,.55);scale:var(--picker-label-scale,1);transform-origin:left center}
+ :where(.constructor-scene) .picker-viewport .picker-item[data-selected=true] .picker-label{color:var(--color-accent);opacity:1}
+ :where(.constructor-scene) .picker-viewport .shape-options{touch-action:pan-x}
+ :where(.constructor-scene) .picker-viewport .shape-option{grid-template-columns:1fr;font-size:clamp(1.25rem,2vw,2.25rem)}
+ :where(.constructor-scene) .picker-viewport .filler-option .picker-face{inline-size:var(--sample);block-size:auto;aspect-ratio:1}
+ :where(.constructor-scene) .picker-viewport .filler-label{min-block-size:0}
+ :where(.constructor-scene) .picker-viewport .filler-options{--tile-sample:clamp(3.5rem,min(25cqw,20cqh),7rem);display:grid;place-items:center;padding:clamp(12px,3cqw,24px);overflow:hidden;scroll-snap-type:none;mask-image:none}
+ :where(.constructor-scene) .picker-viewport .filler-options .picker-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,5cqw,32px) clamp(8px,2cqw,16px);inline-size:100%}
+ :where(.constructor-scene) .picker-viewport .filler-option{inline-size:100%;block-size:auto;grid-template:var(--tile-sample) auto / minmax(0,1fr);gap:12px;translate:none}
+ :where(.constructor-scene) .picker-viewport .filler-option .picker-face{inline-size:var(--tile-sample);block-size:var(--tile-sample);scale:1;filter:none}
+ :where(.constructor-scene) .picker-viewport .filler-label{min-block-size:3.6em;max-inline-size:100%;justify-self:stretch;padding:0;text-align:center;font-size:clamp(.875rem,4cqw,1.125rem);line-height:1.2;scale:1;opacity:.65}
+ :where(.constructor-scene) .screen[data-grab=true] .desktop-steps{pointer-events:none}
+}
+/* Compact composition: a shared editorial caption and edge-to-edge samples.
+   Scroll slots remain regular; only the painted faces overlap. */
+:where(.constructor-scene) .picker-current{display:none}
+@media not all and (min-width:58rem) and (min-height:34rem){
+ :where(.constructor-scene) .screen{
+  --gallery-disc:clamp(60px,min(32cqw,calc(var(--constructor-height) * 0.2)),136px);
+  --gallery-caption-size:clamp(1.25rem,min(11cqw,calc(var(--constructor-height) * 0.06)),3rem);
+  --gallery-caption-height:calc(var(--gallery-caption-size)*1.25 + .25rem);
+  --gallery-reveal:calc(var(--gallery-disc)*.88);
+  --gallery-height:calc(var(--gallery-reveal) + var(--gallery-caption-height))
+ }
+ :where(.constructor-scene) .screen:not([data-inspect]:not([data-inspect=group])) .picker-viewport{
+  padding:0;block-size:var(--gallery-height);grid-template-rows:minmax(0,1fr)
+ }
+ :where(.constructor-scene) .picker-viewport .color-panel:has(>.picker-current){
+  margin:0;padding:0;min-block-size:0;align-content:stretch;
+  grid-template-rows:var(--gallery-caption-height) minmax(0,1fr);gap:0
+ }
+ :where(.constructor-scene) .picker-current{
+  display:grid;place-items:center;min-inline-size:0;align-self:stretch;
+  margin:0;padding-inline:.5rem;text-align:center;text-wrap:balance;
+  font-size:var(--gallery-caption-size);line-height:1.04;font-weight:500;
+  color:color-mix(in srgb,var(--color-accent),transparent 25%);
+  pointer-events:none;align-items:end;translate:0 calc(var(--gallery-disc)*.07);z-index:2
+ }
+ :where(.constructor-scene) .filler-panel .picker-current,:where(.constructor-scene) .font-panel .picker-current{
+  font-size:clamp(1rem,min(7.5cqw,calc(var(--constructor-height) * 0.05)),1.9rem)
+ }
+ :where(.constructor-scene) .picker-track[data-gallery]{
+  --slot:calc(var(--gallery-disc)*.79);--gap:0;min-block-size:0;
+  inline-size:100%;block-size:100%;padding:0 max(0px,calc((100% - var(--slot))/2));
+  mask-image:none
+ }
+ :where(.constructor-scene) .picker-track[data-gallery] .picker-strip{block-size:100%}
+ :where(.constructor-scene) .picker-track[data-gallery] .picker-item{
+  block-size:100%;min-block-size:0;
+  grid-template:minmax(0,1fr)/minmax(0,1fr);
+  gap:0;z-index:var(--picker-depth,0)
+ }
+ :where(.constructor-scene) .picker-track[data-gallery] .picker-label{display:none}
+ :where(.constructor-scene) .picker-track[data-gallery=round] .picker-face{
+  inline-size:var(--gallery-disc);block-size:auto;aspect-ratio:1;max-inline-size:none;
+  translate:var(--picker-crowd,0px) calc(var(--gallery-disc)*(0.28 - var(--picker-lift,0)))
+ }
+ :where(.constructor-scene) .picker-track[data-gallery=round] .color-token .picker-face{box-shadow:none}
+ :where(.constructor-scene) .picker-track[data-gallery=round] .filler-photo{border:0}
+ :where(.constructor-scene) .picker-track[data-gallery=font]{--slot:calc(var(--gallery-disc)*.90)}
+ :where(.constructor-scene) .picker-track[data-gallery=font] .font-sample{
+  inline-size:calc(var(--gallery-disc)*.75);block-size:auto;aspect-ratio:1
+ }
+}
+/* Desktop Inspect: one centered scene and a readable editorial split.
+   Use the same intrinsic boundary as the constructor. */
+@media (min-width:58rem) and (min-height:34rem){
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]){
+  grid-template:
+   "steps scene question" minmax(0,1fr)
+   "steps scene picker" minmax(0,1fr)
+   / minmax(6rem,1fr) minmax(24rem,3fr) minmax(16rem,1.6fr);
+  column-gap:clamp(1rem,2.4vw,3rem);
+  row-gap:clamp(.75rem,1.5vw,1.5rem)
+ }
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .desktop-steps{visibility:hidden}
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .question{align-self:end;justify-self:start;inline-size:100%;min-block-size:0;background:transparent;border:0;border-radius:0;overflow:visible;text-align:start}
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .question>span:not(.inspect-heading){display:none}
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .question .inspect-heading{position:static;inset:auto;padding:0;gap:12px;font-size:clamp(1.5rem,2.6vw,2.75rem);line-height:1.15;align-items:start;text-wrap:balance}
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .inspect-heading b{justify-self:start}
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .inspect-heading button{font-size:1.5rem;line-height:1}
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .picker-viewport{grid-area:picker;grid-row:auto;margin:0;align-self:start;container-type:inline-size;overflow:visible}
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .inspect-info{align-content:start;padding:0;max-inline-size:36rem;gap:1rem 12px}
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .inspect-info p{font-size:clamp(1.0625rem,4.7cqw,1.375rem);line-height:1.55}
+ :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .inspect-info .inspect-meta{font-size:.875rem}
+}
+/* Desktop font Inspect uses the original numeral atlas, not a second canvas. */
+:where(.constructor-scene) .font-inspect{position:fixed;inset:0;box-sizing:border-box;inline-size:100%;block-size:var(--constructor-height);max-inline-size:none;max-block-size:none;margin:0;border:0;background:transparent;color:inherit;padding:clamp(1rem,3vw,3rem);overflow:hidden}
+:where(.constructor-scene) .font-inspect[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(1rem,calc(var(--constructor-height) * 0.03),2rem)}
+:where(.constructor-scene) .font-inspect::backdrop{background:transparent}
+:where(.constructor-scene) .font-inspect header{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+:where(.constructor-scene) .font-inspect h2{margin:0;font-size:clamp(1.5rem,3vw,3rem);font-weight:500;line-height:1.15}
+:where(.constructor-scene) .font-inspect button{min-inline-size:44px;min-block-size:44px;border:0;background:transparent;color:inherit;font-size:2rem;line-height:1}
+:where(.constructor-scene) .font-inspect img{display:block;justify-self:center;align-self:center;inline-size:min(100%,75rem);block-size:100%;min-block-size:0;object-fit:contain}
+:where(.constructor-scene) .screen:has(.font-inspect[open])>:not(.font-inspect){visibility:hidden}

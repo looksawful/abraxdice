@@ -1,0 +1,7 @@
+.viewer { position: absolute; inset: 0; cursor: grab; touch-action: none; border-radius: 1rem; }
+.viewer:active { cursor: grabbing; }
+.viewer canvas, .viewerFallback { display: block; width: 100%; height: 100%; }
+.viewerFallback { position: absolute; inset: 0; object-fit: contain; pointer-events: none; }
+.viewer:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.viewer[data-clear='true'] .viewerFallback { filter: grayscale(1) brightness(2); opacity: .87; }
+.viewer[data-passive='true'] { cursor: default; touch-action: auto; pointer-events: none; }

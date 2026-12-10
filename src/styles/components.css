@@ -28,33 +28,6 @@
   .faq-list summary:hover { background: var(--color-surface); }
   .delivery-map-activate:active span { transform: scale(0.98); }
   .quantity button:hover { background: var(--color-text); color: var(--color-background); }
-  .topbar-inner {
-    --cluster-justify: space-between;
-    --cluster-gap: 2rem;
-    min-block-size: 2.75rem;
-  }
-
-  @media (width > 56rem) {
-    .topbar-inner {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
-      align-items: center;
-      column-gap: clamp(.75rem, 1.8vw, 2rem);
-      inline-size: 100%;
-      padding-inline: clamp(1rem, 2vw, 2rem);
-    }
-    .topbar-inner > .topbar-brand { justify-self: start; }
-    .topbar-inner > .header-actions { justify-self: end; }
-    .topbar-inner > .header-actions { justify-content: flex-end; }
-    .topbar-inner > .desktop-nav {
-      flex-wrap: nowrap;
-      white-space: nowrap;
-    }
-  }
-
-  /* Only monochrome interface assets follow the theme; product media stays unchanged. */
-  :is(.shape-thumbnail, .numeral-sample, .configure-buy-thumbnail) { filter: brightness(0) invert(1); }
-
   .nav {
     --cluster-gap: clamp(1rem, 2vw, 2.75rem);
     font-size: var(--fs-body);
@@ -99,7 +72,7 @@
   }
   .button-secondary { color: var(--color-accent); background: transparent; }
   .button-secondary:hover { background: var(--color-action); }
-  :where(.cart-shortcut, .quantity button, .option-list button,
+  :where(.cart-shortcut, .quantity button,
     .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a) {
     transition: transform 160ms ease, background-color 160ms ease, opacity 160ms ease;
   }
@@ -109,12 +82,12 @@
   :where(.product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a):hover {
     opacity: 0.75;
   }
-  :where(.cart-shortcut, .quantity button, .option-list button,
+  :where(.cart-shortcut, .quantity button,
     .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a):active {
     transform: scale(0.96);
   }
   @media (prefers-reduced-motion: reduce) {
-    :where(.cart-shortcut, .quantity button, .option-list button,
+    :where(.cart-shortcut, .quantity button,
       .product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a) {
       transition: none;
     }

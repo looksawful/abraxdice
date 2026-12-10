@@ -30,7 +30,6 @@ export const stages = [
 
 export const constructorCopy = {
   "title": "Конструктор набора",
-  "frameTitle": "Конструктор набора из семи кубиков",
   "loading": "Загрузка конструктора…",
   "missingCartSet": "Набор больше не находится в корзине. Вернитесь в корзину.",
   "missingProduct": "Набор не найден. Вернитесь в каталог.",

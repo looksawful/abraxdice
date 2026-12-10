@@ -1,7 +1,5 @@
 /* CSS is organized from broad foundations to narrow components.
    Page composition uses the reusable native patterns. */
-@layer theme, base, layouts, components, utilities;
-
 @import "../styles/tokens.css";
 @import "../styles/base.css";
 @import "../styles/patterns.css";

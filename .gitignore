@@ -11,4 +11,3 @@ scripts/.mesh-tmp/
 .trae/
 .trae-plugin/
 tasks.txt.ignore
-public/constructor-runtime/

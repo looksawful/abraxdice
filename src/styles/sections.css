@@ -10,16 +10,6 @@
     min-block-size: clamp(23rem, 40vw, 44rem);
     overflow: hidden;
   }
-  .dice-canvas {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    --dice-anticipate-duration: 180ms;
-    --dice-roll-duration: 4500ms;
-    --dice-settle-duration: 380ms;
-    --dice-hold-duration: 2200ms;
-  }
   .dice-preview-badge {
     position: absolute;
     inset-block-start: 1rem;
@@ -39,31 +29,6 @@
     pointer-events: none;
   }
   .dice-preview-badge .icon { --icon-size: 1rem; }
-  .dice-canvas:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
-  .dice-preview-status:not(:empty) {
-    position: absolute;
-    z-index: 3;
-    inset-inline: 0.75rem;
-    inset-block-end: 0.75rem;
-    max-inline-size: calc(100% - 1.5rem);
-    padding: 0.4rem 0.7rem;
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-size: var(--fs-small);
-    text-align: center;
-    pointer-events: none;
-  }
-  .canvas-fallback {
-    position: absolute;
-    inset: 25%;
-    display: grid;
-    place-items: center;
-    border: var(--border-default);
-    font-size: 3rem;
-    color: var(--color-dice-label);
-    font-weight: 900;
-  }
   .hero-copy { --stack-space: var(--space-3); align-items: flex-start; }
   .hero h1 {
     font-size: var(--fs-display);
@@ -101,11 +66,7 @@
     opacity: 1;
     pointer-events: none;
   }
-  .hero-centered .dice-canvas { transform: scale(1.08); }
-  .hero-slider-controls { position: absolute; z-index: 2; inset-inline: 0; inset-block-end: 0.5rem; display: flex; align-items: center; justify-content: center; gap: var(--space-2); pointer-events: auto; font-size: var(--fs-small); }
-  .hero-slider-controls button { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 1px solid var(--color-control-border); border-radius: var(--radius-full); background: var(--color-background); color: var(--color-text); }
-  .hero-slider-controls span { min-inline-size: 7rem; text-align: center; }
-  .abraxdice-mascot { display: block; inline-size: 8rem; block-size: auto; }
+  .about-logo { display: block; inline-size: 8rem; block-size: auto; }
   .hero-centered .hero-copy {
     position: relative;
     z-index: 1;
@@ -150,7 +111,6 @@
     .hero.hero-centered .hero-object {
       inset: clamp(19rem, 38svh, 22rem) 0 clamp(5rem, 10svh, 7rem);
     }
-    .hero-centered .dice-canvas { transform: scale(1.45); }
     .hero.hero-centered h1 {
       font-size: clamp(2.75rem, 12.5vw, 4.7rem);
       letter-spacing: var(--tracking-display);

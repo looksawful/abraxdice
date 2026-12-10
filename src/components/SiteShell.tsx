@@ -19,10 +19,9 @@ import { CartProvider, useCart } from './CartState';
 import CookieBanner from './CookieBanner';
 
 const menuLinks = [
-  { href: '/', label: navigationCopy.home, desktopOnly: true },
   { href: '/catalog', label: navigationCopy.sets },
   { href: '/constructor', label: navigationCopy.configure },
-  { href: '/#about', label: about.title, desktopOnly: true },
+  { href: '/#about', label: about.title },
   { href: '/contacts', label: contactsTitle },
 ];
 
@@ -39,19 +38,10 @@ function SiteChrome({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', syncAccent);
   }, []);
   const mainRef = useRef<HTMLElement>(null);
-  const [revealed, setRevealed] = useState(false);
-  useEffect(() => {
-    const reveal = () => {
-      if (window.scrollY > 24) {
-        setRevealed(true);
-        window.removeEventListener('scroll', reveal);
-      }
-    };
-    window.addEventListener('scroll', reveal, { passive: true });
-    reveal();
-    return () => window.removeEventListener('scroll', reveal);
-  }, []);
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
   useEffect(() => {
     const main = mainRef.current;
     if (!main || !('IntersectionObserver' in window)) return;
@@ -102,26 +92,33 @@ function SiteChrome({ children }: { children: ReactNode }) {
     };
   }, [pathname]);
   const path = pathname.replace(/\/$/, '') || '/';
-  const navigation = menuLinks.map(({ href, label, desktopOnly }) =>
-    <Link key={href} href={href} className={desktopOnly ? "nav-desktop-only" : undefined} aria-current={path === href ? 'page' : undefined}>{label}</Link>
+  const navigation = menuLinks.map(({ href, label }) =>
+    <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={path === href ? 'page' : undefined}>{label}</Link>
   );
-  if(path==='/constructor') return <div className="site site-constructor"><main ref={mainRef}>{children}</main><CookieBanner /></div>;
+  const header = <header className="topbar topbar-surface" onKeyDown={event => {
+    if (event.key === 'Escape' && menuOpen) { setMenuOpen(false); menuToggle.current?.focus(); }
+  }}>
+    <div className="topbar-inner">
+      <TopbarBrand />
+      <nav className="nav topbar-nav" aria-label={navigationCopy.mainLabel} data-open={menuOpen}>
+        <button ref={menuToggle} className="topbar-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="topbar-links" onClick={() => setMenuOpen(open => !open)}>{navigationCopy.menu}</button>
+        <div id="topbar-links" className="topbar-links">{navigation}</div>
+      </nav>
+      <Link href="/cart" className="cart-shortcut topbar-cart" aria-label={topbarCopy.cartCountPrefix + count}
+        aria-current={path === '/cart' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
+        <ShoppingBag className="icon" aria-hidden="true" />
+        <span className="cart-shortcut-label">{topbarCopy.cart}</span>
+        {count > 0 && <span className="cart-count" aria-hidden="true">{count}</span>}
+      </Link>
+    </div>
+  </header>;
+  if(path==='/constructor') return <div className="site site-constructor">
+    <div className="site-aurora constructor-atmosphere" aria-hidden="true" />
+    {header}<main ref={mainRef}>{children}</main><CookieBanner />
+  </div>;
   return <div className="site">
     <div className={path === "/" ? "site-aurora constructor-atmosphere" : "site-aurora"} aria-hidden="true" />
-    <header className={revealed || path === '/' ? "topbar topbar-surface topbar-visible" : "topbar topbar-surface"}>
-      <div className="wrapper topbar-inner cluster">
-        <TopbarBrand />
-        <nav className="nav cluster desktop-nav" aria-label={navigationCopy.mainLabel}>{navigation}</nav>
-        <div className="header-actions cluster">
-          <Link href={"/cart"} className="cart-shortcut topbar-cart" aria-label={topbarCopy.cartCountPrefix + count}
-            aria-current={path === '/cart' ? 'page' : undefined}>
-            <ShoppingBag className="icon" aria-hidden="true" />
-            <span className="cart-shortcut-label">{topbarCopy.cart}</span>
-            {count > 0 && <span className="cart-count" aria-hidden="true">{count}</span>}
-          </Link>
-        </div>
-      </div>
-    </header>
+    {header}
     <main ref={mainRef}>{children}</main>
     <footer className="footer">
       <div className="wrapper footer-inner switcher">

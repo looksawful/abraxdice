@@ -2,14 +2,17 @@
 
 import Link from 'next/link';
 import { hero, faqTitle, faq, about } from '@/content/home';
+import { samplePhotos } from '@/content/diceSamples';
+import { mediaUrl } from '@/lib/catalogMedia';
 import { contactsTitle } from '@/content/contacts';
 import { useEffect, useState } from 'react';
 import { Box, ChevronLeft, ChevronRight } from 'lucide-react';
 import PrototypeDie from './PrototypeDie';
+import SampleImage from './SampleImage';
 import ReadyMadeSets from './ReadyMadeSets';
 import HowToBuy from './HowToBuy';
 import ContactContent from './ContactContent';
-import Benefits from './Benefits';
+// Benefits is temporarily withheld pending its redesign.
 import DeliveryInfo from './DeliveryInfo';
 import ScrollProgress from './ScrollProgress';
 import { createSetDraft, readSetAccent, SET_ACCENT_KEY, bodyColors, availableBodyColors, getSetModel, setThumbnail } from '@/lib/setPrototype';
@@ -23,27 +26,21 @@ export default function Storefront() {
       setHeroConfig(accent && availableBodyColors.some(color => color.id === accent.bodyColor) ? { ...saved, style: { ...saved.style, ...accent } } : saved);
     } catch {}
   }, []);
-  const moveHero = (direction: number) => setHeroConfig(current => {
-    const index = availableBodyColors.findIndex(color => color.id === current.style.bodyColor);
-    return { ...current, style: { ...current.style, bodyColor: availableBodyColors[(index + direction + availableBodyColors.length) % availableBodyColors.length].id } };
-  });
+  const [photo, setPhoto] = useState(1);
+  const [unavailablePhotos, setUnavailablePhotos] = useState<readonly string[]>([]);
+  const currentPhoto = samplePhotos[photo - 1];
+  const movePhoto = (direction: number) => setPhoto(current => (current - 1 + direction + about.photoCount) % about.photoCount + 1);
   return <>
     <section className="wrapper hero hero-centered" aria-labelledby="hero-title">
-      <div className="hero-object" role="region" aria-roledescription={hero.roleDescription} aria-label={hero.region}>
+      <div className="hero-object" role="region" aria-label={hero.region}>
         {heroConfig && <PrototypeDie model={getSetModel('d20', heroConfig)} color={bodyColors.find(color => color.id === heroConfig.style.bodyColor)!.preview} clear={heroConfig.style.bodyColor === 'clear'} ink={heroConfig.style.numeralColor} filler={heroConfig.style.filler} fallback={(process.env.NEXT_PUBLIC_BASE_PATH || '') + setThumbnail('d20', heroConfig)} label="D20" passive />}
-        <div className="hero-slider-controls">
-          <button type="button" aria-label={hero.previous} disabled={!heroConfig} onClick={() => moveHero(-1)}><ChevronLeft className="icon" aria-hidden="true" /></button>
-          <span aria-live="polite">{heroConfig ? bodyColors.find(color => color.id === heroConfig.style.bodyColor)?.name : hero.loading}</span>
-          <button type="button" aria-label={hero.next} disabled={!heroConfig} onClick={() => moveHero(1)}><ChevronRight className="icon" aria-hidden="true" /></button>
-        </div>
       </div>
       <div className="hero-copy stack">
         <h1 id="hero-title">{hero.title}</h1>
         <p>{hero.subtitle}</p>
-        <Link href="/constructor" className="button button-black"><span>{hero.configure}</span><Box className="icon" aria-hidden="true" /></Link><Link href="/catalog">{hero.readyMade}</Link>
+        <Link href="/constructor" className="button button-black"><span>{hero.configure}</span><Box className="icon" aria-hidden="true" /></Link>
       </div>
     </section>
-    <Benefits />
     <ReadyMadeSets />
     <HowToBuy onHome />
     <DeliveryInfo />
@@ -57,17 +54,17 @@ export default function Storefront() {
       </div>
     </section>
     <section className="wrapper section about-section" id="about">
-      <figure className="about-panorama editorial-photo">
-        <img src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/photos/casting-vacuum-chamber.jpg`}
-          alt={about.imageAlt}
-          width={1065} height={1181} loading="lazy" decoding="async" />
-        <figcaption>
-          {about.credit}<a href="https://commons.wikimedia.org/wiki/File:Studio_vacuum_chamber.jpg" target="_blank" rel="noopener noreferrer">{about.author}</a>,
-          {' '}<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">{about.license}</a>{about.crop}
-        </figcaption>
+      <figure className="about-panorama editorial-photo" aria-label={about.galleryLabel}>
+        {unavailablePhotos.includes(currentPhoto.id) ? <p role="status">{about.photoUnavailable}</p> :
+          <SampleImage src={mediaUrl(currentPhoto.src)} alt={currentPhoto.alt} data-media-id={currentPhoto.id}
+            width={currentPhoto.width} height={currentPhoto.height} loading="lazy" decoding="async"
+            onUnavailable={() => setUnavailablePhotos(previous => previous.includes(currentPhoto.id) ? previous : [...previous, currentPhoto.id])} />}
+        <button className="about-photo-prev" type="button" aria-label={about.previousPhoto} onClick={() => movePhoto(-1)}><ChevronLeft className="icon" aria-hidden="true" /></button>
+        <button className="about-photo-next" type="button" aria-label={about.nextPhoto} onClick={() => movePhoto(1)}><ChevronRight className="icon" aria-hidden="true" /></button>
+        <figcaption aria-live="polite">{about.photoLabel} {photo} из {about.photoCount}</figcaption>
       </figure>
       <div className="editorial-copy prose">
-        <img className="abraxdice-mascot" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/brand/abraxdice-mascot.svg`} width={160} height={160} alt={about.mascotAlt} loading="lazy" />
+        <img className="about-logo" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/brand/packaging/abrax-lockup-on-dark.svg`} width={1108} height={861} alt={about.logoAlt} loading="lazy" />
         <h2 className="section-title">{about.title}</h2>
         <p>{about.text}</p>
       </div>

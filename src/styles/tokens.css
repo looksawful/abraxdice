@@ -1,3 +1,6 @@
+/* The first imported stylesheet declares the order before any layer block. */
+@layer theme, base, layouts, components, utilities;
+
 /* Global decisions only. Pattern-specific knobs intentionally stay undefined
    until a consumer provides them, with local fallbacks in patterns.css. */
 /* Geologica variable: shared by the site and standalone preview. SIL OFL 1.1. */
@@ -57,7 +60,9 @@
     --gutter: clamp(1.25rem, 3.5vw, 4.5rem);
     --content-max: 80rem;
     --collection-max: 72rem;
-    --header-height: 6rem;
+    --topbar-gutter: clamp(1rem, 2vw, 2rem);
+    --topbar-padding: clamp(.5rem, 1.4vh, 1.5rem);
+    --header-height: calc(max(2.75rem, clamp(2.15rem, 3vw, 3rem)) + 2 * var(--topbar-padding));
     --measure: 62ch;
 
     /* Material 3-inspired corners, deliberately limited to four useful steps. */

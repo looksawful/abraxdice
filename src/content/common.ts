@@ -10,6 +10,7 @@ export const navigationCopy = {
   "sets": "Наборы",
   "configure": "Собери сам",
   "mainLabel": "Основное меню",
+  "menu": "Меню",
   "breadcrumbs": "Хлебные крошки"
 };
 

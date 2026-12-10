@@ -1,41 +1,7 @@
 @layer components {
-  /* One mobile purchase action; the desktop button stays in the document only on wide screens. */
-  .configure-mobile-buy { display: none; }
   @media (width <= 56rem) {
-    html:has(.configure-page) {
-      scroll-padding-block-end: calc(9rem + env(safe-area-inset-bottom));
-    }
-    .configure-page { padding-block-end: 0; }
-    .configure-controls > .button.button-fill,
-    .configure-controls > .configure-price { display: none; }
-    .configure-mobile-buy {
-      position: sticky;
-      inset-block-end: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      min-inline-size: 0;
-      padding: 0.75rem max(var(--gutter), env(safe-area-inset-right))
-        max(0.75rem, env(safe-area-inset-bottom))
-        max(var(--gutter), env(safe-area-inset-left));
-      margin-inline: calc(-1 * var(--gutter));
-      border-block-start: var(--border-default);
-      background: var(--color-surface);
-    }
-    .configure-buy-thumbnail { flex: none; inline-size: 2.75rem; block-size: 2.75rem; }
-    .configure-mobile-buy-copy { display: grid; gap: 0.1rem; min-inline-size: 0; flex: 1; }
-    .configure-mobile-buy-summary {
-      overflow-wrap: anywhere;
-      font-size: var(--fs-small);
-      line-height: var(--lh-small);
-    }
-    .configure-mobile-buy-price { font-size: var(--fs-body); font-variant-numeric: tabular-nums; }
-    .configure-mobile-buy .button { flex: none; min-block-size: 2.75rem; padding-inline: 0.85rem; }
-    .configure-mobile-buy .icon { display: none; }
-
     .hero {
-      min-block-size: calc(100svh - 6rem - env(safe-area-inset-top));
+      min-block-size: calc(100svh - 3.25rem - env(safe-area-inset-top));
       padding-block: 1rem 4rem;
     }
     .hero-object { min-block-size: clamp(21rem, 48vw, 26rem); }
@@ -45,5 +11,4 @@
     .hero-object { min-block-size: 22rem; }
     .hero-copy { --stack-space: 1.2rem; }
   }
-  @media (prefers-reduced-motion: reduce) { .button { transition: none; } }
 }

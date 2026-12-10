@@ -3,7 +3,7 @@
 import { viewerCopy } from '@/content/common';
 import { useEffect, useRef, useState } from 'react';
 import type { Filler, NumeralColor } from '@/lib/setPrototype';
-import styles from './DiceSetConstructor.module.css';
+import styles from './PrototypeDie.module.css';
 import DiceLoader from './DiceLoader';
 
 const numeralPaint = {

@@ -1,49 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join, resolve, sep } from 'node:path';
+import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { stages, sceneCopy } from '../src/content/constructor.ts';
-import { evaluationValue, cartTotal, waitForValue } from './browser-assertions.mjs';
+import { siteTitle } from '../src/content/common.ts';
+import { evaluationValue, cartTotal, waitForValue, localBase } from './browser-assertions.mjs';
 
 // Run against a running dev server, static preview, or deployed project site.
 // ABRAXDICE_TEST_URL=http://localhost:3000/ npm run test:navigation
-async function localBase(t) {
-  const root = resolve('out');
-  assert.ok(existsSync(join(root, 'index.html')), 'Run npm run build before the browser test');
-  const html = readFileSync(join(root, 'index.html'), 'utf8');
-  const basePath = html.includes('/abraxdice/_next/') ? '/abraxdice' : '';
-  const types = {
-    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-    '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
-    '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png',
-    '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.json': 'application/json',
-  };
-  const server = createServer((request, response) => {
-    const pathname = new URL(request.url || '/', 'http://localhost').pathname;
-    if (basePath && !pathname.startsWith(basePath + '/')) {
-      response.writeHead(404).end();
-      return;
-    }
-    const path = resolve(root, '.' + decodeURIComponent(pathname.slice(basePath.length)));
-    if (path !== root && !path.startsWith(root + sep)) {
-      response.writeHead(403).end();
-      return;
-    }
-    try {
-      const file = statSync(path).isDirectory() ? join(path, 'index.html') : path;
-      response.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream' });
-      createReadStream(file).pipe(response);
-    } catch {
-      response.writeHead(404).end();
-    }
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise(resolve => server.close(resolve)));
-  return 'http://127.0.0.1:' + server.address().port + basePath + '/';
-}
 const executable = process.env.CHROME_PATH || [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium',
@@ -144,6 +110,77 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
     const headingEmptyCart = () => until('document.querySelector("main .empty-state h2")?.textContent === "Пока ничего нет"');
     const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")');
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
+    await t.test('constructor uses native DOM and leaves its scene on navigation', async()=>{
+      for(const [width,height] of [[1440,900],[390,844]]){
+        await reset(width);await viewport(width,height);await open('constructor/');
+        await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
+        assert.equal(await evaluate('document.querySelectorAll("iframe[data-constructor-scene]").length'),0);
+        assert.equal(await evaluate('typeof window.preview'), 'undefined');
+        await until('document.querySelector(".constructor-scene .scene canvas") || document.querySelector(".constructor-scene .die[data-load-state=fallback]")');
+        for(let stage=0;stage<5;stage++){
+          await evaluate('(()=>{const root=document.querySelector(".constructor-scroll"),stop=root.querySelectorAll(".scroll-stop")['+stage+'];root.scrollTo({top:stop.getBoundingClientRect().top-root.getBoundingClientRect().top+root.scrollTop,behavior:"instant"})})()');
+          await until('document.querySelector("[data-dice-set-constructor]").dataset.step==='+JSON.stringify(String(stage+1)));
+          assert.equal(await evaluate('scrollY'),0);
+        }
+        await evaluate('document.querySelector(".topbar .topbar-cart").click()');
+        await until('location.pathname.endsWith("/cart/")&&!document.querySelector(".constructor-scene")');
+      }
+    });
+    await t.test('compact constructor keeps scene and purchase bar fixed across all five stages', async()=>{
+      for(const [width,height] of [[320,360],[320,410],[390,520],[390,844]]){
+        await reset(width);await viewport(width,height);await open('constructor/');
+        await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
+        const snapshot=()=>evaluate('[".question",".scene-viewport",".picker-viewport",".constructor-purchase"].map(selector=>{const el=document.querySelector(selector),r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})');
+        const stable=async()=>{await delay(200);return snapshot()};
+        const verifyStages=async()=>{
+          await evaluate('document.fonts.ready.then(()=>true)');
+          const baseline=await stable();
+          assert.equal(await evaluate('getComputedStyle(document.querySelector(".constructor-purchase .button-fill")).fontSize'),'14px','component typography overrides the base button reset');
+          for(let stage=1;stage<5;stage++){
+            await evaluate('(()=>{const root=document.querySelector(".constructor-scroll"),stop=root.querySelectorAll(".scroll-stop")['+stage+'];root.scrollTo({top:stop.getBoundingClientRect().top-root.getBoundingClientRect().top+root.scrollTop,behavior:"instant"})})()');
+            await until('document.querySelector("[data-dice-set-constructor]").dataset.step==='+JSON.stringify(String(stage+1)));
+            assert.deepEqual(await stable(),baseline,width+'x'+height+' stage '+(stage+1));
+            assert.ok(await fits());
+            assert.ok(await evaluate('(()=>{const b=document.querySelector(".constructor-purchase .button-fill"),r=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b);const text=range.getBoundingClientRect();return r.height>=44&&text.left>=r.left&&text.right<=r.right&&text.top>=r.top&&text.bottom<=r.bottom})()'),'purchase action remains readable and inside its target');
+            if(stage===1){
+              await until('!document.querySelector(".shape-pagination").hidden');
+              const indicator=await evaluate('(()=>{const e=document.querySelector(".shape-pagination"),r=e.getBoundingClientRect(),v=document.querySelector(".scene-viewport").getBoundingClientRect();return {inside:r.left>=v.left&&r.right<=v.right&&r.bottom<=v.bottom+.5&&r.top>v.top+v.height*.5,target:[...e.querySelectorAll("button")].every(b=>b.getBoundingClientRect().height>=44),sceneHeight:v.height}})()');
+              assert.ok(indicator.inside&&indicator.target,JSON.stringify({width,height,...indicator}));
+            }
+          }
+        };
+        await verifyStages();
+        if(width===320&&height===360){
+          await press('В корзину');await atCart();
+          const editUrl=await until(`document.querySelector('a[href*="edit="]')?.href`);
+          await open(editUrl);
+          await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"&&document.querySelector("[data-dice-set-constructor]").dataset.step==="1"');
+          await verifyStages();
+          assert.equal(await evaluate('document.querySelector(".constructor-purchase .button-fill").textContent'),'Сохранить изменения');
+        }
+      }
+    });
+    await t.test('same full-width site navigation on storefront and constructor',async()=>{
+      for(const [width,height] of [[1440,900],[390,844],[320,360]]){
+        await reset(width);await viewport(width,height);
+        const snapshot=()=>evaluate('(()=>{const h=document.querySelector("header.topbar"),n=h?.querySelector(".topbar-inner");if(!n)return null;const r=n.getBoundingClientRect();return {links:[...h.querySelectorAll("nav a")].map(a=>[a.textContent,a.getAttribute("href")]),left:r.left,right:document.documentElement.clientWidth-r.right,background:getComputedStyle(h).backgroundColor,visible:getComputedStyle(h).opacity,position:getComputedStyle(h).position}})()');
+        const home=await snapshot();
+        assert.ok(home && home.left<=32.5 && home.right<=32.5 && home.background==="rgba(0, 0, 0, 0)",JSON.stringify(home));
+        await open('constructor/');
+        await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
+        assert.deepEqual(await snapshot(),home);
+        assert.equal(await evaluate('document.querySelectorAll("header.topbar").length'),1);
+        assert.ok(await fits());
+        if(width<928){
+          await press('Меню');
+          await until('document.querySelector(".topbar-menu-toggle").getAttribute("aria-expanded")==="true"');
+          assert.equal(await evaluate('document.querySelectorAll(".topbar-links a").length'),4);
+          await press('Наборы');
+          await until('location.pathname.endsWith("/catalog/")');
+          await until('document.querySelector(".topbar-menu-toggle").getAttribute("aria-expanded")==="false"');
+        }
+      }
+    });
     await t.test('shared topbar appearance and genuine logo',async()=>{
       await reset(1440);
       const inspect=(root,selector)=>{
@@ -160,39 +197,59 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       assert.match(homeBackground,/linear-gradient/);
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar")).opacity'), '1');
       assert.ok(home.logoHeight>=40);
-      assert.equal(await evaluate('document.querySelector(".topbar-brand-name").textContent'),"abraxdice");
+      assert.ok(await evaluate('document.querySelector(".topbar-brand-wordmark img")?.src.endsWith("/abrax-wordmark-on-dark.svg") && document.querySelector(".topbar-brand-wordmark").getBoundingClientRect().width>0'));
+      await viewport(390);
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar-brand-wordmark")).display'),'none');
+      assert.ok(await fits());
+      await viewport(1440);
       assert.equal(await evaluate('!!document.querySelector(".site-aurora canvas")'),false);
-      assert.equal(home.logo,'abraxdice-logo.svg');
+      assert.equal(home.logo,'abrax-emblem-on-dark.svg');
       assert.equal(home.background,'rgba(0, 0, 0, 0)');
       await open('constructor/');
-      const editor=await until('(()=>{const d=document.querySelector("iframe[data-constructor-scene]")?.contentDocument;return d&&('+inspect.toString()+')(d,".desktop-header")})()');
+      const editor=await until('(()=>{const d=document;return d&&('+inspect.toString()+')(d,".topbar")})()');
       assert.deepEqual(editor,home,'same appearance on both routes');
-      assert.equal(await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelector(".desktop-header .topbar-brand").getBoundingClientRect().height>=44'),true);
-      assert.equal(await evaluate('(()=>{const d=document.querySelector("iframe[data-constructor-scene]").contentDocument;return d.defaultView.getComputedStyle(d.querySelector(".constructor-atmosphere")).backgroundImage})()'),homeBackground);
-      await until('document.querySelector("iframe[data-constructor-scene]")?.contentDocument?.querySelector("button.topbar-brand")');
-      await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelector("button.topbar-brand").click()');
+      assert.equal(await evaluate('document.querySelector(".topbar .topbar-brand").getBoundingClientRect().height>=44'),true);
+      assert.equal(await evaluate('(()=>{const d=document;return d.defaultView.getComputedStyle(d.querySelector(".constructor-atmosphere")).backgroundImage})()'),homeBackground);
+      await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true" && !!document.querySelector("a.topbar-brand")');
+      await evaluate('document.querySelector("a.topbar-brand").click()');
       await until('location.pathname === '+JSON.stringify(new URL(base).pathname));
       await open('constructor/');
-      await until('document.querySelector("iframe[data-constructor-scene]")?.contentDocument?.querySelector("button.topbar-cart")');
-      await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelector("button.topbar-cart").click()');
+      await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true" && !!document.querySelector("a.topbar-cart")');
+      await evaluate('document.querySelector("a.topbar-cart").click()');
       await until('location.pathname.endsWith("/cart/")');
       await open('constructor/');
       await viewport(390);
-      await until('document.querySelector(".constructor-purchase .topbar-brand img")?.naturalWidth>0');
+      await until('document.querySelector(".topbar .topbar-brand img")?.naturalWidth>0');
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar .topbar-brand-wordmark")).display'),'none');
+      assert.ok(await evaluate('document.querySelector(".topbar .topbar-brand-mark img").src.endsWith("/abrax-emblem-on-dark.svg")'));
+      assert.ok(await fits());
+    });
+    await t.test('home keeps one hero action and shows all numbered review photos',async()=>{
+      await reset(1440);
+      assert.equal(await evaluate('document.querySelectorAll(".hero-copy a").length'),1);
+      await absent('.hero-slider-controls');
+      await absent('header .nav a[href="/"]');
+      await absent('main .benefits');
+      assert.ok(await evaluate('!!document.querySelector(".about-logo[src$=\\"abrax-lockup-on-dark.svg\\"]")'));
+      assert.equal(await evaluate('getComputedStyle(document.querySelector("#about figure img")).objectFit'),'cover');
+      await until('document.querySelector("#about figure figcaption")?.textContent?.trim()==="Фото 1 из 36"');
+      await evaluate('document.querySelector("#about figure").scrollIntoView({block:"center",behavior:"instant"})');
+      for(let number=1;number<=36;number++){
+        await until('(()=>{const img=document.querySelector("#about figure img");return img?.complete&&img.naturalWidth>0&&img.getAttribute("src").endsWith("/"+'+number+'+".jpg")})()');
+        assert.equal(await evaluate('document.querySelector("#about figure figcaption").textContent.trim()'),'Фото '+number+' из 36');
+        if(number<36)await press('Следующее фото');
+      }
+      await press('Следующее фото');
+      await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 1 из 36"');
+      await press('Предыдущее фото');
+      await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 36 из 36"');
+      await viewport(390,844);
       assert.ok(await fits());
     });
     await t.test('approved palette and retired draft compatibility',async()=>{
       await reset(1440);
-      assert.ok(await evaluate('document.body.innerText.includes("Выбирайте из 7 цветов")'));
-      const names=[];
-      for(let i=0;i<7;i++){
-        names.push(await evaluate('document.querySelector(".hero-slider-controls span").textContent'));
-        await press('Следующий кубик');
-      }
-      assert.equal(new Set(names).size,7);
-      assert.deepEqual(names.sort(),['Бесцветный','Зелёный','Красный','Синий','Фиолетовый','Чёрный','Янтарный'].sort());
       await open('constructor/');
-      const preview='document.querySelector("iframe[data-constructor-scene]")?.contentWindow?.preview';
+      const preview='document.querySelector(".constructor-scene")?.constructorDiagnostics';
       await until(preview+'?.configuration');
       await evaluate('(()=>{const draft='+preview+'.configuration;draft.style.bodyColor="water-blue";sessionStorage.setItem("abraxdice:set-draft:v2:create",JSON.stringify(draft));return true})()');
       await send('Page.reload');
@@ -200,10 +257,10 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await delay(350);
       assert.equal(await evaluate(preview+'.configuration.style.bodyColor'),'water-blue');
       assert.deepEqual(await evaluate(preview+'.palette.map(c=>c[0]).sort()'),['amber','black','blue','clear','green','purple','red']);
-      assert.equal(await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelectorAll(".colors [aria-selected=true]").length'),0);
+      assert.equal(await evaluate('document.querySelectorAll(".colors [aria-selected=true]").length'),0);
       assert.ok(await evaluate('document.querySelector(".constructor-purchase").innerText.includes("Этот цвет пока недоступен")'));
       assert.ok(await evaluate('document.querySelector(".constructor-purchase .button-fill").disabled'));
-      await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelector(\'.colors [data-copy="1"] [data-color="clear"]\').click()');
+      await evaluate('document.querySelector(\'.colors [data-copy="1"] [data-color="clear"]\').click()');
       await until(preview+'.configuration.style.bodyColor==="clear"');
       await until('!document.querySelector(".constructor-purchase .button-fill").disabled');
       assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("abraxdice:set-draft:v2:create")).style.bodyColor'),'clear');
@@ -272,33 +329,82 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       }
     });
     const heading = title => until('document.querySelector("h1")?.textContent.trim()==='+JSON.stringify(title));
-    const frameExpr = expression => 'document.querySelector("iframe[data-constructor-scene]")?.contentWindow?.eval('+JSON.stringify(expression)+')';
-    const frameEvaluate = expression => evaluate(frameExpr(expression));
-    const frameUntil = expression => until(frameExpr(expression));
+    const sceneEvaluate = evaluate;
+    const sceneUntil = until;
     const step = n => until('location.pathname.endsWith("/constructor/") && document.querySelector("[data-dice-set-constructor]")?.dataset.step==='+JSON.stringify(String(n))+' && document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
     const key = async (name,code) => {
       await send('Input.dispatchKeyEvent',{type:'keyDown',key:name,code:name,windowsVirtualKeyCode:code});
       await send('Input.dispatchKeyEvent',{type:'keyUp',key:name,code:name,windowsVirtualKeyCode:code});
     };
-    async function frameSelect(kind,id) {
+    async function sceneSelect(kind,id) {
       const selector={color:'.colors',shape:'.shape-options',font:'.font-options',ink:'.ink-options',filler:'.filler-options'}[kind];
       const root='document.querySelector('+JSON.stringify(selector)+')';
-      await frameUntil(root+' && !'+root+'.closest("[inert]")');
-      await frameEvaluate(root+'.focus({preventScroll:true})');
-      const target=await frameEvaluate('Number('+root+'.querySelector("[role=option][data-'+kind+'='+id+']").dataset.index)');
+      await sceneUntil(root+' && !'+root+'.closest("[inert]")');
+      await sceneEvaluate(root+'.focus({preventScroll:true})');
+      await sceneUntil('document.activeElement==='+root);
+      const target=await sceneEvaluate('Number('+root+'.querySelector("[role=option][data-'+kind+'='+id+']").dataset.index)');
       const selected=i=>root+'.querySelector('+JSON.stringify('[role=option][data-index="'+i+'"]')+')?.getAttribute("aria-selected")==="true"';
-      await key('Home',36); await frameUntil(selected(0));
-      const vertical=await frameEvaluate(root+'.getAttribute("aria-orientation")==="vertical"');
-      for(let i=1;i<=target;i++){await key(vertical?'ArrowDown':'ArrowRight',vertical?40:39);await frameUntil(selected(i))}
+      await key('Home',36); await sceneUntil(selected(0));
+      if(await sceneEvaluate(root+'.dataset.layout==="grid"')){
+        for(let row=0;row<Math.floor(target/2);row++)await key('ArrowDown',40);
+        if(target%2)await key('ArrowRight',39);
+        await sceneUntil(selected(target));return;
+      }
+      const vertical=await sceneEvaluate(root+'.getAttribute("aria-orientation")==="vertical"');
+      for(let i=1;i<=target;i++){await key(vertical?'ArrowDown':'ArrowRight',vertical?40:39);await sceneUntil(selected(i))}
     }
     const price = async () => Number((await evaluate('document.querySelector("[data-dice-set-constructor] strong[aria-live]").textContent')).replace(/\D/g,''));
     const accent = (color, ink) => until('document.documentElement.dataset.setColor==='+JSON.stringify(color)+' && document.documentElement.dataset.setInk==='+JSON.stringify(ink));
     const preview = async () => {
-      await frameUntil('document.querySelector(".scene .die[data-load-state=ready]") || document.querySelector(".scene .die[data-load-state=fallback] img")?.complete');
+      await sceneUntil('document.querySelector(".scene .die[data-load-state=ready]") || document.querySelector(".scene .die[data-load-state=fallback] img")?.complete');
       assert.ok(await fits());
     };
+    await t.test('desktop fillers form a unique 2 by 2 grid and keep selection across layouts',async()=>{
+      await reset(1440);
+      await open('constructor/?stage=5');await step(5);
+      await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics?.fillerLayout==="grid"');
+      assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'none');
+      for(const motion of ['no-preference','reduce']){
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:motion}]});
+        for(const [width,height] of [[1440,900],[1280,720],[1024,600]]){
+          await viewport(width,height);
+          await sceneUntil('document.querySelector(".filler-options").dataset.layout==="grid"');
+          const layout=await sceneEvaluate(`(()=>{
+            const root=document.querySelector('.filler-options'),bounds=root.getBoundingClientRect();
+            return {ids:[...root.querySelectorAll('.picker-item')].map(e=>e.dataset.filler),
+              rects:[...root.querySelectorAll('.picker-item')].map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,inside:r.left>=bounds.left&&r.right<=bounds.right+.5&&r.top>=bounds.top&&r.bottom<=bounds.bottom+.5}}),
+              overflow:root.scrollHeight>root.clientHeight||root.scrollWidth>root.clientWidth};
+          })()`);
+          assert.deepEqual(layout.ids,['none','glow','moss','foil']);
+          assert.equal(layout.overflow,false,`${width}x${height} ${motion}`);
+          assert.ok(layout.rects.every(r=>r.inside));
+          assert.equal(layout.rects[0].y,layout.rects[1].y);assert.equal(layout.rects[2].y,layout.rects[3].y);
+          assert.ok(layout.rects[0].x<layout.rects[1].x&&layout.rects[0].y<layout.rects[2].y);
+        }
+      }
+      for(const id of ['none','glow','moss','foil']){
+        await sceneEvaluate('document.getElementById("filler-'+id+'").click()');
+        await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==='+JSON.stringify(id));
+        assert.equal(await price(),id==='none'?700:1400);
+      }
+      await sceneSelect('filler','none');
+      await key('ArrowRight',39);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="glow"');
+      await key('ArrowRight',39);assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'glow');
+      await key('ArrowDown',40);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="foil"');
+      await key('ArrowLeft',37);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="moss"');
+      await key('Home',36);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="none"');
+      await key('End',35);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="foil"');
+      const point=await evaluate(`(()=>{const r=document.querySelector('.filler-options').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+      await send('Input.dispatchMouseEvent',{type:'mouseWheel',...point,deltaX:0,deltaY:120});
+      assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'foil');
+      await viewport(390,844);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.fillerLayout==="carousel"');
+      assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'foil');
+      await viewport(1440,900);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.fillerLayout==="grid"');
+      assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'foil');
+      assert.equal(await sceneEvaluate('document.querySelectorAll(".filler-options .picker-item").length'),4);
+    });
     await t.test('constructor response includes its copy before scripts run', async () => {
-      const url = new URL('constructor-runtime/index.html', base).href;
+      const url = new URL('constructor/', base).href;
       const copy = await evaluate('(async () => { const response = await fetch(' + JSON.stringify(url) + ');'
         + ' if (!response.ok) throw Error(response.status); const html = await response.text();'
         + ' const doc = new DOMParser().parseFromString(html, "text/html");'
@@ -306,7 +412,7 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
         + ' labels: Array.from(doc.querySelectorAll("[data-stage-target]"), node => node.textContent),'
         + ' questions: Array.from(doc.querySelectorAll("#question > span[aria-hidden], #question > .color-question"), node => node.textContent) }; })()');
       assert.deepEqual(copy, {
-        title: sceneCopy.title,
+        title: siteTitle,
         steps: sceneCopy.steps,
         labels: stages.map(stage => stage.label),
         questions: stages.map(stage => stage.question),
@@ -315,13 +421,13 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
     await t.test('constructor route uses the approved five-stage scene',async()=>{
       await reset(390);
       await open('constructor/');
-      await until('document.querySelector("iframe[data-constructor-scene]")?.contentWindow?.preview?.dice.length===8');
-      await until('document.querySelector("iframe[data-constructor-scene]").contentDocument.documentElement.dataset.modelsLoaded==="8"');
-      assert.equal(await evaluate('document.querySelector("iframe[data-constructor-scene]").contentDocument.querySelectorAll(".scene canvas").length'),1);
-      assert.match(await frameEvaluate('document.documentElement.dataset.renderPipeline'),/^(cinematic|original)$/);
-      assert.equal(await frameEvaluate('!!document.querySelector("[data-render-controls]")'),false);
-      const engraving = await frameEvaluate(`(() => {
-        const die = window.preview.dice.find(d => d.shape === 'd20');
+      await until('document.querySelector(".constructor-scene")?.constructorDiagnostics?.dice.length===8');
+      await until('document.querySelector(".constructor-scene")?.dataset.modelsLoaded==="8"');
+      assert.equal(await evaluate('document.querySelectorAll(".scene canvas").length'),1);
+      assert.match(await sceneEvaluate('document.querySelector(".constructor-scene")?.dataset.renderPipeline'),/^(cinematic|original)$/);
+      assert.equal(await sceneEvaluate('!!document.querySelector("[data-render-controls]")'),false);
+      const engraving = await sceneEvaluate(`(() => {
+        const die = document.querySelector(".constructor-scene")?.constructorDiagnostics.dice.find(d => d.shape === 'd20');
         const layers = [];
         die.cast.scene.traverse(node => {
           if (node.isMesh && node.visible) layers.push({
@@ -343,14 +449,14 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
     await t.test('distance fade and dim preserve the original dice silhouettes',async()=>{
       await viewport(1440);
       await send('Storage.clearDataForOrigin',{origin:new URL(base).origin,storageTypes:'local_storage'});
-      await send('Page.navigate',{url:new URL('constructor-runtime/index.html?renderDebug=1',base).href});
-      await until('document.documentElement.dataset.modelsLoaded==="8" && !!document.querySelector("[data-render-controls]")');
+      await send('Page.navigate',{url:new URL('constructor/?renderDebug=1',base).href});
+      await until('document.querySelector(".constructor-scene")?.dataset.modelsLoaded==="8" && !!document.querySelector("[data-render-controls]")');
       const result=await evaluate(`(() => {
         const panel=document.querySelector('[data-render-controls]');
         const field=name=>panel.querySelector('[data-setting="'+name+'"]');
         const values={fade:Number(field('distanceFade').value),dim:Number(field('distanceDim').value),
           oldBlur:!!panel.querySelector('[data-setting="motion"],[data-setting="dof"],[data-setting="motionGain"],[data-setting="aperture"]')};
-        if(document.documentElement.dataset.renderPipeline!=='cinematic')return values;
+        if(document.querySelector(".constructor-scene")?.dataset.renderPipeline!=='cinematic')return values;
         const source=document.querySelector('.scene canvas');
         const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
         const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -399,11 +505,37 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await heading('Доставка');
       assert.ok(await fits());
       await open('');
-      await exists('main .benefits');
+      await absent('main .benefits');
       await exists('main .ready-made-sets');
       await exists('main .how-to-buy');
       await exists('a[href$="/delivery/"]');
       assert.equal(await evaluate('Array.from(document.querySelectorAll("a[href]")).some(a=>new URL(a.href).pathname.endsWith("/production/"))'),false);
+    });
+    await t.test('client sample media stays linked to the card and selected die, with honest missing-file fallback', async()=>{
+      await reset(390); await viewport(390,844);
+      await open('catalog/');
+      await until('!!document.querySelector(".product-grid [data-media-relation=style-reference]")');
+      const cover = await evaluate('(()=>{const link=document.querySelector(".product-grid a[href*=demo-4]");return link?.closest("article").querySelector("img").getAttribute("src")})()');
+      assert.ok(cover.endsWith('/photos/about-review/1.jpg'));
+      await open('product/?item=demo-4');
+      await until('document.querySelector(".product-detail-main")?.dataset.mediaId==="photo-01"');
+      await until('document.querySelector(".product-detail-content button.button-black")?.disabled===false');
+      await press('Фото 2'); await until('document.querySelector(".product-detail-main")?.dataset.mediaId==="photo-19"');
+      await press('Видео 1'); await until('document.querySelector("video[data-sample-video=video-04]")?.readyState>=1');
+      await press('D6 · Куб.',true); await until('document.querySelector("[data-model]")?.dataset.model==="d6-gothica"');
+      await press('D% · Пятиугольный трапецоэдр.',true);
+      await until('document.querySelector("[data-model]")?.dataset.model==="d00-gothica"');
+      assert.ok(await fits());
+      await send('Network.enable'); await send('Network.setCacheDisabled',{cacheDisabled:true});
+      try {
+        await send('Network.setBlockedURLs',{urls:['*/photos/about-review/*.jpg']});
+        await open('product/?item=demo-4');
+        await until('document.querySelector(".product-detail-gallery [data-media-relation=render]")?.textContent.includes("недоступно")');
+        assert.equal(await evaluate('document.querySelectorAll("[data-dice-type]").length'),7);
+      } finally {
+        await send('Network.setBlockedURLs',{urls:[]});
+        await send('Network.setCacheDisabled',{cacheDisabled:false});
+      }
     });
     await t.test('catalog, product, quantity, reload, and honest checkout',async()=>{
       await reset(); await open('catalog/');
@@ -434,37 +566,37 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
     });
     await t.test('mobile set configuration, persisted style, price, editing and removal',async()=>{
       await reset(390); await open('constructor/'); await step(1);
-      await frameUntil('window.preview?.dice.length===8');
-      assert.equal(await frameEvaluate('document.querySelectorAll(".scene .die:not([hidden])").length'),7);
+      await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics?.dice.length===8');
+      assert.equal(await sceneEvaluate('document.querySelectorAll(".scene .die:not([hidden])").length'),7);
       await accent('red','gold');
       const themeColors = () => evaluate('(() => { const root = getComputedStyle(document.documentElement); return { background: getComputedStyle(document.body).backgroundColor, surface: (() => { const el = document.createElement("div"); el.style.backgroundColor = "var(--color-surface)"; document.body.append(el); const color = getComputedStyle(el).backgroundColor; el.remove(); return color; })(), aurora: root.getPropertyValue("--aurora-primary") }; })()');
       const redTheme=await themeColors();
-      await frameSelect('color','blue');await accent('blue','gold');
+      await sceneSelect('color','blue');await accent('blue','gold');
       const blueTheme=await themeColors();
       assert.equal(blueTheme.background,redTheme.background);
       assert.equal(blueTheme.surface,redTheme.surface);
       assert.notEqual(blueTheme.aurora,redTheme.aurora);
       assert.equal(await price(),700);await preview();
       await press('Далее');await step(2);
-      await frameUntil('window.preview.configuration.forms.d4==="crystal"');
-      await frameSelect('shape','pyramid');await frameUntil('window.preview.configuration.forms.d4==="pyramid"');
+      await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.forms.d4==="crystal"');
+      await sceneSelect('shape','pyramid');await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.forms.d4==="pyramid"');
       await press('Далее');await step(3);
-      await frameSelect('font','avqest');await frameUntil('window.preview.font==="avqest"');
+      await sceneSelect('font','avqest');await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.font==="avqest"');
       await press('Далее');await step(4);
-      await frameSelect('ink','silver');await accent('blue','silver');
-      await press('Далее');await step(5);await frameSelect('filler','foil');
-      await frameUntil('window.preview.configuration.style.filler==="foil"');
+      await sceneSelect('ink','silver');await accent('blue','silver');
+      await press('Далее');await step(5);await sceneSelect('filler','foil');
+      await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.style.filler==="foil"');
       await until('document.querySelector("[data-dice-set-constructor] strong[aria-live]")?.textContent.replace(/\\D/g,"")==="1400"');
       assert.equal(await price(),1400);assert.ok(await fits());
       await send('Page.reload');await step(5);await accent('blue','silver');
-      await frameUntil('window.preview.configuration.style.filler==="foil" && window.preview.configuration.forms.d4==="pyramid"');
+      await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.style.filler==="foil" && document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.forms.d4==="pyramid"');
       assert.equal(await price(),1400);
       await press('В корзину');await atCart();await count(1);
       assert.match(await cartLine(),/Синий.*AvQest.*Серебро.*Поталь.*Пирамида/);
       assert.equal(await total(),1400);assert.ok(await fits());
       const originalId=await evaluate('document.querySelector("main article").dataset.cartId');
       await press('Изменить набор:',true);await step(1);
-      await frameSelect('color','green');await accent('green','silver');
+      await sceneSelect('color','green');await accent('green','silver');
       for(let n=2;n<=5;n++){await press('Далее');await step(n)}
       await press('Сохранить изменения');await atCart();await count(1);
       assert.match(await cartLine(),/Зелёный.*AvQest.*Серебро.*Поталь.*Пирамида/);
@@ -480,7 +612,7 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
       await reset(390); await open('product/?item=demo-2'); await heading('Набор 02');
       assert.match(await evaluate('document.body.innerText'),/Наличие уточняется/);
       await press('Создать похожий набор'); await step(1); await accent('green','gold');
-      await frameSelect('color','blue'); await accent('blue','gold');
+      await sceneSelect('color','blue'); await accent('blue','gold');
       await send('Page.reload'); await step(1); await accent('blue','gold');
       await open('product/?item=demo-2'); await heading('Набор 02');
       assert.match(await evaluate('document.querySelector(".product-specs").innerText'),/Зелёный/);
@@ -491,29 +623,29 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
     });
     await t.test('desktop set remains complete; responsive sizes fit',async()=>{
       await reset();await open('constructor/?step=2');await step(2);await preview();
-      assert.equal(await frameEvaluate('window.preview.dice.length'),8);
-      assert.equal(await frameEvaluate('document.querySelectorAll(".scene canvas").length'),1);
-      await frameSelect('shape','pyramid');await frameUntil('window.preview.configuration.forms.d4==="pyramid"');
+      assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.dice.length'),8);
+      assert.equal(await sceneEvaluate('document.querySelectorAll(".scene canvas").length'),1);
+      await sceneSelect('shape','pyramid');await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.forms.d4==="pyramid"');
       for(const [w,h] of [[320,800],[390,844],[768,1024],[844,390],[1024,768],[1440,900]]){
         await viewport(w,h);await until('innerWidth==='+w);assert.ok(await fits(),w+'x'+h+': page overflows');
-        assert.ok(await frameEvaluate('document.documentElement.scrollWidth<=innerWidth'),w+'x'+h+': scene overflows');
+        assert.ok(await sceneEvaluate('document.documentElement.scrollWidth<=innerWidth'),w+'x'+h+': scene overflows');
       }
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".constructor-help")).display'), 'none');
       await viewport(390,844);
       await press('Как оформить индивидуальный заказ');await exists('details[open]');
       await viewport(1440,900);await open('constructor/?stage=5');await step(5);await preview();
-      const beforeRandom=await frameEvaluate('window.preview.configuration.style.bodyColor');
+      const beforeRandom=await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.style.bodyColor');
       assert.ok(await evaluate('document.querySelector(".constructor-random").getBoundingClientRect().right < innerWidth/2 && document.querySelector(".constructor-purchase .button-fill").getBoundingClientRect().left > innerWidth/2'));
       await press('Случайный набор');
-      await frameUntil('window.preview.configuration.style.bodyColor!=='+JSON.stringify(beforeRandom));
+      await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.style.bodyColor!=='+JSON.stringify(beforeRandom));
       await step(5);
       await viewport(390,844);
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".constructor-random")).display'),'none');
       await viewport(1440,900);await open('constructor/?stage=4');await step(4);await preview();
-      await frameSelect('ink','silver');
-      await frameUntil('document.documentElement.dataset.setInk==="silver"');
-      assert.notEqual(await frameEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim()'),await frameEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--set-color").trim()'));
-      assert.equal(await frameEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim()'),'#c4c8ce');
+      await sceneSelect('ink','silver');
+      await sceneUntil('document.documentElement.dataset.setInk==="silver"');
+      assert.notEqual(await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim()'),await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--set-color").trim()'));
+      assert.equal(await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim()'),'#c4c8ce');
     });
     await t.test('mobile cookie notice and ignored legacy light theme',async()=>{
       await fresh(320);
@@ -561,7 +693,7 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
             await exists(notice); await press('Принять'); await absent(notice);
           } else {
             await open('constructor/'); await step(1);
-            await frameSelect('color','blue'); await accent('blue','gold');
+            await sceneSelect('color','blue'); await accent('blue','gold');
             await press('Далее'); await step(2);
             await press('Далее'); await step(3);
             await press('Далее'); await step(4);
@@ -633,7 +765,7 @@ test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
     assert.deepEqual(exceptions,[]);
   } finally {
     if (socket) {
-      try { await send('Browser.close'); } catch { /* Browser may have exited. */ }
+      try { await Promise.race([send('Browser.close'),delay(1000)]); } catch { /* Browser may have exited. */ }
       socket.close();
     }
     browser.kill();

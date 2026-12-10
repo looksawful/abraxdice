@@ -1,15 +1,11 @@
 import { diceTypes, numeralFonts, availableBodyColors } from '@/lib/setPrototype';
+import { samplePhotos } from './diceSamples';
 
 export const hero = {
-  "region": "Варианты кубиков",
-  "roleDescription": "слайдер",
-  "previous": "Предыдущий кубик",
-  "next": "Следующий кубик",
-  "loading": "Загрузка",
+  "region": "3D-превью кубика",
   "title": "Магазин авторских кубов ",
   "subtitle": "Хотите вдохнуть жизнь в ваше приключение? ",
-  "configure": "Собрать свой набор",
-  "readyMade": "Готовые наборы"
+  "configure": "Собрать свой набор"
 };
 
 export const benefitsTitle = 'О кубиках';
@@ -39,11 +35,12 @@ export const faq = [
 
 export const about = {
   "title": "О нас",
-  "imageAlt": "Вакуумная камера с манометром для удаления пузырьков из смолы",
-  "credit": "Иллюстрация оборудования: ",
-  "author": "Emccorm / Wikimedia Commons",
-  "license": "CC BY 3.0",
-  "crop": " (кадрировано).",
-  "mascotAlt": "Маскот abraxdice",
+  "galleryLabel": "Фотографии кубиков и упаковки",
+  "photoLabel": "Фото",
+  "photoCount": samplePhotos.length,
+  "photoUnavailable": "Фото недоступно",
+  "previousPhoto": "Предыдущее фото",
+  "nextPhoto": "Следующее фото",
+  "logoAlt": "abraxdice",
   "text": "В этом разделе будет история проекта: как появилась идея и что определяет характер коллекции. Пока мы используем временный текст, чтобы проверить ритм длинного абзаца и сочетание с фотографиями. После утверждения содержания он будет заменён полноценным описанием."
 };
