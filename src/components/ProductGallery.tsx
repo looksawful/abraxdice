@@ -233,8 +233,8 @@ export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' }) {
         'data-can-scroll-start': 'false', 'data-can-scroll-end': 'true' } : {})}>
       {(mode === 'reel' && looping ? [0, 1, 2] : [1]).map(copy =>
         <div className="product-strip" data-copy={copy} key={copy} aria-hidden={copy !== 1 || undefined}>
-          {readyMadeSets.map((product, index) =>
-            <ProductCard key={product.id} product={product} index={index} duplicate={copy !== 1} />)}
+          {readyMadeSets.map(product =>
+            <ProductCard key={product.id} product={product} duplicate={copy !== 1} />)}
         </div>)}
     </div>
   );

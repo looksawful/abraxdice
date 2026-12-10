@@ -63,7 +63,8 @@ export function fillerPreviewImage(id: Filler): string {
   return '/photos/filler-'+(id==='glitter-rainbow'?'glitter':id)+'.webp';
 }
 
-export type Material = 'resin';
+export const materials = [{ id: 'resin', name: 'Эпоксидная смола', orderAvailability: 'available' }] as const;
+export type Material = typeof materials[number]['id'];
 export type ShapeOrderAvailability = 'available' | 'unavailable';
 type ShapeOption<Id extends string = string> = Readonly<{ id: Id; name: string; orderAvailability: ShapeOrderAvailability }>;
 type FixedShapeDefinition = { shapePolicy: 'fixed'; defaultShape: ShapeOption; additionalShapes: readonly [] };
@@ -110,7 +111,9 @@ export function getOrderableShapes<T extends DiceType>(diceType: T) {
   return getDiceShapes(diceType).filter(shape => shape.orderAvailability === 'available');
 }
 export function canConfigureSet(configuration: SetConfiguration): boolean {
-  return availableBodyColors.some(color => color.id === configuration.style.bodyColor)
+  return materials.some(material => material.id === configuration.style.material && material.orderAvailability === 'available')
+    && availableBodyColors.some(color => color.id === configuration.style.bodyColor)
+    && availableFillers.some(filler => filler.id === configuration.style.filler)
     && diceTypes.every(diceType => getOrderableShapes(diceType).some(shape => shape.id === configuration.forms[diceType]));
 }
 
@@ -163,8 +166,8 @@ export function readSetDraft(raw: string | null): SetConfiguration | null {
     const numeralFont = numeralFonts.find(item => item.id === (style.numeralFont ?? style.font))?.id;
     const numeralColor = numeralColors.find(item => item.id === (style.numeralColor ?? style.ink))?.id;
     const filler = fillers.find(item => item.id === style.filler)?.id;
-    const material = style.material ?? 'resin';
-    if (!bodyColor || !numeralFont || !numeralColor || !filler || material !== 'resin') return null;
+    const material = materials.find(item => item.id === (style.material ?? 'resin'))?.id;
+    if (!bodyColor || !numeralFont || !numeralColor || !filler || !material) return null;
     let forms: DiceForms;
     if (data.forms === undefined) {
       if (data.d4Variant !== 0 && data.d4Variant !== 1) return null;
@@ -209,16 +212,27 @@ export function getEngravedSetModel<T extends DiceType>(diceType: T, form: DiceS
   return modelAssetsByShape[diceType][form][font];
 }
 
-// Legacy thumbnail URLs have no texture variants; keep the same physical shape.
+// A fallback may change the engraving, but never the physical shape.
+export function getShapeModel<T extends DiceType>(diceType: T, form: DiceShape<T>): string | null {
+  for (const font of numeralFonts) {
+    const model = getEngravedSetModel(diceType, form, font.id);
+    if (model) return model;
+  }
+  return null;
+}
 export function getSetModel<T extends DiceType>(diceType: T, configuration: SetConfiguration): string {
   const form = configuration.forms[diceType];
-  return getEngravedSetModel(diceType, form, configuration.style.numeralFont)
-    ?? (form === 'pyramid' ? 'd4-3' : 'd4-1');
+  const model = getEngravedSetModel(diceType, form, configuration.style.numeralFont) ?? getShapeModel(diceType, form);
+  if (!model) throw new Error('No model for the selected die shape');
+  return model;
+}
+export function modelThumbnail(model: string, bodyColor: BodyColor, numeralColor: NumeralColor): string {
+  // Legacy renders cover six pigments and gold/silver ink; other choices use an indicative render.
+  return '/models/set-prototype/' + model + '-' + bodyColors.find(item => item.id === bodyColor)!.thumbnail + (numeralColor === 'silver' ? '-silver' : '') + '.webp';
 }
 export function setThumbnail(diceType: DiceType, configuration: SetConfiguration): string {
   const { bodyColor, numeralColor } = configuration.style;
-  // Legacy thumbnails cover only the original pigments and gold/silver.\n  // New choices use the nearest existing asset until the new constructor is migrated.
-  return '/models/set-prototype/' + getSetModel(diceType, configuration) + '-' + bodyColors.find(item => item.id === bodyColor)!.thumbnail + (numeralColor === 'silver' ? '-silver' : '') + '.webp';
+  return modelThumbnail(getSetModel(diceType, configuration), bodyColor, numeralColor);
 }
 export function sameSet(a: SetConfiguration, b: SetConfiguration): boolean {
   return a.style.material === b.style.material && a.style.bodyColor === b.style.bodyColor

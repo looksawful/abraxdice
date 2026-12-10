@@ -5,16 +5,20 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useCart } from './CartState';
-import { photoPath } from '@/lib/photoAssets';
+import { dieRepresentation, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
 import { bodyColors, sameSet, priceForSet, formatSetPrice, getReadyMadeSetAvailability, type ReadyMadeSet } from '@/lib/setPrototype';
+import styles from './ProductMediaGallery.module.css';
 
-export default function ProductCard({ product, index, duplicate = false }: {
+export default function ProductCard({ product, duplicate = false }: {
   product: ReadyMadeSet;
-  index: number;
   duplicate?: boolean;
 }) {
-  const { add, items , ready } = useCart();
+  const { add, items, ready } = useCart();
   const [announcement, setAnnouncement] = useState('');
+  const [unavailableCover, setUnavailableCover] = useState<string | null>(null);
+  const cover = mediaForSet(product).photos[0];
+  const showingPhoto = cover !== undefined && cover.asset.id !== unavailableCover;
+  const render = dieRepresentation('d20', product.config);
   const quantity = items.filter(item =>
     sameSet(item.config, product.config)
   ).reduce((sum, item) => sum + item.quantity, 0);
@@ -31,10 +35,18 @@ export default function ProductCard({ product, index, duplicate = false }: {
 
   return <article className="product stack">
     <div className="product-media">
-      <div className="product-visual frame">
-        <img src={photoPath(index)} alt={productCopy.imagePrefix + product.title}
-          width={1000} height={800} loading="lazy" decoding="async" />
+      <div className={'product-visual frame' + (showingPhoto ? '' : ' ' + styles.coverRender)}>
+        {showingPhoto ? <img src={mediaUrl(cover.asset.src)} alt={cover.asset.alt}
+          width={cover.asset.width} height={cover.asset.height} loading="lazy" decoding="async"
+          onError={() => setUnavailableCover(cover.asset.id)} /> :
+          render.kind === 'model' ? <img src={mediaUrl(render.poster)} alt={productCopy.modelSketch + ' D20'} width={1000} height={800}
+            loading="lazy" decoding="async" /> : <span className={styles.missingModel}>{productCopy.modelUnavailable}</span>}
       </div>
+      <span className={styles.cardLabel} data-media-relation={showingPhoto ? cover.relation.kind : render.kind === 'model' ? 'render' : 'missing'}
+        title={showingPhoto && cover.relation.kind !== 'verified-set' ? productCopy.styleReference : undefined}>
+        {showingPhoto ? cover.relation.kind === 'verified-set' ? productCopy.verifiedSetMedia : productCopy.cardReference
+          : render.kind === 'model' ? productCopy.modelSketch + ' D20' : productCopy.modelUnavailable}
+      </span>
     </div>
     <div className="product-copy stack">
       <h3>{product.title}</h3>

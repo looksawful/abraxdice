@@ -1,0 +1,174 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Orbit, Play } from 'lucide-react';
+import Lightbox from 'yet-another-react-lightbox';
+import 'yet-another-react-lightbox/styles.css';
+import { productCopy, lightboxLabels } from '@/content/shop';
+import type { AttributeEvidence } from '@/content/diceSamples';
+import type { DiceType } from '@/lib/catalog';
+import {
+  bodyColors, diceTypes, fillers, materials, numeralColors, numeralFonts, getDiceShapes, type ReadyMadeSet,
+} from '@/lib/setPrototype';
+import {
+  dieRepresentation, mediaForSet, mediaUrl, relatedSetCards, type RelatedMedia, type SetMedia,
+} from '@/lib/catalogMedia';
+import PrototypeDie from './PrototypeDie';
+import styles from './ProductMediaGallery.module.css';
+
+type Selection =
+  | { kind: 'photo'; id: string }
+  | { kind: 'video'; id: string }
+  | { kind: 'model' };
+function initialSelection(media: SetMedia): Selection {
+  return media.photos[0] ? { kind: 'photo', id: media.photos[0].asset.id } : { kind: 'model' };
+}
+
+function evidenceText<T extends string>(fact: AttributeEvidence<T>, options: readonly { id: T; name: string }[]): string {
+  const label = (value: T) => options.find(option => option.id === value)?.name ?? value;
+  switch (fact.status) {
+    case 'unknown': return productCopy.unknownCharacteristic;
+    case 'possible': return productCopy.possibleCharacteristic + fact.candidates.map(label).join(' / ');
+    case 'reported': return label(fact.value) + productCopy.reportedCharacteristic;
+    case 'observed': return label(fact.value) + productCopy.observedCharacteristic;
+  }
+}
+
+function ReferenceDetails({ entry, product }: { entry: RelatedMedia; product: ReadyMadeSet }) {
+  const { asset, series, relation } = entry;
+  const { style } = series;
+  const facts = [
+    [productCopy.material, evidenceText(style.material, materials)],
+    [productCopy.color, evidenceText(style.bodyColor, bodyColors)],
+    [productCopy.font, evidenceText(style.numeralFont, numeralFonts)],
+    [productCopy.ink, evidenceText(style.numeralColor, [...numeralColors, { id: 'unpainted', name: productCopy.unpainted }])],
+    [productCopy.filler, evidenceText(style.filler, fillers)],
+    [productCopy.diceInFrame, asset.subject.dice.map(die => die.diceType.toUpperCase() + ' · ' +
+      getDiceShapes(die.diceType).find(shape => shape.id === die.shape)!.name).join('; ')],
+  ];
+  const otherCards = relatedSetCards(entry.sampleId).filter(item => item.product.id !== product.id);
+  const label = relation.kind === 'verified-set'
+    ? productCopy.verifiedSetMedia : relation.kind === 'shape-reference'
+      ? productCopy.shapeReference : productCopy.styleReference;
+  return <div className={styles.reference} data-media-relation={relation.kind}>
+    <p className={styles.caption}>{label} · {series.title}</p>
+    <details className={styles.facts}>
+      <summary>{productCopy.sampleCharacteristics}</summary>
+      <dl>
+        {facts.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}
+      </dl>
+      <p>{series.note}</p>
+      {otherCards.length > 0 && <p>{productCopy.relatedConfigurations}{' '}
+        {otherCards.map(({ product: related }, index) => <span key={related.id}>
+          {index > 0 && ', '}<Link href={'/product?item=' + encodeURIComponent(related.id)}>{related.title}</Link>
+        </span>)}</p>}
+    </details>
+  </div>;
+}
+
+export default function ProductMediaGallery({ product }: { product: ReadyMadeSet }) {
+  const allMedia = useMemo(() => mediaForSet(product), [product]);
+  const [scope, setScope] = useState<DiceType | null>(null);
+  const [selection, setSelection] = useState<Selection>(() => initialSelection(allMedia));
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [unavailable, setUnavailable] = useState<readonly string[]>([]);
+  const markUnavailable = (id: string) => setUnavailable(previous => previous.includes(id) ? previous : [...previous, id]);
+  const related = useMemo(() => scope ? mediaForSet(product, scope) : allMedia, [product, scope, allMedia]);
+  const representations = useMemo(() => diceTypes.map(diceType => ({
+    preview: dieRepresentation(diceType, product.config), related: mediaForSet(product, diceType),
+  })), [product]);
+  const modelType = scope ?? 'd20';
+  const representation = representations.find(({ preview }) => preview.diceType === modelType)!.preview;
+  const activePhoto = selection.kind === 'photo' && !unavailable.includes(selection.id)
+    ? related.photos.find(item => item.asset.id === selection.id) : undefined;
+  const activeVideo = selection.kind === 'video' && !unavailable.includes(selection.id)
+    ? related.videos.find(item => item.asset.id === selection.id) : undefined;
+  const activeMedia = activePhoto || activeVideo;
+  const showingModel = !activeMedia;
+  const lightboxPhotos = related.photos.filter(item => !unavailable.includes(item.asset.id));
+  const lightboxIndex = activePhoto ? lightboxPhotos.findIndex(item => item.asset.id === activePhoto.asset.id) : 0;
+
+  const selectScope = (diceType: DiceType | null) => {
+    setScope(diceType);
+    setSelection(diceType ? { kind: 'model' } : initialSelection(allMedia));
+    setLightboxOpen(false);
+  };
+
+  return <div className="product-detail-gallery">
+    <div className={'product-detail-main ' + styles.stage} data-media-id={activeMedia?.asset.id ?? representation.modelId ?? modelType}>
+      {activePhoto ? <button className="product-detail-photo-trigger" type="button"
+        onClick={() => setLightboxOpen(true)} aria-label={productCopy.zoomPrefix + activePhoto.asset.alt}>
+        <img src={mediaUrl(activePhoto.asset.src)} alt={activePhoto.asset.alt} width={activePhoto.asset.width}
+          height={activePhoto.asset.height} onError={() => markUnavailable(activePhoto.asset.id)} />
+      </button> : activeVideo ? <video key={activeVideo.asset.id} data-sample-video={activeVideo.asset.id}
+        className={styles.video} src={mediaUrl(activeVideo.asset.src)} poster={mediaUrl(activeVideo.asset.poster)}
+        controls playsInline preload="metadata" aria-label={activeVideo.asset.alt}
+        onError={() => markUnavailable(activeVideo.asset.id)}>
+        {productCopy.videoUnavailable}
+      </video> : representation.kind === 'model' ? <PrototypeDie key={representation.modelId} model={representation.modelId}
+        color={bodyColors.find(color => color.id === product.config.style.bodyColor)!.preview}
+        clear={product.config.style.bodyColor === 'clear'} ink={product.config.style.numeralColor}
+        filler={product.config.style.filler} fallback={mediaUrl(representation.poster)}
+        label={modelType.toUpperCase() + ' · ' + representation.shapeName} /> : <p className={styles.missingModel}>{productCopy.modelUnavailable}</p>}
+    </div>
+
+    {activeMedia ? <ReferenceDetails key={activeMedia.asset.id} entry={activeMedia} product={product} /> :
+      <p className={styles.caption} aria-live="polite" data-media-relation="render">
+        {selection.kind !== 'model' && productCopy.localMediaUnavailable + ' · '}
+        {representation.kind === 'model' ? productCopy.modelSketch : productCopy.modelUnavailable} {modelType.toUpperCase()} · {representation.shapeName}
+        {representation.engraving === 'shape-only' && ' · ' + productCopy.shapeOnlyModel}
+        {representation.posterFidelity === 'approximation' && ' · ' + productCopy.approximatePoster}
+      </p>}
+
+    <div className={'product-detail-thumbs cluster ' + styles.mediaStrip} role="group" aria-label={productCopy.photoView}>
+      {related.photos.map(({ asset }, number) => {
+        const failed = unavailable.includes(asset.id);
+        return <button key={asset.id} type="button" aria-label={productCopy.photoPrefix + (number + 1)}
+          aria-pressed={activePhoto?.asset.id === asset.id} disabled={failed}
+          title={asset.alt} onClick={() => setSelection({ kind: 'photo', id: asset.id })}>
+          {failed ? <span>{number + 1}</span> : <img src={mediaUrl(asset.src)} alt="" width={80} height={80}
+            loading="lazy" onError={() => markUnavailable(asset.id)} />}
+        </button>;
+      })}
+      {related.videos.map(({ asset }, number) => <button key={asset.id} type="button"
+        aria-label={productCopy.videoPrefix + (number + 1)} aria-pressed={activeVideo?.asset.id === asset.id}
+        disabled={unavailable.includes(asset.id)} title={asset.alt}
+        onClick={() => setSelection({ kind: 'video', id: asset.id })}>
+        <img src={mediaUrl(asset.poster)} alt="" width={80} height={80} loading="lazy"
+          onError={event => { event.currentTarget.hidden = true; }} />
+        <Play className="icon" aria-hidden="true" /> {productCopy.videoPrefix}{number + 1}
+      </button>)}
+      <button type="button" aria-pressed={showingModel} onClick={() => setSelection({ kind: 'model' })}>
+        <Orbit className="icon" aria-hidden="true" /> {productCopy.modelView}
+      </button>
+    </div>
+
+    {!related.videos.length && <p className={styles.caption}>{productCopy.noVideoForStyle}</p>}
+    <section className={styles.diceSection} aria-label={productCopy.diceInSet}>
+      <div className={styles.diceHeading}>
+        <h2>{productCopy.diceInSet}</h2>
+        <button className={styles.allDice} type="button" aria-pressed={scope === null} onClick={() => selectScope(null)}>
+          {productCopy.allDiceMedia}
+        </button>
+      </div>
+      <p className={styles.caption}>{productCopy.diceMediaHint}</p>
+      <div className={styles.diceGrid} role="group" aria-label={productCopy.diceInSet}>
+        {representations.map(({ preview, related: dieMedia }) => <button
+          key={preview.diceType} type="button" data-dice-type={preview.diceType} aria-pressed={scope === preview.diceType}
+          title={preview.shapeName}
+          aria-label={preview.diceType.toUpperCase() + ' · ' + preview.shapeName + '. ' + dieMedia.photos.length + ' фото, ' + dieMedia.videos.length + ' видео образцов'}
+          onClick={() => selectScope(preview.diceType)}>
+          {preview.kind === 'model' ? <img src={mediaUrl(preview.poster)} width={96} height={96} alt="" loading="lazy" /> :
+            <span className={styles.missingPreview} aria-hidden="true">—</span>}
+          <span>{preview.diceType.toUpperCase()}</span>
+        </button>)}
+      </div>
+    </section>
+
+    <Lightbox open={lightboxOpen && lightboxPhotos.length > 0} close={() => setLightboxOpen(false)}
+      index={Math.max(0, lightboxIndex)}
+      slides={lightboxPhotos.map(({ asset }) => ({ src: mediaUrl(asset.src), alt: asset.alt, width: asset.width, height: asset.height }))}
+      carousel={{ finite: true }} labels={lightboxLabels} />
+  </div>;
+}
