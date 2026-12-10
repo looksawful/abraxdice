@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { sampleMedia, sampleSeries } from '../src/content/diceSamples.ts';
-import { catalogOptionsWithMedia, catalogVariationSummary, cardsForMedia, mediaForSet } from '../src/lib/catalogMedia.ts';
+import { catalogOptionsWithMedia, catalogVariationSummary, cardsForMedia, mediaForSet, modelLinksForMedia } from '../src/lib/catalogMedia.ts';
 import { readyMadeSets, materials, bodyColors, numeralFonts, numeralColors, fillers, getDiceShapes } from '../src/lib/setPrototype.ts';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -31,10 +31,14 @@ const rows = options.map((item,index)=>{
 const assetCards=sampleMedia.map(asset=>{
  const subject=asset.subject, series=subject.kind==='dice'?sampleSeries[subject.sampleId]:null;
  const links=cardsForMedia(asset.id);
+ const models=modelLinksForMedia(asset.id).map(link=>{
+  const label=link.die.diceType.toUpperCase()+' · '+link.die.shape+' · '+link.font+(link.evidence==='possible'?' (возможно)':'');
+  return link.modelSrc?'<a href="'+escape(url(link.modelSrc))+'">'+escape(label)+'</a>':escape(label)+' (геометрия отсутствует); <a href="'+escape(url(link.numeralAtlas))+'">цифры</a>';
+ }).join('; ');
  const view=asset.kind==='photo' ? '<a href="'+escape(url(asset.src))+'" target="_blank"><img loading="lazy" src="'+escape(url(asset.src))+'" alt="'+escape(asset.alt)+'"></a>'
  : '<video controls playsinline preload="none" poster="'+escape(url(asset.poster))+'" src="'+escape(url(asset.src))+'" aria-label="'+escape(asset.alt)+'"></video>';
  const detail=series?'<dl>'+facts.map(([key,label,vocabulary])=>'<div><dt>'+escape(label)+'</dt><dd>'+escape(valueText(series.style[key],vocabulary))+'</dd></div>').join('')+'</dl><p>'+escape(subject.dice.map(die=>die.diceType.toUpperCase()+' · '+getDiceShapes(die.diceType).find(shape=>shape.id===die.shape).name).join('; '))+'</p><p class="note">'+escape(series.note)+'</p>':'<p>Упаковка; только контекстная связь с образцами.</p>';
- return '<article data-id="'+escape(asset.id)+'">'+view+'<div class="content"><small>'+escape(asset.id)+' · '+(asset.kind==='photo'?'Фото':'Видео')+'</small><h3>'+escape(asset.alt)+'</h3>'+detail+'<p class="note">Карточки: '+(links.map(link=>'<a href="/product/?item='+encodeURIComponent(link.product.id)+'">'+escape(link.product.title)+'</a>').join(', ')||'нет')+'</p><details><summary>Источник</summary><p>'+asset.source.names.map(escape).join('<br>')+'<br>SHA-256: <code>'+escape(asset.source.sha256)+'</code></p></details></div></article>';
+ return '<article data-id="'+escape(asset.id)+'">'+view+'<div class="content"><small>'+escape(asset.id)+' · '+(asset.kind==='photo'?'Фото':'Видео')+'</small><h3>'+escape(asset.alt)+'</h3>'+detail+(models?'<p class="note">3D (форма и шрифт): '+models+'</p>':'')+'<p class="note">Карточки: '+(links.map(link=>'<a href="/product/?item='+encodeURIComponent(link.product.id)+'">'+escape(link.product.title)+'</a>').join(', ')||'нет')+'</p><details><summary>Источник</summary><p>'+asset.source.names.map(escape).join('<br>')+'<br>SHA-256: <code>'+escape(asset.source.sha256)+'</code></p></details></div></article>';
 }).join('');
 const setRows=readyMadeSets.map(product=>{ const m=mediaForSet(product); return '<tr><td><a href="/product/?item='+encodeURIComponent(product.id)+'">'+escape(product.title)+'</a></td><td>'+m.photos.length+'</td><td>'+m.videos.length+'</td><td>7</td><td>Референсы, не подтверждённый товар</td></tr>'}).join('');
 const filterData=JSON.stringify(options.map(x=>({label:category[x.facet.kind]+' · '+x.title,ids:x.realMedia.map(y=>y.asset.id)}))).replace(/</g,'\\u003c');

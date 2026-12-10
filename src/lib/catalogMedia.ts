@@ -62,6 +62,21 @@ export function mediaForDieType(diceType: DiceType): readonly EvidenceMedia[] {
   return mediaForFacet({ kind: 'dieType', id: diceType });
 }
 
+/** A geometry/font link, not a reproduction of the photographed material or color. */
+export function modelLinksForMedia(mediaId: string) {
+  const item = diceSampleMedia.find(({ asset }) => asset.id === mediaId);
+  if (!item) return [];
+  const fact = item.series.style.numeralFont;
+  if (fact.status === 'unknown') return [];
+  const fonts = fact.status === 'possible' ? fact.candidates : [fact.value];
+  return item.asset.subject.dice.flatMap(die => fonts.map(font => {
+    const modelId = getEngravedSetModel(die.diceType, die.shape, font);
+    return { die, font, evidence: fact.status, modelId,
+      modelSrc: modelId ? '/models/set-prototype/' + modelId + '.glb' : null,
+      numeralAtlas: '/numerals/' + font + '.webp' };
+  }));
+}
+
 /** All paths in the catalog are root-relative, independent of deployment base path. */
 export const mediaUrl = (src: string): string => (process.env.NEXT_PUBLIC_BASE_PATH || '') + src;
 

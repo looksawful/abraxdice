@@ -168,3 +168,20 @@ test('variant counts use the existing option vocabularies; retained fillers are 
     if ('src' in option.preview) assert.ok(existsSync(new URL('../public' + option.preview.src, import.meta.url)), option.title);
   }
 });
+import { modelLinksForMedia } from '../src/lib/catalogMedia.ts';
+
+test('photo and video observations link directly to matching authored geometry and glyphs', () => {
+  const foil = modelLinksForMedia('photo-09');
+  assert.deepEqual(foil.map(link => [link.die.diceType, link.font, link.modelId, link.evidence]), [['d6','avqest','d6-avqest','observed']]);
+  assert.equal(modelLinksForMedia('photo-01').length, 7);
+  assert.equal(modelLinksForMedia('video-04').length, 7);
+  const pyramid = modelLinksForMedia('photo-16')[0];
+  assert.equal(pyramid.die.shape, 'pyramid');
+  assert.equal(pyramid.modelId, 'd4-3');
+  assert.equal(modelLinksForMedia('photo-32')[0].evidence, 'possible');
+  assert.equal(modelLinksForMedia('photo-11').length, 0);
+  for (const asset of sampleMedia) for (const link of modelLinksForMedia(asset.id)) {
+    assert.ok(existsSync(new URL('../public' + link.numeralAtlas, import.meta.url)), asset.id);
+    if (link.modelSrc) assert.ok(existsSync(new URL('../public' + link.modelSrc, import.meta.url)), asset.id);
+  }
+});
