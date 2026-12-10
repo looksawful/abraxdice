@@ -69,8 +69,8 @@ export const sampleSeries = {
     bodyColor: observed('green'), numeralFont: observed('renata-cat'), numeralColor: observed('gold'), filler: possible('moss'),
   }, 'Тёмные ветвящиеся включения похожи на ягель; вид наполнителя необходимо подтвердить у изготовителя.'),
   'amber-unpainted-d20': series('Янтарный D20 без окрашенных цифр', 'detail-series', {
-    bodyColor: observed('amber'), numeralFont: possible('gothica'), numeralColor: observed('unpainted'), filler: unknown,
-  }, 'Угловатые глифы 0 и 6 похожи на Gothica Bold, требуется сверка; зернистость не доказывает люминофор или глиттер.'),
+    bodyColor: observed('amber'), numeralFont: observed('gothica'), numeralColor: observed('unpainted'), filler: unknown,
+  }, 'На фото 32–33 числа 20 и 16: угловатые контуры 0 и 6, рубленая единица с наклонным флагом; визуальное совпадение с атласом Gothica Bold, не ответ изготовителя. Зернистость не доказывает люминофор или глиттер.'),
   'multicolor-renata-d6': series('Двухцветный D6 с золотыми цифрами', 'detail-series', {
     bodyColor: possible('red', 'green', 'black'), numeralFont: observed('renata-cat'), numeralColor: observed('gold'), filler: unknown,
   }, 'Один кубик при разном освещении: красно-зелёный просвет и почти чёрная поверхность. Основной свотч и наполнитель не определены.'),

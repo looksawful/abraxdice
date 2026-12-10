@@ -136,7 +136,7 @@ test('every catalog option has a stable visual representation and candid real-me
   assert.ok(moss.realMedia.every(link => link.evidence === 'possible'));
   const font = options.find(row => row.facet.kind === 'numeralFont' && row.facet.id === 'gothica');
   assert.equal(font.modelIds.length, 7);
-  assert.ok(font.realMedia.every(link => link.evidence === 'possible'));
+  assert.deepEqual(font.realMedia.map(link => [link.asset.id, link.evidence]), [['photo-32','observed'], ['photo-33','observed']]);
   const retained = options.find(row => row.facet.kind === 'bodyColor' && row.facet.id === 'yellow');
   assert.equal(retained.orderAvailability, 'retained');
 });
@@ -178,7 +178,7 @@ test('photo and video observations link directly to matching authored geometry a
   const pyramid = modelLinksForMedia('photo-16')[0];
   assert.equal(pyramid.die.shape, 'pyramid');
   assert.equal(pyramid.modelId, 'd4-3');
-  assert.equal(modelLinksForMedia('photo-32')[0].evidence, 'possible');
+  assert.deepEqual(modelLinksForMedia('photo-32').map(link => [link.font,link.modelId,link.evidence]), [['gothica','d20-gothica','observed']]);
   assert.equal(modelLinksForMedia('photo-11').length, 0);
   for (const asset of sampleMedia) for (const link of modelLinksForMedia(asset.id)) {
     assert.ok(existsSync(new URL('../public' + link.numeralAtlas, import.meta.url)), asset.id);
