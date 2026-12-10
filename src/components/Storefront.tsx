@@ -52,7 +52,7 @@ export default function Storefront() {
       <div className="faq-list">
         {faq.map(({ question, answer }) => <details key={question}>
           <summary>{question}</summary>
-          <p>{answer}</p>
+          {answer && <p>{answer}</p>}
         </details>)}
       </div>
     </section>
