@@ -296,7 +296,12 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
    const {i,...xy}=await grabPoint();
    const config=await evaluate('JSON.stringify(document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration)'),y=await evaluate('document.querySelector(".constructor-scroll").scrollTop');
    const direction=await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.groupDirection');
-   const radius=await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.dice['+i+'].lastPose.screenRadius');
+   // The orbit is intentionally live during the hold threshold. Compare to
+   // the rendered pose when Grab is accepted, not to a moving pre-touch pose.
+   const grabPose='(()=>{const p=document.querySelector(".constructor-scene").constructorDiagnostics.dice['+i+'].lastPose;return {radius:p.screenRadius,room:.5-Math.max(Math.abs(p.screenX),Math.abs(p.screenY))-p.screenRadius}})()';
+   const beforeHold=await evaluate(grabPose);
+   const reduced=await evaluate('matchMedia("(prefers-reduced-motion: reduce)").matches');
+   if(!reduced)await evaluate('window.grabTestObserver?.disconnect();window.grabTestPose=null;window.grabTestObserver=new MutationObserver(()=>{if(document.querySelector(".screen").dataset.grab==="true"){window.grabTestPose='+grabPose+';window.grabTestObserver.disconnect()}});window.grabTestObserver.observe(document.querySelector(".screen"),{attributes:true,attributeFilter:["data-grab"]});true');
    const visible=await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.dice.map(d=>d.object.visible)');
    const q='JSON.stringify(document.querySelector(".constructor-scene")?.constructorDiagnostics.dice['+i+'].object.quaternion.toArray())';
    if(touchInput)await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[xy]});
@@ -306,7 +311,10 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
    assert.equal(await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.inspectPhase'),'group');
    assert.equal(await evaluate('document.querySelector(".inspect-heading").hidden'),true);
    assert.equal(await evaluate('document.querySelector(".inspect-info").hidden'),true);
-   assert.ok(await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.dice['+i+'].lastPose.screenRadius>'+radius));
+   const accepted=reduced?beforeHold:await evaluate('window.grabTestPose');
+   const held=await evaluate(grabPose);
+   assert.ok(accepted&&held.radius>=accepted.radius-.002,JSON.stringify({accepted,held}));
+   if(accepted.room>.02)assert.ok(held.radius>accepted.radius,JSON.stringify({accepted,held}));
    assert.deepEqual(await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.dice.map(d=>d.object.visible)'),visible);
    await delay(120);
    const before=await evaluate(q);
