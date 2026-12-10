@@ -205,7 +205,7 @@ function inspectFinished(phase){
 const widePickers=matchMedia('(min-width:58rem) and (min-height:34rem)');
 // The five pickers share the original palette's scroll-driven focus and loop.
 function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueCycle=false,onActivate,emptyLabel=sceneCopy.chooseColor}){
- let index=initial,looping=false,drag=null,frame=0,timer=0,extent=0,suppressClick=false,unselectedGesture=false;
+ let index=initial,looping=false,drag=null,frame=0,timer=0,extent=0,suppressClick=false,unselectedGesture=false,nativeTouch=false;
  let focusItems=[];
  const gallery=kind==='shape'?null:kind==='font'?'font':'round';
  const current=gallery?document.createElement('p'):null;
@@ -272,7 +272,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
  function settle(){
   clearLater(timer);
   if(tiled())return;
-  if(drag||!active())return;
+  if(drag||nativeTouch||!active())return;
   update();
   if(index<0)return;
   const b=nearest();if(!b)return;
@@ -304,7 +304,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
   else go(index+dir);
  }
  function rebuild(){
-  clearLater(timer);cancelFrame(frame);frame=0;
+  nativeTouch=false;clearLater(timer);cancelFrame(frame);frame=0;
   looping=!tiled()&&(uniqueCycle||!paletteMotion.matches);root.dataset.looping=String(looping);
   if(kind==='filler'){
    root.dataset.layout=tiled()?'grid':'carousel';screen.dataset.fillerLayout=root.dataset.layout;
@@ -329,6 +329,15 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
  }
  listen(root,'scroll',()=>{if(!frame)frame=nextFrame(update);clearLater(timer);timer=later(settle,180)},{passive:true});
  listen(root,'scrollend',settle);
+ // Native scrolling may report scrollend between slow touch moves. Never
+ // recenter a picker while the finger is still on the scrolling surface.
+ if(!uniqueCycle){
+  listen(root,'touchstart',()=>{nativeTouch=true;clearLater(timer)},{passive:true});
+  for(const name of ['touchend','touchcancel'])listen(root,name,event=>{
+   if(event.targetTouches.length)return;
+   nativeTouch=false;clearLater(timer);timer=later(settle,180);
+  },{passive:true});
+ }
  listen(root,'keydown',event=>{
   if(tiled()&&active()&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(event.key)){
    event.preventDefault();
@@ -375,7 +384,7 @@ function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueC
  for(const name of ['pointerup','pointercancel','lostpointercapture'])listen(root,name,finish);
  listen(paletteMotion,'change',rebuild);
  listen(widePickers,'change',()=>{
-  clearLater(timer);cancelFrame(frame);frame=0;
+  nativeTouch=false;clearLater(timer);cancelFrame(frame);frame=0;
   if(drag){const id=drag.id;drag=null;root.classList.remove('is-dragging');if(root.hasPointerCapture(id))root.releasePointerCapture(id)}
   if(kind==='filler'){root.scrollTop=0;root.scrollLeft=0;rebuild();return}
   root.setAttribute('aria-orientation',vertical()?'vertical':'horizontal');
