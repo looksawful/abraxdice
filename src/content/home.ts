@@ -2,7 +2,7 @@ import { diceTypes, numeralFonts, availableBodyColors } from '@/lib/setPrototype
 import { samplePhotos } from './diceSamples';
 
 export const hero = {
-  "region": "3D-превью кубика",
+  "region": "3D-превью набора кубиков",
   "title": "Магазин авторских кубов ",
   "subtitle": "Хотите вдохнуть жизнь в ваше приключение? ",
   "configure": "Собрать свой набор"

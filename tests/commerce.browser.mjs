@@ -475,6 +475,8 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await until('document.querySelector(".hero-object [data-model]")?.dataset.state==="ready"');
         await until('getComputedStyle(document.querySelector(".hero-object [data-model] canvas")).opacity==="1"&&getComputedStyle(document.querySelector(".hero-object .dice-loader")).visibility==="hidden"');
         assert.deepEqual(await box(),before);
+        assert.equal(await evaluate('document.querySelector(".hero-object [data-hero-orbit]")?.dataset.heroOrbit'),'ribbon');
+        assert.equal(await evaluate('document.querySelectorAll(".hero-object canvas").length'),1);
         assert.equal((await loader()).active,'false');
         await viewport(390,844);
         await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -483,6 +485,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await until('document.querySelector(".hero-object [data-model]")?.dataset.state==="fallback" && document.querySelector(".hero-object [data-model] img")?.naturalWidth>0');
         assert.equal((await loader()).active,'false');
         assert.equal(await evaluate('document.querySelector(".hero-object [data-model]").getAttribute("aria-busy")'),'false');
+        assert.equal(await evaluate('document.querySelectorAll(".hero-object [data-hero-orbit] img").length'),7);
         assert.ok(await fits());
       }finally{
         for(const requestId of pending.splice(0))try{await send('Fetch.continueRequest',{requestId})}catch{}

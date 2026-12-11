@@ -27,3 +27,10 @@ export function fitSetCamera(aspect: number, fov = 32) {
   const distanceAt = (occupancy: number) => Math.sqrt(1 + 1 / (occupancy * Math.tan(halfFov)) ** 2);
   return { distance: distanceAt(0.76), minDistance: distanceAt(0.88), maxDistance: distanceAt(0.56) };
 }
+
+export const numeralPaint = {
+  gold: { standard: '#dfb572', clear: '#b57b35' },
+  silver: { standard: '#c4c8ce', clear: '#687686' },
+  white: { standard: '#f1f0eb', clear: '#f1f0eb' },
+  black: { standard: '#161616', clear: '#161616' },
+};

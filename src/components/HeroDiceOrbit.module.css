@@ -1,0 +1,25 @@
+@layer components {
+  .orbit {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    pointer-events: none;
+  }
+
+  .orbit > canvas,
+  .still {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    inline-size: min(100cqw, 100cqh);
+    aspect-ratio: 1;
+    display: block;
+  }
+
+  .still img {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    aspect-ratio: 1;
+    object-fit: contain;
+  }
+}

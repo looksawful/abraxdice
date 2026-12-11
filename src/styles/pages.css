@@ -17,7 +17,7 @@
   .scroll-progress { display: none; }
   @media (width >= 64rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     html:has(.hero) { scroll-snap-type: y proximity; scroll-padding-block-start: 5.5rem; }
-    .site main > :is(.hero, .section) { scroll-snap-align: start; scroll-margin-block-start: 0; }
+    .site main > :is(.hero, .section), .site .home-sections > .section { scroll-snap-align: start; scroll-margin-block-start: 0; }
     .site:has(.hero) .footer { scroll-snap-align: end; }
     .scroll-progress {
       display: block;
@@ -192,7 +192,13 @@
   .product-scroller.is-dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
   .product-scroller a, .product-scroller img { -webkit-user-drag: none; }
   .product-scroller .product-open { cursor: inherit; }
-  .ready-made-sets { min-inline-size: 0; }
+  .ready-made-sets {
+    display: grid;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding-block-start: 0;
+  }
+  .ready-made-sets > .product-scroller { padding-block: 0; }
   .ready-made-sets-footer { display: flex; justify-content: flex-end; }
   .catalog-link { display: inline-flex; align-items: center; gap: 0.65rem; min-block-size: 2.75rem; font-weight: 650; text-decoration: underline; text-underline-offset: 0.25em; }
   .catalog-link:hover { text-decoration-thickness: 2px; }
