@@ -64,8 +64,25 @@ export async function localBase(t) {
     }
     try {
       const file = statSync(path).isDirectory() ? join(path, 'index.html') : path;
-      response.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream' });
-      createReadStream(file).pipe(response);
+      const size = statSync(file).size;
+      const headers = { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Accept-Ranges': 'bytes' };
+      const range = request.headers.range;
+      if (range) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+        const start = match?.[1] ? Number(match[1]) : Math.max(0, size - Number(match?.[2]));
+        const end = match?.[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
+        if (!match || (!match[1] && !match[2]) || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= size) {
+          response.writeHead(416, { ...headers, 'Content-Range': 'bytes */' + size }).end();
+          return;
+        }
+        response.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+        if (request.method === 'HEAD') response.end();
+        else createReadStream(file, { start, end }).pipe(response);
+        return;
+      }
+      response.writeHead(200, { ...headers, 'Content-Length': size });
+      if (request.method === 'HEAD') response.end();
+      else createReadStream(file).pipe(response);
     } catch {
       response.writeHead(404).end();
     }

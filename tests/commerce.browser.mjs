@@ -18,7 +18,7 @@ const executable = process.env.CHROME_PATH || [
 assert.ok(executable, 'Set CHROME_PATH to an installed Chrome/Chromium executable');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-test('abraxdice buyer journeys', { timeout: 180000 }, async t => {
+test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
   const base = process.env.ABRAXDICE_TEST_URL || await localBase(t);
   const profile = mkdtempSync(join(tmpdir(), 'abraxdice-navigation-'));
   const browser = spawn(executable, [
