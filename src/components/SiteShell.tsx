@@ -1,6 +1,7 @@
 'use client';
 
 import { topbarCopy, navigationCopy, footerCopy } from '@/content/common';
+import { mediaUrl } from '@/lib/catalogMedia';
 import { about } from '@/content/home';
 import { contactsTitle, contactChannels } from '@/content/contacts';
 import { deliveryTitle } from '@/content/delivery';
@@ -95,13 +96,18 @@ function SiteChrome({ children }: { children: ReactNode }) {
   const navigation = menuLinks.map(({ href, label }) =>
     <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={path === href ? 'page' : undefined}>{label}</Link>
   );
-  const header = <header className="topbar topbar-surface" onKeyDown={event => {
+  const isHome = path === '/';
+  const header = <header className={isHome ? "topbar topbar-surface topbar-home" : "topbar topbar-surface"} onKeyDown={event => {
     if (event.key === 'Escape' && menuOpen) { setMenuOpen(false); menuToggle.current?.focus(); }
   }}>
     <div className="topbar-inner">
       <TopbarBrand />
       <nav className="nav topbar-nav" aria-label={navigationCopy.mainLabel} data-open={menuOpen}>
-        <button ref={menuToggle} className="topbar-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="topbar-links" onClick={() => setMenuOpen(open => !open)}>{navigationCopy.menu}</button>
+        <button ref={menuToggle} className="topbar-menu-toggle" type="button" aria-label={navigationCopy.menu}
+          aria-expanded={menuOpen} aria-controls="topbar-links" onClick={() => setMenuOpen(open => !open)}>
+          {path === '/constructor' ? navigationCopy.menu :
+            <img className="topbar-menu-emblem" src={mediaUrl('/brand/packaging/abrax-emblem-white.svg')} width={573} height={488} alt="" />}
+        </button>
         <div id="topbar-links" className="topbar-links">{navigation}</div>
       </nav>
       <Link href="/cart" className="cart-shortcut topbar-cart" aria-label={topbarCopy.cartCountPrefix + count}
@@ -117,7 +123,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
     {header}<main ref={mainRef}>{children}</main><CookieBanner />
   </div>;
   return <div className="site">
-    <div className={path === "/" ? "site-aurora constructor-atmosphere" : "site-aurora"} aria-hidden="true" />
+    {!isHome && <div className="site-aurora" aria-hidden="true" />}
     {header}
     <main ref={mainRef}>{children}</main>
     <footer className="footer">

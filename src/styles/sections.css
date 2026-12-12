@@ -46,105 +46,129 @@
   :is(main, .home-sections) > .section.stack:not(.ready-made-sets) { justify-content: center; }
   :is(main, .home-sections) > :is(#faq, #contacts).section { min-block-size: 0; }
 
-  /* Centered monochrome Hero study: 3D dice acts as a passive backdrop. */
-  .hero.hero-centered {
+  .about-logo { display: block; inline-size: 8rem; block-size: auto; }
+
+  .hero.hero-split {
+    --hero-pad-inline: var(--gutter);
+    --hero-pad-start: var(--space-3);
+    --hero-pad-end: calc(var(--space-2) * 2);
+    --hero-content-max: 40.5625rem;
+    --hero-heading-size: clamp(3rem, 21.95vw, 9.90625rem);
+    --hero-action-width: 39.9375rem;
+    --hero-action-height: clamp(3rem, 17vw, 4.125rem);
+    --hero-action-font: 1.0625rem;
+    --hero-action-weight: 700;
+    --hero-action-gap: clamp(1.75rem, 8svh, 4rem);
+    --hero-scene-min: 10rem;
+    --hero-gradient-direction: to bottom;
+    --hero-gradient-start: var(--clr-atmosphere-red);
+    --hero-gradient-middle: var(--clr-hero-vertical-mid);
+    --hero-gradient-end: var(--clr-atmosphere-shade-mobile);
+    --hero-gradient-stop: 86%;
     position: relative;
     isolation: isolate;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    place-items: stretch;
-    padding-block: clamp(2rem, 4vw, 4rem);
-    text-align: center;
+    grid-template-areas: "scene" "brand" "action";
+    min-block-size: 100svh;
+    grid-template-rows: minmax(var(--hero-scene-min), 1fr) auto auto;
+    justify-items: center;
+    padding: var(--hero-pad-start) var(--hero-pad-inline) var(--hero-pad-end);
+    overflow: clip;
+    color: var(--clr-white);
+    background-color: var(--hero-gradient-end);
+    background-image: linear-gradient(var(--hero-gradient-direction) in srgb,
+      var(--hero-gradient-start) 0%, var(--hero-gradient-middle) 48%,
+      var(--hero-gradient-end) var(--hero-gradient-stop));
   }
-  .hero-centered .hero-object {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    min-block-size: 0;
-    border: 0;
-    border-radius: var(--radius-none);
-    background: transparent;
-    opacity: 1;
-    pointer-events: none;
-  }
-  .about-logo { display: block; inline-size: 8rem; block-size: auto; }
-  .hero-centered .hero-copy {
-    position: relative;
-    z-index: 1;
-    pointer-events: none;
-    --stack-space: clamp(0.85rem, 2vw, 1.5rem);
-    justify-content: flex-start;
-    align-items: center;
+
+  .hero-split .hero-object {
+    grid-area: scene;
+    align-self: stretch;
     inline-size: 100%;
-    max-inline-size: 76rem;
-    margin-inline: auto;
+    min-block-size: 0;
+    overflow: visible;
+    pointer-events: none;
   }
-  .hero-centered .hero-copy > * { pointer-events: auto; }
-  .hero-centered h1 {
-    font-size: clamp(3.5rem, 8.2vw, 8.5rem);
-    font-weight: 900;
-    line-height: 0.92;
-    letter-spacing: var(--tracking-display);
+
+  .hero-split .hero-copy {
+    grid-area: brand;
+    z-index: 1;
+    inline-size: min(100%, var(--hero-content-max));
+    min-inline-size: 0;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+  }
+
+  .hero.hero-split h1 {
+    margin: 0;
+    font: italic 900 var(--hero-heading-size)/.92 var(--ff-hero-display);
+    letter-spacing: .01em;
     text-align: center;
+    white-space: nowrap;
   }
-  .hero-centered .hero-copy p {
-    max-inline-size: 32rem;
-    text-align: center;
-  }
-  .hero-centered .hero-copy .button {
+
+  .hero-wordmark { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 648 / 198; }
+
+  .hero-split .hero-action {
+    grid-area: action;
+    z-index: 2;
     justify-content: center;
-    gap: 0.75rem;
-    min-inline-size: 12rem;
-    margin-block-start: auto;
+    inline-size: min(100%, var(--hero-action-width));
+    min-block-size: var(--hero-action-height);
+    margin-block-start: var(--hero-action-gap);
+    border: 0;
+    border-radius: var(--radius-button);
+    background: var(--clr-hero-action);
+    color: var(--clr-white);
+    font-size: var(--hero-action-font);
+    font-weight: var(--hero-action-weight);
+    text-align: center;
   }
-  @media (width <= 56rem) {
-    .hero-centered .hero-object { inset: clamp(14rem, 30svh, 19rem) 0 clamp(5rem, 10svh, 7rem); }
-    .hero-centered .hero-copy .button {
-      inline-size: 100%;
-      max-inline-size: 100%;
-      min-inline-size: 0;
+  .hero-split .hero-action:hover {
+    background: color-mix(in srgb, var(--clr-hero-action), var(--clr-white) 10%);
+    color: var(--clr-white);
+  }
+
+  @media (36rem < width <= 56rem) {
+    .hero.hero-split {
+      --hero-pad-start: clamp(4.5rem, 14.97vw, 7.1875rem);
+      --hero-pad-end: clamp(2.5rem, 9.26svh, 5.625rem);
+      --hero-heading-size: clamp(5rem, 20.64vw, 9.90625rem);
+      --hero-action-height: clamp(4.125rem, 15.76vw, 7.5625rem);
+      --hero-action-font: clamp(1.0625rem, 4.037vw, 1.9375rem);
+      --hero-action-gap: 0rem;
+      grid-template-areas: "brand" "scene" "action";
+      grid-template-rows: auto minmax(var(--hero-scene-min), 1fr) auto;
+    }
+    .hero-split .hero-object > div {
+      inset-block-start: 50%;
+      inset-block-end: auto;
+      block-size: min(94vw, 41rem);
+      transform: translateY(-53%);
     }
   }
-  @media (width <= 36rem) {
-    .hero.hero-centered {
-      padding-block: 1.5rem 2rem;
-    }
-    .hero.hero-centered .hero-object {
-      inset: clamp(19rem, 38svh, 22rem) 0 clamp(5rem, 10svh, 7rem);
-    }
-    .hero.hero-centered h1 {
-      font-size: clamp(2.75rem, 12.5vw, 4.7rem);
-      letter-spacing: var(--tracking-display);
-    }
-    .hero-centered .hero-copy p { max-inline-size: 26ch; }
-    .hero-centered .hero-copy { --stack-space: 0.8rem; }
-    .hero-centered .hero-copy .button { inline-size: 100%; min-inline-size: 0; }
-  }
+
   @media (width > 56rem) {
-    .hero.hero-centered {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: center;
-      gap: clamp(2rem, 5vw, 6rem);
-      text-align: left;
+    .hero.hero-split {
+      --hero-pad-inline: clamp(2rem, 5.5556vw, 5rem);
+      --hero-pad-start: 0rem;
+      --hero-pad-end: clamp(2rem, 8.43svh, 4.375rem);
+      --hero-heading-size: clamp(4.5rem, 11vw, 9.90625rem);
+      --hero-action-height: clamp(4.125rem, 8.4vw, 7.5625rem);
+      --hero-action-font: clamp(1.0625rem, 2.153vw, 1.9375rem);
+      --hero-action-weight: 400;
+      --hero-action-gap: 0rem;
+      --hero-gradient-direction: to right;
+      --hero-gradient-start: var(--clr-atmosphere-shade-desktop);
+      --hero-gradient-middle: var(--clr-hero-horizontal-mid);
+      --hero-gradient-end: var(--clr-atmosphere-red);
+      --hero-gradient-stop: 100%;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: "scene brand" "scene action";
+      grid-template-rows: minmax(0, 1fr) auto;
     }
-    .hero-centered .hero-object {
-      position: relative;
-      inset: auto;
-      z-index: auto;
-      min-block-size: clamp(23rem, 40vw, 44rem);
-    }
-    .hero-centered .hero-copy {
-      --stack-space: var(--space-3);
-      min-inline-size: 0;
-      max-inline-size: none;
-      align-items: flex-start;
-      justify-content: center;
-    }
-    .hero-centered h1 {
-      font-size: clamp(3.5rem, 5vw, 6.5rem);
-      text-align: left;
-    }
-    .hero-centered .hero-copy p { text-align: left; }
-    .hero-centered .hero-copy .button { margin-block-start: 1rem; }
+    .hero-split .hero-copy { align-self: center; }
   }
 }

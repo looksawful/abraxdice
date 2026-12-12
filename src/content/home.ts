@@ -3,9 +3,9 @@ import { samplePhotos } from './diceSamples';
 
 export const hero = {
   "region": "3D-превью набора кубиков",
-  "title": "Магазин авторских кубов ",
-  "subtitle": "Хотите вдохнуть жизнь в ваше приключение? ",
-  "configure": "Собрать свой набор"
+  "title": "КУБЫ",
+  "brand": "ABRAX",
+  "configure": "Собрать набор"
 };
 
 export const benefitsTitle = 'О кубиках';

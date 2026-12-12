@@ -5,7 +5,7 @@ import { hero, faqTitle, faq, about, aboutPhotos } from '@/content/home';
 import { mediaUrl } from '@/lib/catalogMedia';
 import { contactsTitle } from '@/content/contacts';
 import { useEffect, useState } from 'react';
-import { Box, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import HeroDiceOrbit from './HeroDiceOrbit';
 import SampleImage from './SampleImage';
 import ReadyMadeSets from './ReadyMadeSets';
@@ -30,15 +30,16 @@ export default function Storefront() {
   const currentPhoto = aboutPhotos[photo - 1];
   const movePhoto = (direction: number) => setPhoto(current => (current - 1 + direction + about.photoCount) % about.photoCount + 1);
   return <>
-    <section className="wrapper hero hero-centered" aria-labelledby="hero-title">
+    <section className="hero hero-split" aria-labelledby="hero-title">
       <div className="hero-object" role="region" aria-label={hero.region}>
         <HeroDiceOrbit configuration={heroConfig} color={bodyColors.find(color => color.id === heroConfig.style.bodyColor)!.preview} />
       </div>
-      <div className="hero-copy stack">
+      <div className="hero-copy">
         <h1 id="hero-title">{hero.title}</h1>
-        <p>{hero.subtitle}</p>
-        <Link href="/constructor" className="button button-black"><span>{hero.configure}</span><Box className="icon" aria-hidden="true" /></Link>
+        <img className="hero-wordmark" src={mediaUrl('/brand/packaging/abrax-wordmark-white.svg')}
+          width={1108} height={364} alt={hero.brand} fetchPriority="high" />
       </div>
+      <Link href="/constructor" className="button hero-action">{hero.configure}</Link>
     </section>
     <div className="home-sections">
       <ReadyMadeSets />
