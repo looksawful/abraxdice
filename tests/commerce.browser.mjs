@@ -292,6 +292,40 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         }
       }
     });
+    await t.test('home surfaces reach both edges and the orbit stays inside its responsive grid slot',async()=>{
+      await open('');
+      await until('document.querySelector(".hero-wordmark")?.naturalWidth > 0 && document.fonts.status === "loaded"');
+      for(const [width,height,order] of [
+        [320,568,'scene'], [390,844,'scene'], [576,700,'scene'], [577,700,'brand'],
+        [768,1024,'brand'], [896,650,'brand'], [897,465,'brand'], [927,700,'brand'],
+        [928,543,'brand'], [928,544,'split'], [1440,900,'split'], [2560,1440,'split'],
+      ]){
+        await viewport(width,height);
+        await until('innerWidth === '+width+' && innerHeight === '+height);
+        const geometry=await evaluate('('+(()=>{
+          const find=selector=>document.querySelector(selector);
+          const box=selector=>find(selector).getBoundingClientRect();
+          const hero=box('.hero-split'), after=box('.home-sections'), scene=box('.hero-object');
+          const orbit=box('.hero-object [data-hero-orbit]'), button=box('.hero-action');
+          const brand=box('.hero-copy'), heading=box('#hero-title');
+          const root=document.documentElement;
+          const css=getComputedStyle(find('.hero-split'));
+          const lowerCss=getComputedStyle(find('.home-sections'));
+          const covers=r=>Math.abs(r.left)<1 && Math.abs(r.right-root.clientWidth)<1;
+          return {
+            fullWidth:covers(hero)&&covers(after), seam:Math.abs(hero.bottom-after.top)<1,
+            twoSurfaces:css.backgroundImage.startsWith('linear-gradient') && lowerCss.backgroundImage==='none'
+              && lowerCss.backgroundColor!=='rgba(0, 0, 0, 0)',
+            noOverflow:root.scrollWidth<=root.clientWidth,
+            orbitFits:orbit.top>=scene.top-1 && orbit.bottom<=scene.bottom+1 && orbit.right<=scene.right+1 && orbit.left>=scene.left-1,
+            headingFits:heading.left>=brand.left-1 && heading.right<=brand.right+1,
+            buttonClear:scene.right<=button.left+1 || scene.bottom<=button.top+1,
+            order:scene.right<=brand.left+1?'split':scene.top<brand.top?'scene':'brand',
+          };
+        }).toString()+')()');
+        assert.deepEqual(geometry,{fullWidth:true,seam:true,twoSurfaces:true,noOverflow:true,orbitFits:true,headingFits:true,buttonClear:true,order},width+'x'+height);
+      }
+    });
     await t.test('home keeps one hero action and shows selected review photos',async()=>{
       await reset(1440);
       assert.equal(await evaluate('document.querySelectorAll(".hero a").length'),1);

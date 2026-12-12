@@ -1,15 +1,4 @@
 @layer components {
-  .hero {
-    min-block-size: 100svh;
-    padding-block: clamp(2rem, 3vw, 4rem);
-  }
-  .hero-object {
-    position: relative;
-    display: grid;
-    place-items: center;
-    min-block-size: clamp(23rem, 40vw, 44rem);
-    overflow: hidden;
-  }
   .dice-preview-badge {
     position: absolute;
     inset-block-start: 1rem;
@@ -29,16 +18,6 @@
     pointer-events: none;
   }
   .dice-preview-badge .icon { --icon-size: 1rem; }
-  .hero-copy { --stack-space: var(--space-3); align-items: flex-start; }
-  .hero h1 {
-    font-size: var(--fs-display);
-    font-weight: var(--fw-heavy);
-    line-height: var(--lh-display);
-    letter-spacing: var(--tracking-display);
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-  }
-  .hero-copy p { max-inline-size: 31rem; font-size: var(--fs-body); line-height: var(--lh-body); }
   .section { padding-block: var(--space-5); }
   .home-sections { background: var(--clr-surface-recessed); }
   /* Full-screen editorial panels; keep the horizontally scrolled catalog content-sized. */
@@ -48,17 +27,16 @@
 
   .about-logo { display: block; inline-size: 8rem; block-size: auto; }
 
-  .hero.hero-split {
+  /* The section paints edge to edge; only its content has a gutter. */
+  .hero-split {
     --hero-pad-inline: var(--gutter);
     --hero-pad-start: var(--space-3);
     --hero-pad-end: calc(var(--space-2) * 2);
     --hero-content-max: 40.5625rem;
-    --hero-heading-size: clamp(3rem, 21.95vw, 9.90625rem);
-    --hero-action-width: 39.9375rem;
-    --hero-action-height: clamp(3rem, 17vw, 4.125rem);
-    --hero-action-font: 1.0625rem;
-    --hero-action-weight: 700;
+    --hero-action-max: 39.9375rem;
+    --hero-column-share: 1;
     --hero-action-gap: clamp(1.75rem, 8svh, 4rem);
+    --hero-action-weight: var(--fw-bold);
     --hero-scene-min: 10rem;
     --hero-pigment: var(--atmosphere-pigment, var(--clr-atmosphere-red));
     --hero-gradient-shade: var(--clr-atmosphere-shade-mobile);
@@ -69,19 +47,27 @@
     --hero-gradient-stop: 86%;
     position: relative;
     isolation: isolate;
+    container-type: inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "scene" "brand" "action";
-    min-block-size: 100svh;
     grid-template-rows: minmax(var(--hero-scene-min), 1fr) auto auto;
     justify-items: center;
-    padding: var(--hero-pad-start) var(--hero-pad-inline) var(--hero-pad-end);
-    overflow: clip;
+    min-block-size: 100svh;
+    padding-inline: var(--hero-pad-inline);
+    padding-block: var(--hero-pad-start) var(--hero-pad-end);
     color: var(--clr-white);
     background-color: var(--hero-gradient-end);
-    background-image: linear-gradient(var(--hero-gradient-direction) in srgb,
-      var(--hero-gradient-start) 0%, var(--hero-gradient-middle) 48%,
-      var(--hero-gradient-end) var(--hero-gradient-stop));
+    background-image: linear-gradient(var(--hero-gradient-direction),
+      var(--hero-gradient-start), var(--hero-gradient-end) var(--hero-gradient-stop));
+  }
+
+  @supports (background-image: linear-gradient(to right in srgb, color-mix(in srgb, black, white), black)) {
+    .hero-split {
+      background-image: linear-gradient(var(--hero-gradient-direction) in srgb,
+        var(--hero-gradient-start), var(--hero-gradient-middle) 48%,
+        var(--hero-gradient-end) var(--hero-gradient-stop));
+    }
   }
 
   .hero-split[data-use-default-pigment] {
@@ -90,16 +76,17 @@
 
   .hero-split .hero-object {
     grid-area: scene;
-    align-self: stretch;
-    inline-size: 100%;
+    position: relative;
+    place-self: stretch;
+    min-inline-size: 0;
     min-block-size: 0;
-    overflow: visible;
+    overflow: clip;
     pointer-events: none;
   }
 
   .hero-split .hero-copy {
     grid-area: brand;
-    z-index: 1;
+    container-type: inline-size;
     inline-size: min(100%, var(--hero-content-max));
     min-inline-size: 0;
     display: grid;
@@ -107,28 +94,27 @@
     align-content: center;
   }
 
-  .hero.hero-split h1 {
-    margin: 0;
-    font: italic 900 var(--hero-heading-size)/.92 var(--ff-hero-display);
+  .hero-split h1 {
+    font: italic 900 clamp(2rem, 24.5cqi, 9.90625rem)/.92 var(--ff-hero-display);
     letter-spacing: .01em;
     text-align: center;
-    white-space: nowrap;
+    max-inline-size: 100%;
   }
 
   .hero-wordmark { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 648 / 198; }
 
   .hero-split .hero-action {
+    --hero-action-fit: min(calc(100cqi * var(--hero-column-share)), var(--hero-action-max));
     grid-area: action;
-    z-index: 2;
     justify-content: center;
-    inline-size: min(100%, var(--hero-action-width));
-    min-block-size: var(--hero-action-height);
+    inline-size: min(100%, var(--hero-action-max));
+    min-block-size: clamp(3rem, calc(var(--hero-action-fit) * .19), 7.5625rem);
     margin-block-start: var(--hero-action-gap);
     border: 0;
     border-radius: var(--radius-button);
     background: var(--hero-pigment);
     color: var(--clr-white);
-    font-size: var(--hero-action-font);
+    font-size: clamp(1.0625rem, calc(var(--hero-action-fit) * .049), 1.9375rem);
     font-weight: var(--hero-action-weight);
     text-align: center;
   }
@@ -137,35 +123,26 @@
     color: var(--clr-white);
   }
 
-  @media (36rem < width <= 56rem) {
-    .hero.hero-split {
-      --hero-pad-start: clamp(4.5rem, 14.97vw, 7.1875rem);
+  /* Keep the brand above the scene once the compact header no longer crowds it. */
+  @media (width > 36rem) {
+    .hero-split {
+      --hero-pad-start: clamp(6.125rem, 15vi, 7.1875rem);
       --hero-pad-end: clamp(2.5rem, 9.26svh, 5.625rem);
-      --hero-heading-size: clamp(5rem, 20.64vw, 9.90625rem);
-      --hero-action-height: clamp(4.125rem, 15.76vw, 7.5625rem);
-      --hero-action-font: clamp(1.0625rem, 4.037vw, 1.9375rem);
       --hero-action-gap: 0rem;
+      --hero-scene-min: 17rem;
       grid-template-areas: "brand" "scene" "action";
       grid-template-rows: auto minmax(var(--hero-scene-min), 1fr) auto;
     }
-    .hero-split .hero-object > div {
-      inset-block-start: 50%;
-      inset-block-end: auto;
-      block-size: min(94vw, 41rem);
-      transform: translateY(-53%);
-    }
   }
 
-  @media (width > 56rem) {
-    .hero.hero-split {
-      --hero-pad-inline: clamp(2rem, 5.5556vw, 5rem);
+  /* Same roomy viewport as the expanded topbar; compact landscape stays stacked. */
+  @media (min-width: 58rem) and (min-height: 34rem) {
+    .hero-split {
+      --hero-pad-inline: clamp(2rem, 5.56vi, 5rem);
       --hero-pad-start: 0rem;
       --hero-pad-end: clamp(2rem, 8.43svh, 4.375rem);
-      --hero-heading-size: clamp(4.5rem, 11vw, 9.90625rem);
-      --hero-action-height: clamp(4.125rem, 8.4vw, 7.5625rem);
-      --hero-action-font: clamp(1.0625rem, 2.153vw, 1.9375rem);
-      --hero-action-weight: 400;
-      --hero-action-gap: 0rem;
+      --hero-column-share: .5;
+      --hero-action-weight: var(--fw-normal);
       --hero-gradient-direction: to right;
       --hero-gradient-shade: var(--clr-atmosphere-shade-desktop);
       --hero-gradient-start: var(--hero-gradient-shade);
