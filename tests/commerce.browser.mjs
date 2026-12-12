@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
-import { stages, sceneCopy } from '../src/content/constructor.ts';
+import { stages, sceneCopy, constructorCopy } from '../src/content/constructor.ts';
 import { siteTitle } from '../src/content/common.ts';
 import { mediaForSet } from '../src/lib/catalogMedia.ts';
 import { evaluationValue, cartTotal, waitForValue, localBase } from './browser-assertions.mjs';
@@ -111,6 +111,23 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
     const headingEmptyCart = () => until('document.querySelector("main .empty-state h2")?.textContent === "Пока ничего нет"');
     const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")');
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
+    await t.test('random set is available on every desktop stage and preserves the current stage',async()=>{
+      await reset(1440);
+      await open('constructor/');
+      const root='document.querySelector("[data-dice-set-constructor]")';
+      const button='document.querySelector(".constructor-random")';
+      for(let stage=1;stage<=5;stage++){
+        const sameStage=root+'?.dataset.step==='+JSON.stringify(String(stage));
+        await until(sameStage+' && '+root+'.dataset.ready==="true"');
+        assert.equal(await evaluate('!!('+button+' && !'+button+'.disabled && '+button+'.getBoundingClientRect().width)'),
+          true,'random action is available on stage '+stage);
+        const before=await evaluate(root+'.dataset.color');
+        await press(constructorCopy.randomSet);
+        await until(root+'.dataset.color!=='+JSON.stringify(before));
+        assert.equal(await evaluate(sameStage),true,'randomizing must not navigate away from stage '+stage);
+        if(stage<5)await press(constructorCopy.next);
+      }
+    });
     await t.test('surfaces use neutral elevation and keep only functional edges',async()=>{
       await fresh(1440);
       const surfaces=async selectors=>evaluate('('+((selectors)=>{

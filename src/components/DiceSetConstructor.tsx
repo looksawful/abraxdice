@@ -76,7 +76,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
     config.style.numeralFont=pick(numeralFonts).id;
     config.style.numeralColor=pick(numeralColors).id;
     config.style.filler=pick(availableFillers).id;
-    controller.current?.applyConfiguration(config,4);
+    controller.current?.applyConfiguration(config,currentStage.current);
   };
   const changeStyle=<K extends keyof SetStyle,>(key: K, value: SetStyle[K])=>{
     const config=current.current;
@@ -125,7 +125,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
       <details className="constructor-help"><summary aria-label={constructorCopy.helpLabel}>?</summary><div><strong>{constructorCopy.helpTitle}</strong><p>{constructorCopy.helpText}</p><Link href="/contacts">{constructorCopy.contact}</Link></div></details>
       <strong className="constructor-price" aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
       <button className="constructor-back" type="button" onClick={()=>navigate(stage-1)} disabled={!ready||stage===0} aria-hidden={stage===0} aria-label={constructorCopy.previousStage}>{constructorCopy.back}</button>
-      {stage===4&&!editId&&<button type="button" className="button button-secondary constructor-random" disabled={!ready||Boolean(error)} onClick={randomize}>{constructorCopy.randomSet}</button>}
+      {!editId&&<button type="button" className="button button-secondary constructor-random" disabled={!ready||Boolean(error)} onClick={randomize}>{constructorCopy.randomSet}</button>}
       <button type="button" className="button button-fill" disabled={!canFinish} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?constructorCopy.save:constructorCopy.buy):constructorCopy.next}</button>
       {!availableBodyColors.some(color=>color.id===draft.style.bodyColor)&&<p role="status">{constructorCopy.unavailableColor}</p>}
       {error&&<p role="alert">{error}</p>}
