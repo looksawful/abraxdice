@@ -36,18 +36,19 @@ export default function ProductCard({ product, duplicate = false }: {
 
   return <article className="product stack">
     <div className="product-media">
-      <div className={'product-visual frame' + (showingPhoto ? '' : ' ' + styles.coverRender)}>
+      <div className={'product-visual frame' + (showingPhoto ? '' : ' ' + styles.coverRender)}
+        data-media-relation={showingPhoto ? cover.relation.kind : render.kind === 'model' ? 'render' : 'missing'}
+        title={showingPhoto && cover.relation.kind !== 'verified-set' ? productCopy.styleReference : undefined}>
         {showingPhoto ? <SampleImage src={mediaUrl(cover.asset.src)} alt={cover.asset.alt}
           width={cover.asset.width} height={cover.asset.height} loading="lazy" decoding="async"
           onUnavailable={() => setUnavailableCover(cover.asset.id)} /> :
           render.kind === 'model' ? <img src={mediaUrl(render.poster)} alt={productCopy.modelSketch + ' D20'} width={1000} height={800}
             loading="lazy" decoding="async" /> : <span className={styles.missingModel}>{productCopy.modelUnavailable}</span>}
       </div>
-      <span className={styles.cardLabel} data-media-relation={showingPhoto ? cover.relation.kind : render.kind === 'model' ? 'render' : 'missing'}
-        title={showingPhoto && cover.relation.kind !== 'verified-set' ? productCopy.styleReference : undefined}>
-        {showingPhoto ? cover.relation.kind === 'verified-set' ? productCopy.verifiedSetMedia : productCopy.cardReference
+      {(!showingPhoto || cover.relation.kind === 'verified-set') && <span className={styles.cardLabel}>
+        {showingPhoto ? productCopy.verifiedSetMedia
           : render.kind === 'model' ? productCopy.modelSketch + ' D20' : productCopy.modelUnavailable}
-      </span>
+      </span>}
     </div>
     <div className="product-copy stack">
       <h3>{product.title}</h3>

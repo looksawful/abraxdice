@@ -803,6 +803,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await reset(390); await viewport(390,844);
       await open('catalog/');
       await until('!!document.querySelector(".product-grid [data-media-relation=style-reference]")');
+      assert.equal(await evaluate('document.querySelector(".product-grid .product-visual[data-media-relation=style-reference]").textContent.trim()'),'');
       const cover = await evaluate('(()=>{const link=document.querySelector(".product-grid a[href*=demo-4]");return link?.closest("article").querySelector("img").getAttribute("src")})()');
       assert.ok(cover.endsWith('/photos/about-review/1.jpg'));
       await open('product/?item=demo-4');

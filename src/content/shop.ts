@@ -17,7 +17,6 @@ export const productCopy = {
   "unpainted": "Без видимой окраски",
   "verifiedSetMedia": "Медиа набора",
   "styleReference": "Образец, не фото конкретного набора",
-  "cardReference": "Фото образца",
   "shapeReference": "Образец формы, стиль может отличаться",
   "sampleCharacteristics": "Характеристики образца",
   "relatedConfigurations": "Связанные конфигурации:",
