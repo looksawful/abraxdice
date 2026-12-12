@@ -126,14 +126,14 @@
     margin-block-start: var(--hero-action-gap);
     border: 0;
     border-radius: var(--radius-button);
-    background: var(--clr-hero-action);
+    background: var(--hero-pigment);
     color: var(--clr-white);
     font-size: var(--hero-action-font);
     font-weight: var(--hero-action-weight);
     text-align: center;
   }
   .hero-split .hero-action:hover {
-    background: color-mix(in srgb, var(--clr-hero-action), var(--clr-white) 10%);
+    background: color-mix(in srgb, var(--hero-pigment), var(--clr-white) 10%);
     color: var(--clr-white);
   }
 

@@ -266,19 +266,29 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.ok(await evaluate('document.querySelector(".topbar .topbar-brand-mark img").src.endsWith("/abrax-emblem-on-dark.svg")'));
       assert.ok(await fits());
     });
-    await t.test('home gradient follows the saved dice pigment on desktop and compact layouts',async()=>{
+    await t.test('home gradient and button follow the saved dice pigment on desktop and compact layouts',async()=>{
       for (const [width,height] of [[1440,830],[390,792]]) {
+        await send('Page.navigate',{url:'about:blank'});
+        await until('location.href==="about:blank"');
         await reset(width); await viewport(width,height);
+        await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
         const pigment='getComputedStyle(document.querySelector(".hero-split")).getPropertyValue("--hero-pigment").trim()';
         const change=(value)=>evaluate('('+((value)=>{
           const key='abraxdice:set-accent:v1';
           if (value) localStorage.setItem(key,value); else localStorage.removeItem(key);
           window.dispatchEvent(new StorageEvent('storage',{key,newValue:value,storageArea:localStorage}));
         }).toString()+')('+JSON.stringify(value)+')');
-        assert.equal(await evaluate(pigment),'#50090a');
+        const buttonFill='getComputedStyle(document.querySelector(".hero-action")).backgroundColor';
+        const checkFill=async hex=>{
+          const value=Number.parseInt(hex.slice(1),16);
+          await until(buttonFill+"==="+JSON.stringify(`rgb(${value>>16}, ${(value>>8)&255}, ${value&255})`));
+        };
+        await until('('+pigment+')==="#50090a"');
+        await checkFill('#50090a');
         for (const [accent,expected] of [['green:gold','#0a3522'],['blue:gold','#0a2450'],['water-blue:gold','#50090a'],[null,'#50090a']]) {
           await change(accent);
           await until('('+pigment+')==='+JSON.stringify(expected));
+          await checkFill(expected);
         }
       }
     });
