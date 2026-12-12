@@ -6,13 +6,6 @@ import type { Filler, NumeralColor } from '@/lib/setPrototype';
 import styles from './PrototypeDie.module.css';
 import DiceLoader from './DiceLoader';
 
-const numeralPaint = {
-  gold: { standard: '#dfb572', clear: '#b57b35' },
-  silver: { standard: '#c4c8ce', clear: '#687686' },
-  white: { standard: '#f1f0eb', clear: '#f1f0eb' },
-  black: { standard: '#161616', clear: '#161616' },
-};
-
 export default function PrototypeDie({ model, color, ink, fallback, label, clear = false, filler = 'none', passive = false }: { model: string; color: string; ink: NumeralColor; fallback: string; label: string; clear?: boolean; filler?: Filler; passive?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const colorRef = useRef(color);
@@ -40,7 +33,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
     const slowLoad = window.setTimeout(showFallback, 15000);
     void (async () => {
       try {
-        const [THREE, { GLTFLoader }, { OrbitControls }, { frameSetModel, fitSetCamera }] = await Promise.all([
+        const [THREE, { GLTFLoader }, { OrbitControls }, { frameSetModel, fitSetCamera, numeralPaint }] = await Promise.all([
           import('three'), import('three/addons/loaders/GLTFLoader.js'), import('three/addons/controls/OrbitControls.js'), import('@/lib/setPreview'),
         ]);
         if (disposed) return;
