@@ -1,7 +1,7 @@
 /* Shared topbar for storefront and constructor. */
 @layer components {
   .topbar-surface {
-    color: var(--clr-accent);
+    color: var(--clr-white);
     --surface-fill: transparent;
     --surface-border: 0;
     --surface-shadow: var(--shadow-none);
@@ -25,7 +25,7 @@
     block-size: clamp(2.15rem, 3vw, 3rem);
     inline-size: auto;
   }
-  :is(.topbar-brand-mark, .topbar-brand-wordmark) { display: block; flex: none; background: var(--clr-accent); mask-size: contain; mask-position: center; mask-repeat: no-repeat; }
+  :is(.topbar-brand-mark, .topbar-brand-wordmark) { display: block; flex: none; background: currentColor; mask-size: contain; mask-position: center; mask-repeat: no-repeat; }
   :is(.topbar-brand-mark, .topbar-brand-wordmark) img { opacity: 0; }
   .topbar-brand-wordmark img { block-size: clamp(1.25rem, 1.7vw, 1.6rem); }
   .topbar-surface .nav, .topbar-surface .cart-shortcut { font: inherit; }

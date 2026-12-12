@@ -230,6 +230,9 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       };
       assert.equal(await evaluate('!!document.querySelector(".theme-toggle:not([hidden])")'),false,'theme button is hidden');
       const home=await until('('+inspect.toString()+')(document,".topbar")');
+      assert.equal(home.color,await evaluate('getComputedStyle(document.querySelector("#hero-title")).color'));
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar-brand-wordmark")).backgroundColor'),home.color);
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar-nav a")).color'),home.color);
       const homeBackground=await evaluate('getComputedStyle(document.querySelector(".hero-split")).backgroundImage');
       assert.match(homeBackground,/linear-gradient/);
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar")).opacity'), '1');
@@ -240,6 +243,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.ok(await evaluate('document.querySelector(".topbar-menu-toggle img")?.src.endsWith("/abrax-emblem-white.svg")'));
       await press('Меню');
       await until('document.querySelector(".topbar-menu-toggle").getAttribute("aria-expanded")==="true"');
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar-nav[data-open=true] a")).color'),home.color);
       assert.ok(await fits());
       await viewport(1440);
       assert.equal(await evaluate('!!document.querySelector(".site-aurora canvas")'),false);
