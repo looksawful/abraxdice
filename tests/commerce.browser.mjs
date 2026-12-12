@@ -203,7 +203,8 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         assert.ok(home && home.left<=32.5 && home.right<=32.5 && home.background==="rgba(0, 0, 0, 0)",JSON.stringify(home));
         await open('constructor/');
         await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
-        assert.deepEqual(await snapshot(),home);
+        assert.equal(home.position,width<928?'absolute':'fixed');
+        assert.deepEqual(await snapshot(),{...home,position:width<928?'relative':'fixed'});
         assert.ok(await evaluate('document.querySelector(".topbar-cart .icon").getBoundingClientRect().width>0'));
         assert.equal(await evaluate('document.querySelectorAll("header.topbar").length'),1);
         assert.ok(await fits());
@@ -229,13 +230,16 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       };
       assert.equal(await evaluate('!!document.querySelector(".theme-toggle:not([hidden])")'),false,'theme button is hidden');
       const home=await until('('+inspect.toString()+')(document,".topbar")');
-      const homeBackground=await evaluate('getComputedStyle(document.querySelector(".constructor-atmosphere")).backgroundImage');
+      const homeBackground=await evaluate('getComputedStyle(document.querySelector(".hero-split")).backgroundImage');
       assert.match(homeBackground,/linear-gradient/);
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar")).opacity'), '1');
       assert.ok(home.logoHeight>=40);
       assert.ok(await evaluate('document.querySelector(".topbar-brand-wordmark img")?.src.endsWith("/abrax-wordmark-on-dark.svg") && document.querySelector(".topbar-brand-wordmark").getBoundingClientRect().width>0'));
       await viewport(390);
-      assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar-brand-wordmark")).display'),'none');
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar-home .topbar-brand")).display'),'none');
+      assert.ok(await evaluate('document.querySelector(".topbar-menu-toggle img")?.src.endsWith("/abrax-emblem-white.svg")'));
+      await press('Меню');
+      await until('document.querySelector(".topbar-menu-toggle").getAttribute("aria-expanded")==="true"');
       assert.ok(await fits());
       await viewport(1440);
       assert.equal(await evaluate('!!document.querySelector(".site-aurora canvas")'),false);
@@ -245,7 +249,9 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       const editor=await until('(()=>{const d=document;return d&&('+inspect.toString()+')(d,".topbar")})()');
       assert.deepEqual(editor,home,'same appearance on both routes');
       assert.equal(await evaluate('document.querySelector(".topbar .topbar-brand").getBoundingClientRect().height>=44'),true);
-      assert.equal(await evaluate('(()=>{const d=document;return d.defaultView.getComputedStyle(d.querySelector(".constructor-atmosphere")).backgroundImage})()'),homeBackground);
+      const constructorBackground=await evaluate('getComputedStyle(document.querySelector(".constructor-atmosphere")).backgroundImage');
+      assert.match(constructorBackground,/linear-gradient/);
+      assert.notEqual(constructorBackground,homeBackground,'hero and constructor have separate backgrounds');
       await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true" && !!document.querySelector("a.topbar-brand")');
       await evaluate('document.querySelector("a.topbar-brand").click()');
       await until('location.pathname === '+JSON.stringify(new URL(base).pathname));
@@ -262,7 +268,10 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
     });
     await t.test('home keeps one hero action and shows selected review photos',async()=>{
       await reset(1440);
-      assert.equal(await evaluate('document.querySelectorAll(".hero-copy a").length'),1);
+      assert.equal(await evaluate('document.querySelectorAll(".hero a").length'),1);
+      assert.ok(await evaluate('document.querySelector(".hero-action").pathname.endsWith("/constructor/")'));
+      assert.ok(await evaluate('!document.querySelector(".hero-action svg")'));
+      assert.ok(await evaluate('document.querySelector(".hero-wordmark").src.endsWith("/abrax-wordmark-white.svg")'));
       await absent('.hero-slider-controls');
       await absent('header .nav a[href="/"]');
       await absent('main .benefits');
