@@ -266,6 +266,22 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.ok(await evaluate('document.querySelector(".topbar .topbar-brand-mark img").src.endsWith("/abrax-emblem-on-dark.svg")'));
       assert.ok(await fits());
     });
+    await t.test('home gradient follows the saved dice pigment on desktop and compact layouts',async()=>{
+      for (const [width,height] of [[1440,830],[390,792]]) {
+        await reset(width); await viewport(width,height);
+        const pigment='getComputedStyle(document.querySelector(".hero-split")).getPropertyValue("--hero-pigment").trim()';
+        const change=(value)=>evaluate('('+((value)=>{
+          const key='abraxdice:set-accent:v1';
+          if (value) localStorage.setItem(key,value); else localStorage.removeItem(key);
+          window.dispatchEvent(new StorageEvent('storage',{key,newValue:value,storageArea:localStorage}));
+        }).toString()+')('+JSON.stringify(value)+')');
+        assert.equal(await evaluate(pigment),'#50090a');
+        for (const [accent,expected] of [['green:gold','#0a3522'],['blue:gold','#0a2450'],['water-blue:gold','#50090a'],[null,'#50090a']]) {
+          await change(accent);
+          await until('('+pigment+')==='+JSON.stringify(expected));
+        }
+      }
+    });
     await t.test('home keeps one hero action and shows selected review photos',async()=>{
       await reset(1440);
       assert.equal(await evaluate('document.querySelectorAll(".hero a").length'),1);

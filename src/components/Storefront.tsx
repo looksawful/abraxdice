@@ -18,19 +18,31 @@ import { createSetDraft, readSetAccent, SET_ACCENT_KEY, bodyColors, availableBod
 
 export default function Storefront() {
   const [heroConfig, setHeroConfig] = useState(createSetDraft);
+  const [useDefaultPigment, setUseDefaultPigment] = useState(false);
   useEffect(() => {
-    try {
-      const saved = createSetDraft();
-      const accent = readSetAccent(localStorage.getItem(SET_ACCENT_KEY), saved);
-      setHeroConfig(accent && availableBodyColors.some(color => color.id === accent.bodyColor) ? { ...saved, style: { ...saved.style, ...accent } } : saved);
-    } catch {}
+    const syncHeroAccent = () => {
+      try {
+        const saved = createSetDraft();
+        const accent = readSetAccent(localStorage.getItem(SET_ACCENT_KEY), saved);
+        const supported = accent && availableBodyColors.some(color => color.id === accent.bodyColor);
+        setHeroConfig(supported ? { ...saved, style: { ...saved.style, ...accent } } : saved);
+        setUseDefaultPigment(Boolean(accent && !supported));
+      } catch {}
+    };
+    syncHeroAccent();
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea === localStorage && (event.key === SET_ACCENT_KEY || event.key === null)) syncHeroAccent();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
   const [photo, setPhoto] = useState(1);
   const [unavailablePhotos, setUnavailablePhotos] = useState<readonly string[]>([]);
   const currentPhoto = aboutPhotos[photo - 1];
   const movePhoto = (direction: number) => setPhoto(current => (current - 1 + direction + about.photoCount) % about.photoCount + 1);
   return <>
-    <section className="hero hero-split" aria-labelledby="hero-title">
+    <section className="hero hero-split" aria-labelledby="hero-title"
+      data-use-default-pigment={useDefaultPigment ? '' : undefined}>
       <div className="hero-object" role="region" aria-label={hero.region}>
         <HeroDiceOrbit configuration={heroConfig} color={bodyColors.find(color => color.id === heroConfig.style.bodyColor)!.preview} />
       </div>

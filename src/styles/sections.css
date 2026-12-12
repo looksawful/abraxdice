@@ -60,10 +60,12 @@
     --hero-action-weight: 700;
     --hero-action-gap: clamp(1.75rem, 8svh, 4rem);
     --hero-scene-min: 10rem;
+    --hero-pigment: var(--atmosphere-pigment, var(--clr-atmosphere-red));
+    --hero-gradient-shade: var(--clr-atmosphere-shade-mobile);
     --hero-gradient-direction: to bottom;
-    --hero-gradient-start: var(--clr-atmosphere-red);
-    --hero-gradient-middle: var(--clr-hero-vertical-mid);
-    --hero-gradient-end: var(--clr-atmosphere-shade-mobile);
+    --hero-gradient-start: var(--hero-pigment);
+    --hero-gradient-middle: color-mix(in srgb, var(--hero-pigment), var(--hero-gradient-shade));
+    --hero-gradient-end: var(--hero-gradient-shade);
     --hero-gradient-stop: 86%;
     position: relative;
     isolation: isolate;
@@ -80,6 +82,10 @@
     background-image: linear-gradient(var(--hero-gradient-direction) in srgb,
       var(--hero-gradient-start) 0%, var(--hero-gradient-middle) 48%,
       var(--hero-gradient-end) var(--hero-gradient-stop));
+  }
+
+  .hero-split[data-use-default-pigment] {
+    --hero-pigment: var(--clr-atmosphere-red);
   }
 
   .hero-split .hero-object {
@@ -161,9 +167,9 @@
       --hero-action-weight: 400;
       --hero-action-gap: 0rem;
       --hero-gradient-direction: to right;
-      --hero-gradient-start: var(--clr-atmosphere-shade-desktop);
-      --hero-gradient-middle: var(--clr-hero-horizontal-mid);
-      --hero-gradient-end: var(--clr-atmosphere-red);
+      --hero-gradient-shade: var(--clr-atmosphere-shade-desktop);
+      --hero-gradient-start: var(--hero-gradient-shade);
+      --hero-gradient-end: var(--hero-pigment);
       --hero-gradient-stop: 100%;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-areas: "scene brand" "scene action";
