@@ -388,6 +388,8 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
           const stageCss=getComputedStyle(stage);
           const layout=getComputedStyle(find('.hero-split')).gridTemplateAreas;
           const brand=box('.hero-copy'), heading=box('#hero-title');
+          const setsHeading=box('#ready-made-sets-title');
+          const setsHeadingInset=setsHeading.left-hero.left;
           const root=document.documentElement;
           const css=getComputedStyle(find('.hero-split'));
           const lowerCss=getComputedStyle(find('.home-sections'));
@@ -400,14 +402,18 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
             fullBleed:Math.abs(scene.left-hero.left)<1&&Math.abs(orbit.right-hero.right)<1&&scene.height===hero.height&&orbit.height===hero.height,
             artSized:art.width>0 && Math.abs(art.width-art.height)<1,
             edgeBleed:art.left<scene.left || art.right>scene.right || art.top<scene.top || art.bottom>scene.bottom,
+            setsHeadingAligned:setsHeadingInset>=7 && setsHeadingInset<=49,
+            setsHeadingInset,
             pointerSafe:stageCss.pointerEvents==='none' && css.overflowX==='clip',
             headingFits:heading.left>=brand.left-1 && heading.right<=brand.right+1,
             buttonClear:button.top>=brand.bottom-1 && button.bottom<=hero.bottom+1,
             order:layout.includes('scene brand')?'split':layout.startsWith('"scene"')?'scene':'brand',
           };
         }).toString()+')()');
-        const {edgeBleed,...layout}=geometry;
-        assert.deepEqual(layout,{inset:true,seam:true,twoSurfaces:true,noOverflow:true,fullBleed:true,artSized:true,pointerSafe:true,headingFits:true,buttonClear:true,order},width+'x'+height);
+        const {edgeBleed,setsHeadingInset,...layout}=geometry;
+        const headingInset=width===390?8:width===768?8:width>=1440?48:null;
+        if(headingInset!==null)assert.ok(Math.abs(setsHeadingInset-headingInset)<1,width+"px: sets heading follows Hero");
+        assert.deepEqual(layout,{inset:true,seam:true,twoSurfaces:true,noOverflow:true,fullBleed:true,artSized:true,setsHeadingAligned:true,pointerSafe:true,headingFits:true,buttonClear:true,order},width+'x'+height);
         if ([390,1440].includes(width)) assert.equal(edgeBleed,true,width+'px artwork still reaches the clipped Hero edge');
       }
     });

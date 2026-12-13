@@ -234,6 +234,11 @@
     min-inline-size: 0;
     padding-block-start: 0;
   }
+  .ready-made-sets-heading {
+    /* Match the storefront panel without capping the heading to the article column. */
+    --wrapper-gutter: calc(var(--page-panel-inset) + clamp(.5rem, 6vi - 2.4rem, 3rem));
+    --wrapper-max: 100%;
+  }
   .ready-made-sets > .product-scroller { padding-block: 0; }
   .ready-made-sets-footer { display: flex; justify-content: flex-end; }
   .catalog-link { display: inline-flex; align-items: center; gap: 0.65rem; min-block-size: 2.75rem; font-weight: 650; text-decoration: underline; text-underline-offset: 0.25em; }
