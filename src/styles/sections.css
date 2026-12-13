@@ -60,7 +60,7 @@
     grid-template-rows: minmax(var(--hero-scene-min), 1fr) auto auto;
     justify-items: center;
     min-block-size: var(--hero-panel-height);
-    margin-inline: var(--storefront-inset);
+    margin-inline: var(--page-panel-inset);
     margin-block: clamp(.75rem, 2.8svh, 1.75rem) .75rem;
     border-radius: var(--storefront-section-radius);
     padding-inline: var(--hero-pad-inline);

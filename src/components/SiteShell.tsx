@@ -152,7 +152,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
   </>;
   if(path==='/constructor') return <div className="site site-constructor">
     <div className="site-aurora constructor-atmosphere" aria-hidden="true" />
-    {header}<main ref={mainRef}>{children}</main><CookieBanner />
+    {header}<main ref={mainRef}>{children}</main><CookieBanner placement="docked" />
   </div>;
   const content = <>
     <main ref={mainRef}>{children}</main>

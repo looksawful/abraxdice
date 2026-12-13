@@ -190,6 +190,9 @@ background-blend-mode:exclusion,difference,normal;}
 :where(.constructor-scene) .desktop-steps,:where(.constructor-scene) .picker-viewport{background:transparent;box-shadow:var(--shadow-none);border:0}
 :where(.constructor-scene) .desktop-steps,:where(.constructor-scene) .swatch-label{display:none}
 @media (min-width:58rem) and (min-height:34rem){
+ .site-constructor:has(.cookie-notice-slot) :where(.constructor-scene) .screen{
+  --scene-height-min:min(20rem,45dvh)
+ }
  :where(.constructor-scene) .scroll-track{--screen-width:100%}
  :where(.constructor-scene) .screen{--layout-pad:clamp(1rem,2vw,2rem);--layout-gap:clamp(.75rem,1.3vw,1.5rem);
   --nav-min:9rem;--picker-min:clamp(20rem,27vw,26rem);--scene-min:24rem;--scene-height-min:20rem;

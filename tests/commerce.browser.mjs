@@ -183,6 +183,33 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await until('location.pathname.endsWith("/cart/")&&!document.querySelector(".constructor-scene")');
       }
     });
+    await t.test('constructor uses the shared docked notice without covering its purchase actions', async()=>{
+      for(const [width,height] of [[1440,900],[928,544],[390,844],[320,360]]){
+        await fresh(width);
+        await viewport(width,height);
+        await open('constructor/');
+        await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
+        await exists('.cookie-notice');
+        const snap=()=>evaluate('('+(()=>{
+          const panel=document.querySelector('.constructor-purchase').getBoundingClientRect();
+          const scene=document.querySelector('.constructor-scene').getBoundingClientRect();
+          const notice=document.querySelector('.cookie-notice');
+          return {stage:document.querySelector('[data-dice-set-constructor]').dataset.step,
+            sceneHeight:scene.height, panelBottom:panel.bottom, y:scrollY,
+            noticeTop:notice?.getBoundingClientRect().top??null,
+            noticeBottom:notice?.getBoundingClientRect().bottom??null,
+            floating:!!document.querySelector('.cookie-banner')};
+        }).toString()+')()');
+        const before=await snap();
+        assert.ok(!before.floating && before.noticeTop>=before.panelBottom && before.noticeBottom<=height+1 && before.y===0,JSON.stringify(before));
+        assert.ok(await fits());
+        await dismissNotice();await absent(notice);
+        const after=await snap();
+        assert.equal(after.stage,before.stage);
+        assert.ok(after.sceneHeight>before.sceneHeight+40 && after.y===0);
+        await open('');await absent(notice);
+      }
+    });
     await t.test('compact constructor keeps scene and purchase bar fixed across all five stages', async()=>{
       for(const [width,height] of [[320,360],[320,410],[390,520],[390,844]]){
         await reset(width);await viewport(width,height);await open('constructor/');

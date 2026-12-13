@@ -2,8 +2,10 @@
   .site { isolation: isolate; min-block-size: 100svh; display: flex; flex-direction: column; background: var(--clr-background); color: var(--clr-text); }
   .site main { flex: 1; }
 
+  :where(.storefront-shell, .site-constructor) {
+    --page-panel-inset: clamp(.75rem, .24rem + 2.08vi, 2rem);
+  }
   .storefront-shell {
-    --storefront-inset: clamp(.75rem, .24rem + 2.08vi, 2rem);
     --storefront-section-radius: clamp(1rem, .7rem + 1.2vi, 1.75rem);
     display: grid;
     grid-template:
@@ -28,8 +30,9 @@
 
   .cookie-notice-slot {
     grid-area: notice;
+    flex: none;
     padding-block: .75rem max(.75rem, env(safe-area-inset-bottom));
-    padding-inline: var(--storefront-inset);
+    padding-inline: var(--page-panel-inset);
     overflow: hidden;
     scrollbar-gutter: stable both-edges;
   }
@@ -56,7 +59,7 @@
       grid-area: content;
       position: relative;
       align-self: end;
-      margin-inline: var(--storefront-inset);
+      margin-inline: var(--page-panel-inset);
       block-size: 3rem;
       z-index: 50;
       color: var(--clr-text);
