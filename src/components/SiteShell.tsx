@@ -18,6 +18,7 @@ import type { ReactNode } from 'react';
 import { DEFAULT_SET_COLOR, DEFAULT_SET_INK, SET_ACCENT_KEY, readSetAccent } from '@/lib/setPrototype';
 import { CartProvider, useCart } from './CartState';
 import CookieBanner from './CookieBanner';
+import ScrollProgress from './ScrollProgress';
 
 const menuLinks = [
   { href: '/catalog', label: navigationCopy.sets },
@@ -39,6 +40,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', syncAccent);
   }, []);
   const mainRef = useRef<HTMLElement>(null);
+  const storefrontScroll = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
@@ -63,6 +65,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
   }, [menuOpen]);
   useEffect(() => {
     const main = mainRef.current;
+    const scrollRoot = storefrontScroll.current;
     if (!main || !('IntersectionObserver' in window)) return;
 
     let cancelled = false;
@@ -91,11 +94,11 @@ function SiteChrome({ children }: { children: ReactNode }) {
               });
             });
           }
-        }, { rootMargin: '0px 0px -6% 0px' });
+        }, { root: scrollRoot, rootMargin: '0px 0px -6% 0px' });
         for (const target of targets) {
           // Keep SSR, restored scroll positions and the initial viewport visible.
           // Offscreen content stays visible too until its observer callback runs.
-          if (target.getBoundingClientRect().top < window.innerHeight) {
+          if (target.getBoundingClientRect().top < (scrollRoot?.getBoundingClientRect().bottom ?? window.innerHeight)) {
             seen.add(target);
             continue;
           }
@@ -151,9 +154,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
     <div className="site-aurora constructor-atmosphere" aria-hidden="true" />
     {header}<main ref={mainRef}>{children}</main><CookieBanner />
   </div>;
-  return <div className="site">
-    {!isHome && <div className="site-aurora" aria-hidden="true" />}
-    {header}
+  const content = <>
     <main ref={mainRef}>{children}</main>
     <footer className="footer">
       <div className="wrapper footer-inner switcher">
@@ -180,7 +181,16 @@ function SiteChrome({ children }: { children: ReactNode }) {
         <p>{footerCopy.details}</p>
       </div>
     </footer>
-    <CookieBanner />
+  </>;
+
+  return <div className={isHome ? 'site storefront-shell' : 'site'}>
+    {!isHome && <div className="site-aurora" aria-hidden="true" />}
+    {header}
+    {isHome ? <div className="storefront-scroll" ref={storefrontScroll} tabIndex={0} role="region" aria-label={navigationCopy.contentLabel}>
+      {content}
+    </div> : content}
+    {isHome && <ScrollProgress scrollerRef={storefrontScroll} />}
+    <CookieBanner placement={isHome ? 'docked' : 'floating'} />
   </div>;
 }
 

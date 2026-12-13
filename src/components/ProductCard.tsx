@@ -34,7 +34,7 @@ export default function ProductCard({ product, duplicate = false }: {
     setAnnouncement(quantity < 99 ? product.title + productCopy.addedSuffix : product.title + productCopy.maximumSuffix);
   };
 
-  return <article className="product stack">
+  return <article className="product stack" data-set-color={product.config.style.bodyColor}>
     <div className="product-media">
       <div className={'product-visual frame' + (showingPhoto ? '' : ' ' + styles.coverRender)}
         data-media-relation={showingPhoto ? cover.relation.kind : render.kind === 'model' ? 'render' : 'missing'}
@@ -58,7 +58,7 @@ export default function ProductCard({ product, duplicate = false }: {
     <Link className="product-open" href={detailsUrl} tabIndex={duplicate ? -1 : undefined}
       aria-label={productCopy.openPrefix + product.title} />
     <div className="product-actions">
-      <button type="button" className="button button-secondary" onClick={addToCart} disabled={!ready || availability === 'unavailable'}
+      <button type="button" className="button product-add" onClick={addToCart} disabled={!ready || availability === 'unavailable'}
         tabIndex={duplicate ? -1 : undefined}
         aria-label={productCopy.addPrefix + product.title + (quantity ? productCopy.inCartPrefix + quantity : '')}>
         <Plus className="icon" aria-hidden="true" />

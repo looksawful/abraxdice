@@ -54,12 +54,11 @@
     block-size: auto;
   }
 
-  /* Keep the same navigation and state; the homepage emblem overlays the hero. */
+  /* The compact storefront keeps its emblem outside the scroll area. */
   @media not all and (min-width: 58rem) and (min-height: 34rem) {
     .topbar.topbar-home {
       --home-menu-emblem: clamp(4.5rem, 14vw, 6.3125rem);
       --home-header-inset: .8125rem;
-      position: absolute;
       padding-block-start: max(var(--home-header-inset), env(safe-area-inset-top));
     }
     .topbar-home .topbar-inner { grid-template-columns: auto minmax(0, 1fr) auto; }

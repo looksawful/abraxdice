@@ -6,6 +6,7 @@ export const topbarCopy = {
 };
 
 export const navigationCopy = {
+  "contentLabel": "Содержимое главной",
   "home": "Главная",
   "sets": "Наборы",
   "configure": "Собери сам",
@@ -26,6 +27,9 @@ export const footerCopy = {
 };
 
 export const cookieBannerCopy = {
+  "shortText": "Сохраняем корзину и настройки в браузере.",
+  "policy": "О cookies",
+  "dismiss": "Понятно",
   "label": "Использование cookies",
   "text": "Сайт сохраняет корзину, настройки конструктора и цветовые акценты в вашем браузере. Подробнее об использовании cookies и сторонних сервисов в нашей политике.",
   "learn": "Узнать подробнее",

@@ -59,7 +59,8 @@
     --clr-border-subtle: #ffffff20;
     --clr-swatch-edge: #ffffff18;
     --clr-atmosphere-red: #50090a;
-    --clr-atmosphere-shade-mobile: #080909;
+    --clr-page-depth: #080909;
+    --clr-atmosphere-shade-mobile: var(--clr-page-depth);
     --clr-atmosphere-shade-desktop: #080505;
     --ff-hero-display: Rubik, var(--ff-body);
     --image-star-spectrum: linear-gradient(180deg,#FF0004 33.03%,#FFC400 100%),linear-gradient(15.01deg,#000000 5.41%,#0000FF 18.79%,#000000 32.16%,#000000 45.54%,#00FF00 58.92%,#000000 72.3%,#000000 85.67%,#FF0000 94.59%),conic-gradient(from 180deg at 50% 50%,#00A2FF 0deg,#000000 36deg,#000000 90deg,#00FF00 144deg,#000000 198deg,#000000 252deg,#0000FF 306deg,#00A1FF 360deg);
@@ -105,6 +106,7 @@
     --radius-button: var(--radius-full);
     --radius-control: var(--radius-200);
     --radius-card: var(--radius-none);
+    --radius-product-card: 1.1875rem;
     --radius-panel: var(--radius-none);
     --radius-media: var(--radius-none);
     --radius-thumbnail: var(--radius-none);
@@ -263,16 +265,16 @@
 }
 
 @layer tokens {
-  :root[data-set-color="red"] { --atmosphere-pigment: #50090a; }
-  :root[data-set-color="black"] { --atmosphere-pigment: #17171b; }
-  :root[data-set-color="green"] { --atmosphere-pigment: #0a3522; }
-  :root[data-set-color="blue"] { --atmosphere-pigment: #0a2450; }
-  :root[data-set-color="purple"] { --atmosphere-pigment: #331541; }
-  :root[data-set-color="amber"] { --atmosphere-pigment: #513008; }
-  :root[data-set-color="clear"] { --atmosphere-pigment: #303236; }
-  :root[data-set-color="water-blue"] { --atmosphere-pigment: #14394b; }
-  :root[data-set-color="water-turquoise"] { --atmosphere-pigment: #0b3e39; }
-  :root[data-set-color="yellow"] { --atmosphere-pigment: #484006; }
-  :root[data-set-color="brown"] { --atmosphere-pigment: #3a2016; }
-  :root[data-set-color="warm-red"] { --atmosphere-pigment: #591b0d; }
+  :is(:root, .product)[data-set-color="red"] { --atmosphere-pigment: #50090a; }
+  :is(:root, .product)[data-set-color="black"] { --atmosphere-pigment: #17171b; }
+  :is(:root, .product)[data-set-color="green"] { --atmosphere-pigment: #0a3522; }
+  :is(:root, .product)[data-set-color="blue"] { --atmosphere-pigment: #0a2450; }
+  :is(:root, .product)[data-set-color="purple"] { --atmosphere-pigment: #331541; }
+  :is(:root, .product)[data-set-color="amber"] { --atmosphere-pigment: #513008; }
+  :is(:root, .product)[data-set-color="clear"] { --atmosphere-pigment: #303236; }
+  :is(:root, .product)[data-set-color="water-blue"] { --atmosphere-pigment: #14394b; }
+  :is(:root, .product)[data-set-color="water-turquoise"] { --atmosphere-pigment: #0b3e39; }
+  :is(:root, .product)[data-set-color="yellow"] { --atmosphere-pigment: #484006; }
+  :is(:root, .product)[data-set-color="brown"] { --atmosphere-pigment: #3a2016; }
+  :is(:root, .product)[data-set-color="warm-red"] { --atmosphere-pigment: #591b0d; }
 }

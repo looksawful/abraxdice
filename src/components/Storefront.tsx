@@ -13,7 +13,6 @@ import HowToBuy from './HowToBuy';
 import ContactContent from './ContactContent';
 // Benefits is temporarily withheld pending its redesign.
 import DeliveryInfo from './DeliveryInfo';
-import ScrollProgress from './ScrollProgress';
 import { createSetDraft, readSetAccent, SET_ACCENT_KEY, bodyColors, availableBodyColors } from '@/lib/setPrototype';
 
 export default function Storefront() {
@@ -87,6 +86,5 @@ export default function Storefront() {
         <ContactContent />
       </section>
     </div>
-    <ScrollProgress />
   </>;
 }

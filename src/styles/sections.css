@@ -19,7 +19,7 @@
   }
   .dice-preview-badge .icon { --icon-size: 1rem; }
   .section { padding-block: var(--space-5); }
-  .home-sections { background: var(--clr-surface-recessed); }
+  .home-sections { background: var(--clr-page-depth); }
   /* Full-screen editorial panels; keep the horizontally scrolled catalog content-sized. */
   :is(main, .home-sections) > .section:not(.ready-made-sets) { min-block-size: 100svh; }
   :is(main, .home-sections) > .section.stack:not(.ready-made-sets) { justify-content: center; }
@@ -27,20 +27,23 @@
 
   .about-logo { display: block; inline-size: 8rem; block-size: auto; }
 
-  /* The section paints edge to edge; only its content has a gutter. */
+  /* The canvas can cross its grid slot; the section clips at its own rounded edge. */
   .hero-split {
     --hero-pad-inline: var(--gutter);
-    --hero-pad-start: var(--space-3);
-    --hero-pad-end: calc(var(--space-2) * 2);
-    --hero-content-max: 40.5625rem;
-    --hero-action-max: 39.9375rem;
+    --hero-panel-height: clamp(34rem, 74svh, 39.0625rem);
+    --hero-pad-start: var(--space-2);
+    --hero-pad-end: var(--space-2);
+    --hero-content-max: 19.875rem;
+    --hero-action-max: var(--hero-content-max);
     --hero-column-share: 1;
-    --hero-action-gap: clamp(1.75rem, 8svh, 4rem);
+    --hero-action-gap: var(--space-3);
+    --hero-action-height: 3.75rem;
+    --hero-title-size: 4.75rem;
     --hero-action-weight: var(--fw-bold);
     --hero-scene-min: 10rem;
     --hero-orbit-inline: 64%;
-    --hero-orbit-block: 38.6%;
-    --hero-orbit-size: min(145cqi, 67svh);
+    --hero-orbit-block: 31%;
+    --hero-orbit-size: min(96cqi, 47svh);
     --hero-pigment: var(--atmosphere-pigment, var(--clr-atmosphere-red));
     --hero-gradient-shade: var(--clr-atmosphere-shade-mobile);
     --hero-gradient-direction: to bottom;
@@ -56,7 +59,10 @@
     grid-template-areas: "scene" "brand" "action";
     grid-template-rows: minmax(var(--hero-scene-min), 1fr) auto auto;
     justify-items: center;
-    min-block-size: 100svh;
+    min-block-size: var(--hero-panel-height);
+    margin-inline: var(--storefront-inset);
+    margin-block: clamp(.75rem, 2.8svh, 1.75rem) .75rem;
+    border-radius: var(--storefront-section-radius);
     padding-inline: var(--hero-pad-inline);
     padding-block: var(--hero-pad-start) var(--hero-pad-end);
     color: var(--clr-white);
@@ -96,7 +102,7 @@
   }
 
   .hero-split h1 {
-    font: italic 900 clamp(2rem, 24.5cqi, 9.90625rem)/.92 var(--ff-hero-display);
+    font: italic 900 clamp(2rem, 24.5cqi, var(--hero-title-size))/.92 var(--ff-hero-display);
     letter-spacing: .01em;
     text-align: center;
     max-inline-size: 100%;
@@ -109,7 +115,7 @@
     grid-area: action;
     justify-content: center;
     inline-size: min(100%, var(--hero-action-max));
-    min-block-size: clamp(3rem, calc(var(--hero-action-fit) * .19), 7.5625rem);
+    min-block-size: var(--hero-action-height);
     margin-block-start: var(--hero-action-gap);
     border: 0;
     border-radius: var(--radius-button);
@@ -127,13 +133,18 @@
   /* Keep the brand above the scene once the compact header no longer crowds it. */
   @media (width > 36rem) {
     .hero-split {
-      --hero-pad-start: clamp(6.125rem, 15vi, 7.1875rem);
-      --hero-pad-end: clamp(2.5rem, 9.26svh, 5.625rem);
+      --hero-panel-height: clamp(32rem, 81svh, 51.625rem);
+      --hero-pad-start: var(--space-3);
+      --hero-pad-end: var(--space-3);
+      --hero-content-max: 31.25rem;
+      --hero-action-max: 32rem;
+      --hero-action-height: 5.625rem;
+      --hero-title-size: 7.625rem;
       --hero-action-gap: 0rem;
       --hero-scene-min: 17rem;
       --hero-orbit-inline: 50%;
-      --hero-orbit-block: 48%;
-      --hero-orbit-size: min(127cqi, 95svh);
+      --hero-orbit-block: 58%;
+      --hero-orbit-size: min(72cqi, 68svh);
       grid-template-areas: "brand" "scene" "action";
       grid-template-rows: auto minmax(var(--hero-scene-min), 1fr) auto;
     }
@@ -143,12 +154,17 @@
   @media (min-width: 58rem) and (min-height: 34rem) {
     .hero-split {
       --hero-pad-inline: clamp(2rem, 5.56vi, 5rem);
-      --hero-pad-start: 0rem;
-      --hero-pad-end: clamp(2rem, 8.43svh, 4.375rem);
+      --hero-panel-height: clamp(30rem, 80svh, 50rem);
+      --hero-pad-start: var(--space-3);
+      --hero-pad-end: 2rem;
+      --hero-content-max: 28.5rem;
+      --hero-action-max: var(--hero-content-max);
+      --hero-action-height: 5.25rem;
+      --hero-title-size: 7rem;
       --hero-column-share: .5;
       --hero-orbit-inline: calc(23% + var(--hero-pad-inline) / 2);
-      --hero-orbit-block: 42%;
-      --hero-orbit-size: min(67.4cqi, 108svh, 70rem);
+      --hero-orbit-block: 46%;
+      --hero-orbit-size: min(53cqi, 86svh, 60rem);
       --hero-action-weight: var(--fw-normal);
       --hero-gradient-direction: to right;
       --hero-gradient-shade: var(--clr-atmosphere-shade-desktop);

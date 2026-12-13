@@ -1,6 +1,38 @@
 @layer components {
   .site { isolation: isolate; min-block-size: 100svh; display: flex; flex-direction: column; background: var(--clr-background); color: var(--clr-text); }
   .site main { flex: 1; }
+
+  .storefront-shell {
+    --storefront-inset: clamp(.75rem, .24rem + 2.08vi, 2rem);
+    --storefront-section-radius: clamp(1rem, .7rem + 1.2vi, 1.75rem);
+    display: grid;
+    grid-template:
+      "header" auto
+      "content" minmax(0, 1fr)
+      "notice" auto / minmax(0, 1fr);
+    block-size: 100svh;
+    block-size: 100dvh;
+    min-block-size: 0;
+    background: var(--clr-page-depth);
+  }
+  .storefront-shell > .topbar-home { grid-area: header; position: relative; inset: auto; }
+  .storefront-scroll {
+    grid-area: content;
+    min-block-size: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable both-edges;
+    overscroll-behavior-y: contain;
+  }
+  .storefront-scroll:focus-visible { outline-offset: -2px; }
+  .storefront-shell:has(.topbar-menu:modal) .storefront-scroll { overflow: hidden; }
+
+  .cookie-notice-slot {
+    grid-area: notice;
+    padding-block: .75rem max(.75rem, env(safe-area-inset-bottom));
+    padding-inline: var(--storefront-inset);
+    overflow: hidden;
+    scrollbar-gutter: stable both-edges;
+  }
   .site-aurora {
     position: fixed;
     inset: 0;
@@ -16,14 +48,15 @@
   }
   .scroll-progress { display: none; }
   @media (width >= 64rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    html:has(.hero) { scroll-snap-type: y proximity; scroll-padding-block-start: 5.5rem; }
+    .storefront-scroll { scroll-snap-type: y proximity; }
     .site main > :is(.hero, .section), .site .home-sections > .section { scroll-snap-align: start; scroll-margin-block-start: 0; }
     .site:has(.hero) .footer { scroll-snap-align: end; }
     .scroll-progress {
       display: block;
-      position: fixed;
-      inset-inline: var(--gutter);
-      inset-block-end: 0.75rem;
+      grid-area: content;
+      position: relative;
+      align-self: end;
+      margin-inline: var(--storefront-inset);
       block-size: 3rem;
       z-index: 50;
       color: var(--clr-text);
@@ -230,8 +263,10 @@
     gap: 0.8rem;
     padding: 0.75rem;
     --surface-border: var(--border-card);
-    --surface-radius: var(--radius-card);
-    --surface-fill: var(--clr-surface-card);
+    --surface-radius: var(--radius-product-card);
+    --surface-fill: var(--atmosphere-pigment);
+    --surface-image: linear-gradient(to right, var(--clr-page-depth), var(--atmosphere-pigment));
+    color: var(--clr-white);
     --surface-shadow: var(--shadow-card);
     overflow: hidden;
   }
@@ -251,6 +286,8 @@
   .product-price { margin-block-start: 0.3rem; font-size: clamp(1.5rem, 2vw, 2.125rem); font-weight: var(--fw-heavy); }
   .product-actions { position: relative; z-index: 2; margin-block-start: auto; }
   .product-actions .button { inline-size: 100%; min-block-size: 3rem; justify-content: center; gap: 0.35rem; }
+  .product-add { color: var(--clr-white); border: var(--stroke-thin) solid currentColor; background: transparent; }
+  .product-add:hover { background: rgb(255 255 255 / .08); }
   .product-add-count {
     display: inline-grid;
     place-items: center;

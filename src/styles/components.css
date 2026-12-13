@@ -23,6 +23,43 @@
   }
   .cookie-banner-actions a { text-decoration: underline; text-underline-offset: 0.2em; }
   .cookie-banner-actions .button { gap: 0; justify-content: center; min-block-size: 2.75rem; }
+  .cookie-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem var(--space-2);
+    padding: .375rem var(--space-2);
+    border-radius: var(--radius-control);
+    background: var(--clr-surface-notice);
+    color: var(--clr-white);
+    font-size: var(--fs-small);
+  }
+  .cookie-notice p { margin: 0; flex: 1 1 22rem; }
+  .cookie-notice-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1 1 auto;
+    max-inline-size: 100%;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+  .cookie-notice-actions a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-hit-area);
+    text-underline-offset: .2em;
+  }
+  .cookie-notice .cookie-notice-dismiss {
+    min-block-size: var(--size-hit-area);
+    padding-block: .375rem;
+    color: var(--clr-white);
+    background: var(--atmosphere-pigment);
+    border: 0;
+  }
+  @media (width > 36rem) {
+    .cookie-notice-actions { flex-grow: 0; }
+  }
   :is(button, a, summary):active { opacity: 0.75; }
   :is(.how-to-buy-step, .footer, .delivery-map-caption) a:hover { text-decoration-thickness: 0.15em; }
   .faq-list summary:hover { background: var(--clr-surface-hover); }
