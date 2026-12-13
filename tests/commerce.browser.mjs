@@ -1076,6 +1076,8 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await press('Как оформить индивидуальный заказ');await exists('details[open]');
       await viewport(1440,900);await open('constructor/?stage=5');await step(5);await preview();
       const beforeRandom=await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.style.bodyColor');
+      const actions=await evaluate('[...document.querySelectorAll(".constructor-purchase .button")].filter(button => button.offsetWidth).map(button => [getComputedStyle(button).color, Math.round(button.getBoundingClientRect().height)])');
+      assert.deepEqual(actions, [['rgb(255, 255, 255)',44],['rgb(255, 255, 255)',44]]);
       assert.ok(await evaluate('document.querySelector(".constructor-random").getBoundingClientRect().right < innerWidth/2 && document.querySelector(".constructor-purchase .button-fill").getBoundingClientRect().left > innerWidth/2'));
       await press('Случайный набор');
       await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.style.bodyColor!=='+JSON.stringify(beforeRandom));

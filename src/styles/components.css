@@ -89,6 +89,11 @@
   }
 
   /* Component-level knobs follow the global semantic tokens. */
+  .button-pigment { color: var(--clr-white); background: var(--atmosphere-pigment); }
+  .button-pigment:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--atmosphere-pigment), var(--clr-white) 10%);
+  }
+  .button:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; transform: none; }
   .button-black {
     --button-background: var(--clr-action);
     --button-text: var(--clr-on-action);
@@ -104,7 +109,7 @@
   :where(.cart-shortcut, .quantity button):hover {
     background: var(--clr-surface-control);
   }
-  :where(.product-detail-thumbs button, .text-action, .catalog-link, .breadcrumbs a, .nav a):hover {
+  :where(.product-detail-thumbs button, .text-action, .breadcrumbs a, .nav a):hover {
     opacity: 0.75;
   }
   .visually-hidden {

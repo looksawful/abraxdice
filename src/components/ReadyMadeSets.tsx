@@ -9,7 +9,7 @@ export default function ReadyMadeSets() {
     </div>
     <ProductGallery mode="reel" />
     <div className="wrapper ready-made-sets-footer">
-      <Link className="catalog-link" href="/catalog">{catalogCopy.all} <span aria-hidden="true">↗</span></Link>
+      <Link className="button button-pigment catalog-link" href="/catalog">{catalogCopy.all} <span aria-hidden="true">↗</span></Link>
     </div>
   </section>;
 }
