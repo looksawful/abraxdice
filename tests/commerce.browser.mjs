@@ -288,7 +288,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.ok(await fits());
     });
     await t.test('home gradient and button follow the saved dice pigment on desktop and compact layouts',async()=>{
-      for (const [width,height] of [[1440,830],[390,792]]) {
+      for (const [width,height] of [[1440,830],[768,1024],[390,792]]) {
         await send('Page.navigate',{url:'about:blank'});
         await until('location.href==="about:blank"');
         await reset(width); await viewport(width,height);
@@ -302,7 +302,19 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         const buttonFill='getComputedStyle(document.querySelector(".hero-action")).backgroundColor';
         const checkFill=async hex=>{
           const value=Number.parseInt(hex.slice(1),16);
-          await until(buttonFill+"==="+JSON.stringify(`rgb(${value>>16}, ${(value>>8)&255}, ${value&255})`));
+          const rgb = 'rgb(' + [value >> 16, (value >> 8) & 255, value & 255].join(', ') + ')';
+          await until(buttonFill + '===' + JSON.stringify(rgb));
+          const gradient = await evaluate('getComputedStyle(document.querySelector(".hero-split")).backgroundImage');
+          const wide = width === 1440;
+          const shade = wide ? 'rgb(8, 5, 5)' : 'rgb(8, 9, 9)';
+          const selector = 'getComputedStyle(document.querySelector(".hero-split"))';
+          assert.equal(await evaluate(selector + '.getPropertyValue("--hero-gradient-direction").trim()'), wide ? 'to right' : 'to bottom');
+          assert.ok(gradient.startsWith('linear-gradient') && (!wide || gradient.includes('to right')), gradient);
+          assert.ok(gradient.indexOf(shade) >= 0 && gradient.lastIndexOf(rgb) > gradient.indexOf(shade), gradient);
+          if (!wide) {
+            assert.ok(gradient.includes(shade + ' 14%'), gradient);
+            assert.ok(gradient.includes('52%'), gradient);
+          }
         };
         await until('('+pigment+')==="#50090a"');
         await checkFill('#50090a');

@@ -44,10 +44,9 @@
     --hero-pigment: var(--atmosphere-pigment, var(--clr-atmosphere-red));
     --hero-gradient-shade: var(--clr-atmosphere-shade-mobile);
     --hero-gradient-direction: to bottom;
-    --hero-gradient-start: var(--hero-pigment);
     --hero-gradient-middle: color-mix(in srgb, var(--hero-pigment), var(--hero-gradient-shade));
-    --hero-gradient-end: var(--hero-gradient-shade);
-    --hero-gradient-stop: 86%;
+    --hero-gradient-start-stop: 14%;
+    --hero-gradient-middle-stop: 52%;
     position: relative;
     isolation: isolate;
     overflow: clip;
@@ -61,16 +60,16 @@
     padding-inline: var(--hero-pad-inline);
     padding-block: var(--hero-pad-start) var(--hero-pad-end);
     color: var(--clr-white);
-    background-color: var(--hero-gradient-end);
+    background-color: var(--hero-pigment);
     background-image: linear-gradient(var(--hero-gradient-direction),
-      var(--hero-gradient-start), var(--hero-gradient-end) var(--hero-gradient-stop));
+      var(--hero-gradient-shade) var(--hero-gradient-start-stop), var(--hero-pigment));
   }
 
   @supports (background-image: linear-gradient(to right in srgb, color-mix(in srgb, black, white), black)) {
     .hero-split {
       background-image: linear-gradient(var(--hero-gradient-direction) in srgb,
-        var(--hero-gradient-start), var(--hero-gradient-middle) 48%,
-        var(--hero-gradient-end) var(--hero-gradient-stop));
+        var(--hero-gradient-shade) var(--hero-gradient-start-stop),
+        var(--hero-gradient-middle) var(--hero-gradient-middle-stop), var(--hero-pigment));
     }
   }
 
@@ -153,9 +152,8 @@
       --hero-action-weight: var(--fw-normal);
       --hero-gradient-direction: to right;
       --hero-gradient-shade: var(--clr-atmosphere-shade-desktop);
-      --hero-gradient-start: var(--hero-gradient-shade);
-      --hero-gradient-end: var(--hero-pigment);
-      --hero-gradient-stop: 100%;
+      --hero-gradient-start-stop: 0%;
+      --hero-gradient-middle-stop: 48%;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-areas: "scene brand" "scene action";
       grid-template-rows: minmax(0, 1fr) auto;
