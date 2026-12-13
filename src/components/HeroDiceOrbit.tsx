@@ -68,7 +68,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           renderer.render(scene, camera);
         };
         const resize = () => {
-          const side = Math.max(1, Math.min(host.clientWidth, host.clientHeight));
+          const side = Math.max(1, renderer.domElement.clientWidth);
           renderer.setSize(side, side, false);
           render();
         };
@@ -87,7 +87,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           if (disposed || !ready || reduced.matches || document.hidden || !inView) stop();
           else if (!frame) frame = requestAnimationFrame(tick);
         };
-        const size = new ResizeObserver(resize); size.observe(host);
+        const size = new ResizeObserver(resize); size.observe(renderer.domElement);
         const visibility = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; schedule(); });
         visibility.observe(host);
         const lost = (event: Event) => { event.preventDefault(); fail(); };

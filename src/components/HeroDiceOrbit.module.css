@@ -7,14 +7,17 @@
   }
 
   .orbit > canvas,
-  .still {
+  .still,
+  .orbit > :global(.dice-loader) {
     position: absolute;
-    inset: 50% auto auto 50%;
+    inset: var(--hero-orbit-block) auto auto var(--hero-orbit-inline);
     transform: translate(-50%, -50%);
-    inline-size: min(100cqw, 100cqh);
+    inline-size: var(--hero-orbit-size);
     aspect-ratio: 1;
     display: block;
   }
+
+  .orbit > :global(.dice-loader) { display: grid; }
 
   .still img {
     position: absolute;

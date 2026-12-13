@@ -38,6 +38,9 @@
     --hero-action-gap: clamp(1.75rem, 8svh, 4rem);
     --hero-action-weight: var(--fw-bold);
     --hero-scene-min: 10rem;
+    --hero-orbit-inline: 64%;
+    --hero-orbit-block: 38.6%;
+    --hero-orbit-size: min(145cqi, 67svh);
     --hero-pigment: var(--atmosphere-pigment, var(--clr-atmosphere-red));
     --hero-gradient-shade: var(--clr-atmosphere-shade-mobile);
     --hero-gradient-direction: to bottom;
@@ -47,6 +50,7 @@
     --hero-gradient-stop: 86%;
     position: relative;
     isolation: isolate;
+    overflow: clip;
     container-type: inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -75,12 +79,10 @@
   }
 
   .hero-split .hero-object {
-    grid-area: scene;
-    position: relative;
-    place-self: stretch;
-    min-inline-size: 0;
-    min-block-size: 0;
-    overflow: clip;
+    /* The grid reserves room for the scene, but only the Hero bounds its artwork. */
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     pointer-events: none;
   }
 
@@ -130,6 +132,9 @@
       --hero-pad-end: clamp(2.5rem, 9.26svh, 5.625rem);
       --hero-action-gap: 0rem;
       --hero-scene-min: 17rem;
+      --hero-orbit-inline: 50%;
+      --hero-orbit-block: 48%;
+      --hero-orbit-size: min(127cqi, 95svh);
       grid-template-areas: "brand" "scene" "action";
       grid-template-rows: auto minmax(var(--hero-scene-min), 1fr) auto;
     }
@@ -142,6 +147,9 @@
       --hero-pad-start: 0rem;
       --hero-pad-end: clamp(2rem, 8.43svh, 4.375rem);
       --hero-column-share: .5;
+      --hero-orbit-inline: calc(23% + var(--hero-pad-inline) / 2);
+      --hero-orbit-block: 42%;
+      --hero-orbit-size: min(67.4cqi, 108svh, 70rem);
       --hero-action-weight: var(--fw-normal);
       --hero-gradient-direction: to right;
       --hero-gradient-shade: var(--clr-atmosphere-shade-desktop);
