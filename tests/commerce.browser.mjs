@@ -272,7 +272,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
           await until('document.querySelector(".topbar-menu")?.matches(":modal")');
           await press('Наборы');
           await until('location.pathname.endsWith("/catalog/")');
-          await until('document.querySelector(".topbar-menu-toggle").getAttribute("aria-expanded")==="false"');
+          await until('document.querySelector(".topbar-menu-toggle")?.getAttribute("aria-expanded")==="false"');
         }
       }
     });
