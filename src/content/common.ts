@@ -11,6 +11,7 @@ export const navigationCopy = {
   "configure": "Собери сам",
   "mainLabel": "Основное меню",
   "menu": "Меню",
+  "closeMenu": "Закрыть меню",
   "breadcrumbs": "Хлебные крошки"
 };
 

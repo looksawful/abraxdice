@@ -158,8 +158,10 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await check([['.question','--clr-surface-flat'],['.topbar-surface','--clr-surface-flat']]);
       await evaluate('document.querySelector(".topbar-menu-toggle").click()');
       await until('document.querySelector(".topbar-menu-toggle").getAttribute("aria-expanded")==="true"');
-      await check([['.topbar-links','--clr-surface-overlay',true]]);
-      await evaluate('document.querySelector(".topbar-menu-toggle").click()');
+      await until('document.querySelector(".topbar-menu")?.matches(":modal")');
+      await check([['.topbar-menu','--clr-surface-recessed']]);
+      await evaluate('document.querySelector(".topbar-menu-close").click()');
+      await until('!document.querySelector(".topbar-menu").open');
     });
     await t.test('constructor uses native DOM and leaves its scene on navigation', async()=>{
       for(const [width,height] of [[1440,900],[390,844]]){
@@ -228,7 +230,15 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         if(width<928){
           await press('Меню');
           await until('document.querySelector(".topbar-menu-toggle").getAttribute("aria-expanded")==="true"');
-          assert.equal(await evaluate('document.querySelectorAll(".topbar-links a").length'),4);
+          await until('document.querySelector(".topbar-menu")?.matches(":modal")');
+          const menu = await evaluate('(()=>{const d=document.querySelector(".topbar-menu"),r=d.getBoundingClientRect();return {cover:r.top===0 && r.left===0 && Math.abs(r.width-innerWidth)<1 && Math.abs(r.height-innerHeight)<1,locked:getComputedStyle(document.documentElement).overflowY==="hidden",focused:d.contains(document.activeElement),links:d.querySelectorAll("nav a").length}})()');
+          assert.deepEqual(menu,{cover:true,locked:true,focused:true,links:4});
+          await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+          await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+          await until('!document.querySelector(".topbar-menu").open && document.activeElement.matches(".topbar-menu-toggle")');
+          assert.notEqual(await evaluate('getComputedStyle(document.documentElement).overflowY'),'hidden');
+          await press('Меню');
+          await until('document.querySelector(".topbar-menu")?.matches(":modal")');
           await press('Наборы');
           await until('location.pathname.endsWith("/catalog/")');
           await until('document.querySelector(".topbar-menu-toggle").getAttribute("aria-expanded")==="false"');
@@ -260,9 +270,11 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.ok(await evaluate('document.querySelector(".topbar-menu-toggle img")?.src.endsWith("/abrax-emblem-white.svg")'));
       await press('Меню');
       await until('document.querySelector(".topbar-menu-toggle").getAttribute("aria-expanded")==="true"');
-      assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar-nav[data-open=true] a")).color'),home.color);
+      await until('document.querySelector(".topbar-menu")?.matches(":modal")');
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".topbar-menu-list a")).color'),home.color);
       assert.ok(await fits());
       await viewport(1440);
+      await until('!document.querySelector(".topbar-menu").open');
       assert.equal(await evaluate('!!document.querySelector(".site-aurora canvas")'),false);
       assert.equal(home.logo,'abrax-emblem-on-dark.svg');
       assert.equal(home.background,'rgba(0, 0, 0, 0)');

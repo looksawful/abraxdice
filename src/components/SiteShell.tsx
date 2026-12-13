@@ -11,7 +11,7 @@ import { cookiesCopy } from '@/content/legal/cookies';
 import { consentCopy } from '@/content/legal/consent';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBag, X } from 'lucide-react';
 import TopbarBrand from './TopbarBrand';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -42,7 +42,25 @@ function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
+  const menuDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { setMenuOpen(false); }, [pathname]);
+  useEffect(() => {
+    const dialog = menuDialog.current;
+    if (!dialog) return;
+    if (!menuOpen) {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    const wide = window.matchMedia('(min-width: 58rem) and (min-height: 34rem)');
+    if (wide.matches) { setMenuOpen(false); return; }
+    if (!dialog.open) {
+      dialog.showModal();
+      dialog.querySelector('a')?.focus({ preventScroll: true });
+    }
+    const closeOnWide = (event: MediaQueryListEvent) => { if (event.matches) setMenuOpen(false); };
+    wide.addEventListener('change', closeOnWide);
+    return () => wide.removeEventListener('change', closeOnWide);
+  }, [menuOpen]);
   useEffect(() => {
     const main = mainRef.current;
     if (!main || !('IntersectionObserver' in window)) return;
@@ -97,14 +115,12 @@ function SiteChrome({ children }: { children: ReactNode }) {
     <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={path === href ? 'page' : undefined}>{label}</Link>
   );
   const isHome = path === '/';
-  const header = <header className={isHome ? "topbar topbar-surface topbar-home" : "topbar topbar-surface"} onKeyDown={event => {
-    if (event.key === 'Escape' && menuOpen) { setMenuOpen(false); menuToggle.current?.focus(); }
-  }}>
+  const header = <><header className={isHome ? "topbar topbar-surface topbar-home" : "topbar topbar-surface"}>
     <div className="topbar-inner">
       <TopbarBrand />
       <nav className="nav topbar-nav" aria-label={navigationCopy.mainLabel} data-open={menuOpen}>
         <button ref={menuToggle} className="topbar-menu-toggle" type="button" aria-label={navigationCopy.menu}
-          aria-expanded={menuOpen} aria-controls="topbar-links" onClick={() => setMenuOpen(open => !open)}>
+          aria-expanded={menuOpen} aria-haspopup="dialog" aria-controls="site-menu" onClick={() => setMenuOpen(true)}>
           {path === '/constructor' ? navigationCopy.menu :
             <img className="topbar-menu-emblem" src={mediaUrl('/brand/packaging/abrax-emblem-white.svg')} width={573} height={488} alt="" />}
         </button>
@@ -117,7 +133,20 @@ function SiteChrome({ children }: { children: ReactNode }) {
         {count > 0 && <span className="cart-count" aria-hidden="true">{count}</span>}
       </Link>
     </div>
-  </header>;
+  </header>
+    <dialog id="site-menu" ref={menuDialog} className="topbar-menu" aria-label={navigationCopy.mainLabel}
+      onCancel={event => { event.preventDefault(); setMenuOpen(false); }}
+      onClose={() => {
+        if (menuDialog.current?.open) return;
+        setMenuOpen(false);
+        if (menuToggle.current?.getClientRects().length) menuToggle.current.focus({ preventScroll: true });
+      }}>
+      <button type="button" className="topbar-menu-close" aria-label={navigationCopy.closeMenu} onClick={() => setMenuOpen(false)}>
+        <X aria-hidden="true" />
+      </button>
+      <nav className="topbar-menu-list" aria-label={navigationCopy.mainLabel}>{navigation}</nav>
+    </dialog>
+  </>;
   if(path==='/constructor') return <div className="site site-constructor">
     <div className="site-aurora constructor-atmosphere" aria-hidden="true" />
     {header}<main ref={mainRef}>{children}</main><CookieBanner />
