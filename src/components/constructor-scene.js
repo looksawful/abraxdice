@@ -443,10 +443,20 @@ listen(shapePagination,'click',event=>{
 const shapeScroll=host.querySelector('.shape-scroll:not(.font-scroll)'),fontScroll=host.querySelector('.font-scroll');
 const fontOptions=host.querySelector('.font-options'),inkOptions=host.querySelector('.ink-options');
 let fontIndex=0,shapeTarget=null;
-const shapeItems=[{id:'crystal',name:sceneCopy.crystalLabel},{id:'pyramid',name:sceneCopy.pyramidLabel}];
+const shapeItems=[
+ {id:'crystal',name:sceneCopy.crystalLabel,icon:'d4-crystal.png'},
+ {id:'pyramid',name:sceneCopy.pyramidLabel,icon:'d4.png'}
+];
 const shapePicker=createPicker(shapeOptions,shapeItems,{
  kind:'shape',uniqueCycle:true,active:()=>visualScroll===1,
- content(b,item){face(b,'',item.name)},onSelect(item,i){selectShape(i,false,true)}
+ content(b,item){
+  const row=face(b,'shape-choice');
+  const icon=document.createElement('img');icon.className='shape-choice-icon';icon.src=assetBase+'/shape-thumbnails/soft-monochrome/'+item.icon;
+  icon.alt='';icon.width=256;icon.height=256;icon.draggable=false;
+  const name=document.createElement('span');name.textContent=item.name;
+  row.append(icon,name);
+ },
+ onSelect(item,i){selectShape(i,false,true)}
 });
 const fontRange=()=>Math.max(1,fontScroll.scrollWidth-fontScroll.clientWidth);
 function chooseFont(index,scroll=true){

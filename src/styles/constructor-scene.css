@@ -93,9 +93,11 @@ background-blend-mode:exclusion,difference,normal;}
 :where(.constructor-scene) .screen[data-stage=color] .scene,:where(.constructor-scene) .screen[data-stage=filler] .scene{touch-action:pan-y}
 :where(.constructor-scene) .screen[data-stage=numerals][data-ink-step=true] .font-scroll{overflow-x:hidden;touch-action:pan-y}
 :where(.constructor-scene) .shape-panel{padding-inline:0;align-content:center}
-:where(.constructor-scene) .shape-options{--slot:clamp(72px,29cqw,120px);padding-block:12px;touch-action:pan-y}
+:where(.constructor-scene) .shape-options{--slot:clamp(7rem,34cqw,9rem);padding-block:12px;touch-action:pan-y}
 :where(.constructor-scene) .shape-option{height:52px;font-size:16px}
 :where(.constructor-scene) .shape-option .picker-face{opacity:.5}
+:where(.constructor-scene) .shape-choice{display:inline-flex;align-items:center;gap:.375rem;white-space:nowrap}
+:where(.constructor-scene) .shape-choice-icon{display:block;flex:none;inline-size:1.75rem;block-size:auto;aspect-ratio:1;object-fit:contain}
 :where(.constructor-scene) .shape-option[data-selected=true] .picker-face{opacity:1}
 :where(.constructor-scene) .die[hidden]{display:none}
 :where(.constructor-scene) [inert]{pointer-events:none}
@@ -233,6 +235,7 @@ background-blend-mode:exclusion,difference,normal;}
  :where(.constructor-scene) .picker-viewport .picker-item[data-selected=true] .picker-label{color:var(--clr-accent);opacity:1}
  :where(.constructor-scene) .picker-viewport .shape-options{touch-action:pan-x}
  :where(.constructor-scene) .picker-viewport .shape-option{grid-template-columns:1fr;font-size:clamp(1.25rem,2vw,2.25rem)}
+ :where(.constructor-scene) .picker-viewport .shape-choice-icon{inline-size:clamp(1.75rem,1.35em,3rem)}
  :where(.constructor-scene) .picker-viewport .filler-option .picker-face{inline-size:var(--sample);block-size:auto;aspect-ratio:1}
  :where(.constructor-scene) .picker-viewport .filler-label{min-block-size:0}
  :where(.constructor-scene) .picker-viewport .filler-options{--tile-sample:clamp(3.5rem,min(25cqw,20cqh),7rem);display:grid;place-items:center;padding:clamp(12px,3cqw,24px);overflow:hidden;scroll-snap-type:none;mask-image:none}
