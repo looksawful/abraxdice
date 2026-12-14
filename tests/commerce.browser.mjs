@@ -105,8 +105,8 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await exists(notice);
     }
     async function dismissNotice() {
-      const docked = await evaluate('!!document.querySelector(".cookie-notice")');
-      await press(docked ? 'Понятно' : 'Принять');
+      await exists(notice);
+      await press('Понятно');
     }
     async function reset(width) {await fresh(width);await dismissNotice();await absent(notice);}
     const total = () => cartTotal(evaluate, waitOptions);
