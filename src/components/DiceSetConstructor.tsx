@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import type { DiceType } from '@/lib/catalog';
-import { stages, constructorCopy } from '@/content/constructor';
+import { stages, constructorCopy, sceneCopy } from '@/content/constructor';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CubeIcon } from '@heroicons/react/24/outline';
@@ -121,11 +121,17 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
         </details>
       </>} />
     <div className="constructor-purchase">
-      <span className="constructor-stage-label">{stage+1} / 5 · {stages[stage].label}</span>
-      <details className="constructor-help"><summary aria-label={constructorCopy.helpLabel}>?</summary><div><strong>{constructorCopy.helpTitle}</strong><p>{constructorCopy.helpText}</p><Link href="/contacts">{constructorCopy.contact}</Link></div></details>
-      <strong className="constructor-price" aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
-      <button className="constructor-back" type="button" onClick={()=>navigate(stage-1)} disabled={!ready||stage===0} aria-hidden={stage===0} aria-label={constructorCopy.previousStage}>{constructorCopy.back}</button>
-      <button type="button" className="button button-pigment button-fill" disabled={!canFinish} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?constructorCopy.save:constructorCopy.buy):constructorCopy.next}</button>
+      <button className="constructor-back" type="button" onClick={()=>navigate(stage-1)} disabled={!ready||stage===0} aria-label={constructorCopy.previousStage}>{constructorCopy.back}</button>
+      <details className="constructor-help" key={stage}>
+        <summary aria-label={constructorCopy.helpLabel} title={constructorCopy.helpLabel}><span>{stages[stage].question}</span></summary>
+        <div><strong>{constructorCopy.helpTitle}</strong><p>{constructorCopy.helpText}</p><Link href="/contacts">{constructorCopy.contact}</Link></div>
+      </details>
+      <button type="button" className="button button-fill" data-edit-action={editId && stage===4 ? "" : undefined} disabled={!canFinish} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?constructorCopy.save:constructorCopy.buy):constructorCopy.next}</button>
+      <div className="constructor-step-progress" role="progressbar" aria-label={sceneCopy.steps}
+        aria-valuemin={1} aria-valuemax={stages.length} aria-valuenow={stage+1} aria-valuetext={stages[stage].label}>
+        {stages.map(({id},index)=><span key={id} aria-hidden="true" data-current={stage===index}/>)}
+      </div>
+      <strong className="constructor-sr-only" aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
       {!availableBodyColors.some(color=>color.id===draft.style.bodyColor)&&<p role="status">{constructorCopy.unavailableColor}</p>}
       {error&&<p role="alert">{error}</p>}
     </div>

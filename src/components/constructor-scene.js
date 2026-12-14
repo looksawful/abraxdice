@@ -214,7 +214,7 @@ function inspectFinished(phase){
  if(phase==='group')sceneEl.focus({preventScroll:true});
 }
 // One picker, two axes. Match the available-space layout, not the input device.
-const widePickers=matchMedia('(min-width:58rem) and (min-height:34rem)');
+const widePickers=matchMedia('(min-width:40rem) and (min-height:34rem)');
 // The five pickers share the original palette's scroll-driven focus and loop.
 function createPicker(root,items,{kind,initial=0,content,onSelect,active,uniqueCycle=false,onActivate,emptyLabel=sceneCopy.chooseColor}){
  let index=initial,looping=false,drag=null,frame=0,timer=0,extent=0,suppressClick=false,unselectedGesture=false,nativeTouch=false;

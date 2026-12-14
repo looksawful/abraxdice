@@ -196,13 +196,15 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
           const scene=document.querySelector('.constructor-scene').getBoundingClientRect();
           const notice=document.querySelector('.cookie-notice');
           return {stage:document.querySelector('[data-dice-set-constructor]').dataset.step,
-            sceneHeight:scene.height, panelBottom:panel.bottom, y:scrollY,
+            sceneHeight:scene.height, panelBottom:panel.bottom, sceneTop:scene.top, y:scrollY,
             noticeTop:notice?.getBoundingClientRect().top??null,
             noticeBottom:notice?.getBoundingClientRect().bottom??null,
             floating:!!document.querySelector('.cookie-banner')};
         }).toString()+')()');
         const before=await snap();
-        assert.ok(!before.floating && before.noticeTop>=before.panelBottom && before.noticeBottom<=height+1 && before.y===0,JSON.stringify(before));
+        assert.ok(!before.floating && before.noticeBottom<=height+1 && before.y===0,JSON.stringify(before));
+        assert.ok(width<=576 ? before.noticeBottom<=before.sceneTop : before.noticeTop>=before.panelBottom,JSON.stringify(before));
+        if (width>=928 && height>=544) assert.ok(Math.abs(before.noticeBottom-height)<1,'desktop cookie notice is flush with the lower edge');
         assert.ok(await fits());
         await dismissNotice();await absent(notice);
         const after=await snap();
@@ -225,6 +227,10 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
             await evaluate('(()=>{const root=document.querySelector(".constructor-scroll"),stop=root.querySelectorAll(".scroll-stop")['+stage+'];root.scrollTo({top:stop.getBoundingClientRect().top-root.getBoundingClientRect().top+root.scrollTop,behavior:"instant"})})()');
             await until('document.querySelector("[data-dice-set-constructor]").dataset.step==='+JSON.stringify(String(stage+1)));
             assert.deepEqual(await stable(),baseline,width+'x'+height+' stage '+(stage+1));
+            assert.equal(await evaluate('document.querySelector(".constructor-help summary").textContent'),stages[stage].question);
+            const pager=await evaluate('(()=>{const p=document.querySelector(".constructor-step-progress"),b=document.querySelector(".constructor-help summary").getBoundingClientRect();return [p.children.length,[...p.children].findIndex(x=>x.dataset.current==="true"),p.getBoundingClientRect().top>=b.bottom]})()');
+            assert.deepEqual(pager,[stages.length,stage,true]);
+
             assert.ok(await fits());
             assert.ok(await evaluate('(()=>{const b=document.querySelector(".constructor-purchase .button-fill"),r=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b);const text=range.getBoundingClientRect();return r.height>=44&&text.left>=r.left&&text.right<=r.right&&text.top>=r.top&&text.bottom<=r.bottom})()'),'purchase action remains readable and inside its target');
             if(stage===1){
@@ -355,13 +361,15 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
             scene:stage.width===hero.width&&stage.height===hero.height, titleFits:title.x>=hero.x&&title.right<=hero.right,
             actionFits:action.top>=title.bottom&&action.right<=hero.right, noOverflow:document.documentElement.scrollWidth<=innerWidth,
             thumbs:getComputedStyle(get('.hero-slider-controls')).display!=='none',
-            marker:getComputedStyle(get('.hero-dot[aria-pressed=true]'),'::before').width,
-            dot:getComputedStyle(get('.hero-dot[aria-pressed=false]'),'::before').width};
+            marker:Math.max(...['width','height'].map(k=>parseFloat(getComputedStyle(get('.hero-dot[aria-pressed=true]'),'::before')[k]))),
+            dot:getComputedStyle(get('.hero-dot[aria-pressed=false]'),'::before').width,
+            markerColumn:getComputedStyle(get('.hero-pagination')).flexDirection};
         }).toString()+')()');
         const wide=width>=928&&height>=544;
         assert.ok(g.inside&&g.clips&&g.scene&&g.titleFits&&g.actionFits&&g.noOverflow,JSON.stringify({width,height,g}));
         assert.equal(g.thumbs,wide);
-        assert.equal(g.marker,'40px');
+        assert.equal(g.marker,40);
+        assert.equal(g.markerColumn,width<=576?'column':'row');
         assert.equal(g.dot,'12px');
         if(wide)assert.ok(Math.abs(g.right-width)<1);
       }
@@ -1043,13 +1051,14 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         assert.ok(await sceneEvaluate('document.documentElement.scrollWidth<=innerWidth'),w+'x'+h+': scene overflows');
         if(w===390) assert.deepEqual(await sceneEvaluate(shapeIcons),expectedShapeIcons);
       }
-      assert.equal(await evaluate('getComputedStyle(document.querySelector(".constructor-help")).display'), 'none');
+      assert.ok(await evaluate('document.querySelector(".constructor-help summary").getBoundingClientRect().width>0'));
       await viewport(390,844);
       await press('Как оформить индивидуальный заказ');await exists('details[open]');
       await viewport(1440,900);await open('constructor/?stage=5');await step(5);await preview();
       const beforeRandom=await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.style.bodyColor');
       const actions=await evaluate('[...document.querySelectorAll(".constructor-purchase .button")].filter(button => button.offsetWidth).map(button => [getComputedStyle(button).color, Math.round(button.getBoundingClientRect().height)])');
-      assert.deepEqual(actions, [['rgb(255, 255, 255)',44]]);
+      assert.deepEqual(actions, [['rgb(255, 255, 255)',76]]);
+      assert.ok(await evaluate('(()=>{const e=[...document.querySelectorAll(".constructor-back,.constructor-help summary,.constructor-purchase .button-fill")];return e.length===3&&new Set(e.map(n=>getComputedStyle(n).backgroundColor)).size===1&&new Set(e.map(n=>Math.round(n.getBoundingClientRect().top))).size===1})()'));
       assert.ok(await evaluate('!!document.querySelector(".home-sidebar .constructor-random")'));
       assert.ok(await evaluate('document.querySelector(".constructor-random").getBoundingClientRect().right < innerWidth/2 && document.querySelector(".constructor-purchase .button-fill").getBoundingClientRect().left > innerWidth/2'));
       await press('Случайный набор');

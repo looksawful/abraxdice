@@ -27,6 +27,14 @@
     overflow: clip;
   }
   .site-constructor > .cookie-notice-slot { scrollbar-gutter: auto; }
+  @media (width <= 36rem) {
+    .site-constructor {
+      grid-template-areas: "notice" "content" "dock";
+      grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    .site-constructor > .cookie-notice-slot { padding-block: max(.5rem, env(safe-area-inset-top)) .5rem; }
+    .site-constructor:has(.cookie-notice-slot) > main { padding-block-start: 0; }
+  }
   @media (max-height: 34rem) {
     .site-constructor { --dock-height: 3.125rem; }
     .site-constructor .mobile-dock a { min-block-size: 2.75rem; }
@@ -160,6 +168,7 @@
       margin-inline-end: var(--constructor-panel-edge);
       padding-inline: 0;
     }
+    .site-constructor > .cookie-notice-slot { padding-block-end: 0; }
     .site-constructor > .topbar-home { display: block; grid-area: header; position: relative; inset: auto; }
     .site-constructor .sidebar-actions { margin-block-start: auto; display: grid; }
     .site-constructor .sidebar-random { background: transparent; }
