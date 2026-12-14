@@ -1071,15 +1071,13 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       const expectedShapeIcons = [['Crystal','d4-crystal.png',true,true],['Pyramid','d4.png',true,true]];
       await sceneUntil(`[...document.querySelectorAll(".shape-choice-icon")].length===2 && [...document.querySelectorAll(".shape-choice-icon")].every(icon=>icon.complete&&icon.naturalWidth===256)`);
       assert.deepEqual(await sceneEvaluate(shapeIcons),expectedShapeIcons);
-      await viewport(390,844);await until('innerWidth===390');
-      assert.deepEqual(await sceneEvaluate(shapeIcons),expectedShapeIcons);
-      await viewport(1440,900);await until('innerWidth===1440');
       assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.dice.length'),8);
       assert.equal(await sceneEvaluate('document.querySelectorAll(".scene canvas").length'),1);
       await sceneSelect('shape','pyramid');await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.forms.d4==="pyramid"');
       for(const [w,h] of [[320,800],[390,844],[768,1024],[844,390],[1024,768],[1440,900]]){
         await viewport(w,h);await until('innerWidth==='+w);assert.ok(await fits(),w+'x'+h+': page overflows');
         assert.ok(await sceneEvaluate('document.documentElement.scrollWidth<=innerWidth'),w+'x'+h+': scene overflows');
+        if(w===390) assert.deepEqual(await sceneEvaluate(shapeIcons),expectedShapeIcons);
       }
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".constructor-help")).display'), 'none');
       await viewport(390,844);
