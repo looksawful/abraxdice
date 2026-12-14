@@ -2,7 +2,7 @@
 
 import { viewerCopy } from '@/content/common';
 import { useEffect, useRef, useState } from 'react';
-import type { Filler, NumeralColor } from '@/lib/setPrototype';
+import { setModelUrl, type Filler, type NumeralColor } from '@/lib/setPrototype';
 import styles from './PrototypeDie.module.css';
 import DiceLoader from './DiceLoader';
 
@@ -161,7 +161,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
           group.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
           body.dispose(); paint.dispose(); inclusionMaterial?.dispose(); renderer.dispose(); if (inline) renderer.forceContextLoss(); renderer.domElement.remove(); recolor.current = undefined;
         };
-        const url = `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/models/set-prototype/${model}.glb`;
+        const url = setModelUrl(model, process.env.NEXT_PUBLIC_BASE_PATH || '');
         const asset = await new GLTFLoader().loadAsync(url);
         if (disposed) { asset.scene.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); }); return; }
         asset.scene.traverse(node => {

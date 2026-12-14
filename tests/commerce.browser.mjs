@@ -661,7 +661,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       const selector='.hero-object [data-model]';
       const box=()=>evaluate('(()=>{const r=document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()');
       try{
-        await send('Fetch.enable',{patterns:[{urlPattern:'*/models/set-prototype/*.glb',requestStage:'Request'}]});
+        await send('Fetch.enable',{patterns:[{urlPattern:'*/models/set-prototype/*.glb*',requestStage:'Request'}]});
         await open('');
         for(let i=0;i<100&&!pending.length;i++)await delay(100);
         assert.ok(pending.length,'real model request intercepted');
@@ -684,7 +684,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         assert.equal((await loader()).active,'false');
         await viewport(390,844);
         await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-        await send('Network.setBlockedURLs',{urls:['*/models/set-prototype/*.glb']});
+        await send('Network.setBlockedURLs',{urls:['*/models/set-prototype/*.glb*']});
         await open('');
         await until('document.querySelector(".hero-object [data-model]")?.dataset.state==="fallback" && document.querySelector(".hero-object [data-model] img")?.naturalWidth>0');
         assert.equal((await loader()).active,'false');

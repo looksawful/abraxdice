@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, poseAt } from '@/lib/diceMotion';
-import { getSetModel, setThumbnail, type SetConfiguration } from '@/lib/setPrototype';
+import { getSetModel, setModelUrl, setThumbnail, type SetConfiguration } from '@/lib/setPrototype';
 import DiceLoader from './DiceLoader';
 import styles from './HeroDiceOrbit.module.css';
 
@@ -120,7 +120,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         };
         const loader = new GLTFLoader();
         await Promise.all(models.split(' ').map(async (model, index) => {
-          const asset = await loader.loadAsync(base + '/models/set-prototype/' + model + '.glb');
+          const asset = await loader.loadAsync(setModelUrl(model, base));
           const materials = new Set<InstanceType<typeof three.Material>>();
           asset.scene.traverse(node => {
             if (!(node instanceof three.Mesh)) return;

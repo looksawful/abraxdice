@@ -236,6 +236,15 @@ export function getSetModel<T extends DiceType>(diceType: T, configuration: SetC
   if (!model) throw new Error('No model for the selected die shape');
   return model;
 }
+export function setModelPath(model: string): string {
+  return `/models/set-prototype/${model}.glb`;
+}
+
+export function setModelUrl(model: string, basePath = ''): string {
+  // Public model filenames stay the same when the geometry is updated.
+  return `${basePath}${setModelPath(model)}?v=3`;
+}
+
 export function modelThumbnail(model: string, bodyColor: BodyColor, numeralColor: NumeralColor): string {
   // Legacy renders cover six pigments and gold/silver ink; other choices use an indicative render.
   return '/models/set-prototype/' + model + '-' + bodyColors.find(item => item.id === bodyColor)!.thumbnail + (numeralColor === 'silver' ? '-silver' : '') + '.webp';

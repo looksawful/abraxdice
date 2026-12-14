@@ -3,7 +3,7 @@ import {
 } from '../content/diceSamples.ts';
 import {
   availableBodyColors, availableFillers, bodyColors, createSetDraft, diceTypes, fillerPreviewImage,
-  fillerReferences, fillers, getDiceShapes, getEngravedSetModel, getShapeModel, materials, modelThumbnail,
+  fillerReferences, fillers, getDiceShapes, getEngravedSetModel, getShapeModel, materials, modelThumbnail, setModelPath,
   numeralColors, numeralFonts, readyMadeSets, type BodyColor, type Dice, type Filler, type Material,
   type NumeralColor, type NumeralFont, type ReadyMadeSet, type SetConfiguration, type SetStyle, type DiceShape,
 } from './setPrototype.ts';
@@ -72,7 +72,7 @@ export function modelLinksForMedia(mediaId: string) {
   return item.asset.subject.dice.flatMap(die => fonts.map(font => {
     const modelId = getEngravedSetModel(die.diceType, die.shape, font);
     return { die, font, evidence: fact.status, modelId,
-      modelSrc: modelId ? '/models/set-prototype/' + modelId + '.glb' : null,
+      modelSrc: modelId ? setModelPath(modelId) : null,
       numeralAtlas: '/numerals/' + font + '.webp' };
   }));
 }
@@ -196,7 +196,7 @@ export function dieRepresentation(diceType: DiceType, configuration: SetConfigur
   const exactPoster = !!model && ['black', 'green', 'red', 'blue', 'purple', 'amber'].includes(bodyColor)
     && (numeralColor === 'gold' || numeralColor === 'silver') && filler === 'none';
   return {
-    ...base, kind: 'model', modelId, modelSrc: '/models/set-prototype/' + modelId + '.glb', poster: modelThumbnail(modelId, bodyColor, numeralColor),
+    ...base, kind: 'model', modelId, modelSrc: setModelPath(modelId), poster: modelThumbnail(modelId, bodyColor, numeralColor),
     engraving: model ? 'exact' : 'shape-only',
     posterFidelity: exactPoster ? 'configuration-colors' : 'approximation',
   };

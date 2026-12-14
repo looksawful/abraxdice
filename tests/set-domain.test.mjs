@@ -2,7 +2,7 @@ import { addSetItem, readSetCart } from '../src/lib/setCart.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import { diceCatalog, createSetDraft, getOrderableShapes, canConfigureSet, readSetDraft, readyMadeSets, getReadyMadeSetAvailability, getSetModel, setForm, bodyColors, numeralColors, fillers, priceForSet, describeSet, fillerPreviewImage } from '../src/lib/setPrototype.ts';
+import { diceCatalog, createSetDraft, getOrderableShapes, canConfigureSet, readSetDraft, readyMadeSets, getReadyMadeSetAvailability, getSetModel, setForm, bodyColors, numeralColors, fillers, priceForSet, describeSet, fillerPreviewImage, setModelPath, setModelUrl } from '../src/lib/setPrototype.ts';
 
 test('named shapes and policies are derived from the catalogue', () => {
   assert.equal(diceCatalog.d20.shapePolicy, 'fixed');
@@ -159,9 +159,13 @@ test('engraved assets resolve by physical form and the exact selected font',()=>
   if(!asset){missing.push([die,form,font]);continue}
   assert.equal(assets.has(asset),false,asset);
   assets.add(asset);
-  const bytes=readFileSync(new URL('../public/models/set-prototype/'+asset+'.glb',import.meta.url));
+  const assetUrl = new URL(setModelUrl(asset, '/abraxdice'), 'https://example.test');
+  assert.equal(assetUrl.pathname, '/abraxdice' + setModelPath(asset));
+  assert.equal(assetUrl.searchParams.get('v'), '3');
+  const bytes=readFileSync(new URL('../public'+setModelPath(asset),import.meta.url));
   assert.equal(bytes.toString('ascii',0,4),'glTF');
   const json=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+  assert.ok(json.scenes[0].extras?.castPlanes?.length, asset);
   const mesh=json.meshes[0];
   assert.ok(mesh.name.toUpperCase().includes(suffix[font]),`${asset}: ${mesh.name}`);
   assert.ok(mesh.primitives.some(primitive=>json.materials[primitive.material].name.startsWith('Engraving')),asset);

@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import type { DiceConfig } from './catalog';
-import { bodyColors, availableBodyColors, numeralColors, type CastShell, type NumeralColor } from './setPrototype.ts';
+import { bodyColors, availableBodyColors, numeralColors, setModelUrl, type CastShell, type NumeralColor } from './setPrototype.ts';
 import { rimFilters } from './rimLight';
 import { buildFoilInclusions, foilClusterCount, foilFacetsPerCluster } from './foilInclusions.ts';
 
@@ -153,7 +153,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
   const filename = config.shape === 'd%' ? 'd00' : config.shape;
   const sourceModel = engravedModel ?? shapeModel;
   const usesEngraving = engravedModel === undefined ? Boolean(shapeModel) : engravedModel !== null;
-  const modelUrl=sourceModel ? `${basePath}/models/set-prototype/${sourceModel}.glb`
+  const modelUrl=sourceModel ? setModelUrl(sourceModel, basePath)
     : `${basePath}/models/cast/${filename}.glb?v=2`;
   const [{ scene }, map] = await Promise.all([
     report(new GLTFLoader().loadAsync(modelUrl)),
