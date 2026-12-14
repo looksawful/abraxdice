@@ -5,5 +5,6 @@
 .viewerFallback { position: absolute; inset: 0; object-fit: contain; pointer-events: none; }
 .viewer:focus-visible { outline: var(--stroke-strong) solid var(--clr-focus); outline-offset: var(--focus-offset); }
 .viewer[data-clear='true'] .viewerFallback { filter: var(--filter-clear-die); opacity: .87; }
+.viewer[data-inline='true'] { touch-action: pan-x pinch-zoom; outline-offset: calc(-1 * var(--stroke-strong)); }
 .viewer[data-passive='true'] { cursor: default; touch-action: auto; pointer-events: none; }
 }

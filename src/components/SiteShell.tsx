@@ -1,7 +1,6 @@
 'use client';
 
 import { topbarCopy, navigationCopy, footerCopy } from '@/content/common';
-import { mediaUrl } from '@/lib/catalogMedia';
 import { about } from '@/content/home';
 import { contactsTitle, contactChannels } from '@/content/contacts';
 import { deliveryTitle } from '@/content/delivery';
@@ -11,8 +10,7 @@ import { cookiesCopy } from '@/content/legal/cookies';
 import { consentCopy } from '@/content/legal/consent';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ShoppingBagIcon as ShoppingBag, XMarkIcon as X } from '@heroicons/react/24/outline';
-import TopbarBrand from './TopbarBrand';
+import { ShoppingBagIcon as ShoppingBag } from '@heroicons/react/24/outline';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { DEFAULT_SET_COLOR, DEFAULT_SET_INK, SET_ACCENT_KEY, readSetAccent } from '@/lib/setPrototype';
@@ -21,13 +19,6 @@ import CookieBanner from './CookieBanner';
 import ScrollProgress from './ScrollProgress';
 import { ConstructorSidebarAction, DesktopSidebar, HomeColorContext, MobileDock, MobileDrawerPanel } from './SiteNavigation';
 import type { BodyColor } from '@/lib/setPrototype';
-
-const menuLinks = [
-  { href: '/catalog', label: navigationCopy.sets },
-  { href: '/constructor', label: navigationCopy.configure },
-  { href: '/#about', label: about.title },
-  { href: '/contacts', label: contactsTitle },
-];
 
 function SiteChrome({ children }: { children: ReactNode }) {
   const { count, items } = useCart();
@@ -45,14 +36,23 @@ function SiteChrome({ children }: { children: ReactNode }) {
   const storefrontScroll = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuToggle = useRef<HTMLButtonElement>(null);
   const menuOpener = useRef<HTMLButtonElement>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [constructorAction, setConstructorAction] = useState<HTMLDivElement | null>(null);
   const [homeColor, setHomeColor] = useState<BodyColor>(DEFAULT_SET_COLOR);
   const openMenu = (trigger: HTMLButtonElement) => { menuOpener.current = trigger; setMenuOpen(true); };
   const menuDialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { setMenuOpen(false); }, [pathname]);
+  useEffect(() => {
+    setMenuOpen(false);
+    const scroll = storefrontScroll.current;
+    if (!scroll) return;
+    if (!location.hash) { scroll.scrollTop = 0; return; }
+    const frame = requestAnimationFrame(() => {
+      try { document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(); }
+      catch { /* Invalid percent escapes in external links are ignored. */ }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pathname]);
   useEffect(() => {
     const dialog = menuDialog.current;
     if (!dialog) return;
@@ -121,64 +121,12 @@ function SiteChrome({ children }: { children: ReactNode }) {
     };
   }, [pathname]);
   const path = pathname.replace(/\/$/, '') || '/';
-  const navigation = menuLinks.map(({ href, label }) =>
-    <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={path === href ? 'page' : undefined}>{label}</Link>
-  );
   const isHome = path === '/';
   const isConstructor = path === '/constructor';
-  const hasSideNavigation = isHome || isConstructor;
-  const badgeCount = hasSideNavigation ? items.length : count;
-  const header = <><header className={hasSideNavigation ? "topbar topbar-surface topbar-home" : "topbar topbar-surface"}>
-    <div className="topbar-inner">
-      <TopbarBrand />
-      <nav className="nav topbar-nav" aria-label={navigationCopy.mainLabel} data-open={menuOpen}>
-        <button ref={menuToggle} className="topbar-menu-toggle" type="button" aria-label={navigationCopy.menu}
-          aria-expanded={menuOpen} aria-haspopup="dialog" aria-controls="site-menu" onClick={event => openMenu(event.currentTarget)}>
-          <img className="topbar-menu-emblem" src={mediaUrl('/brand/packaging/abrax-emblem-white.svg')} width={573} height={488} alt="" />
-        </button>
-        <div id="topbar-links" className="topbar-links">{navigation}</div>
-      </nav>
-      <Link href="/cart" className="cart-shortcut topbar-cart" aria-label={(hasSideNavigation ? "Корзина, позиций: " : topbarCopy.cartCountPrefix) + badgeCount}
-        aria-current={path === '/cart' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
-        <ShoppingBag className="icon" aria-hidden="true" />
-        <span className="cart-shortcut-label">{topbarCopy.cart}</span>
-        {badgeCount > 0 && <span className="cart-count" aria-hidden="true">{badgeCount}</span>}
-      </Link>
-    </div>
-  </header>
-    <dialog id="site-menu" ref={menuDialog} className={hasSideNavigation ? "topbar-menu home-drawer" : "topbar-menu"} aria-label={navigationCopy.mainLabel}
-      onCancel={event => { event.preventDefault(); setMenuOpen(false); }}
-      onClose={() => {
-        if (menuDialog.current?.open) return;
-        setMenuOpen(false);
-        const trigger = menuOpener.current || menuToggle.current;
-        if (trigger?.getClientRects().length) trigger.focus({ preventScroll: true });
-        menuOpener.current = null;
-      }}>
-      {hasSideNavigation ? <>
-        <MobileDrawerPanel path={path} onClose={() => setMenuOpen(false)} />
-        <MobileDock path={path} open onToggle={() => setMenuOpen(false)} onNavigate={() => setMenuOpen(false)} />
-      </> : <>
-        <button type="button" className="topbar-menu-close" aria-label={navigationCopy.closeMenu} onClick={() => setMenuOpen(false)}>
-          <X aria-hidden="true" />
-        </button>
-        <nav className="topbar-menu-list" aria-label={navigationCopy.mainLabel}>{navigation}</nav>
-      </>}
-    </dialog>
-  </>;
-  if (isConstructor) return <ConstructorSidebarAction.Provider value={constructorAction}>
-    <div className="site site-constructor" data-sidebar-collapsed={sidebarCollapsed ? '' : undefined}>
-      <DesktopSidebar path={path} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(value => !value)}
-        actionRef={setConstructorAction} />
-      {header}
-      <main ref={mainRef}>{children}</main>
-      <CookieBanner placement="docked" />
-      <MobileDock path={path} open={false} onToggle={openMenu} />
-    </div>
-  </ConstructorSidebarAction.Provider>;
+  const badgeCount = items.length;
   const content = <>
     <main ref={mainRef}>{children}</main>
-    <footer className="footer">
+    {!isConstructor && <footer className="footer">
       <div className="wrapper footer-inner switcher">
         <nav className="stack" aria-label={footerCopy.label}>
           <h2>{footerCopy.heading}</h2>
@@ -202,22 +150,48 @@ function SiteChrome({ children }: { children: ReactNode }) {
         <p>{footerCopy.seller}</p>
         <p>{footerCopy.details}</p>
       </div>
-    </footer>
+    </footer>}
   </>;
 
-  return <HomeColorContext.Provider value={setHomeColor}>
-    <div className={isHome ? 'site storefront-shell' : 'site'}
-      data-set-color={isHome ? homeColor : undefined} data-sidebar-collapsed={isHome && sidebarCollapsed ? '' : undefined}>
-    {isHome && <DesktopSidebar path={path} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(value => !value)} />}
-    {!isHome && <div className="site-aurora" aria-hidden="true" />}
-    {header}
-    {isHome ? <div className="storefront-scroll" ref={storefrontScroll} tabIndex={0} role="region" aria-label={navigationCopy.contentLabel}>
-      {content}
-    </div> : content}
-    {isHome && <ScrollProgress scrollerRef={storefrontScroll} />}
-    <CookieBanner placement={isHome ? 'docked' : 'floating'} />
-    {isHome && <MobileDock path={path} open={false} onToggle={openMenu} />}
-  </div></HomeColorContext.Provider>;
+  return <ConstructorSidebarAction.Provider value={constructorAction}>
+    <HomeColorContext.Provider value={setHomeColor}>
+      <div className={'site storefront-shell' + (isConstructor ? ' site-constructor' : '')}
+        data-home={isHome ? '' : undefined} data-set-color={isHome ? homeColor : undefined}
+        data-sidebar-collapsed={sidebarCollapsed ? '' : undefined}>
+        <DesktopSidebar path={path} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(value => !value)}
+          actionRef={isConstructor ? setConstructorAction : undefined} />
+        {!isHome && !isConstructor && <div className="site-aurora" aria-hidden="true" />}
+        <header className="topbar topbar-surface topbar-home">
+          <div className="topbar-inner">
+            <Link href="/cart" className="cart-shortcut topbar-cart" aria-label={topbarCopy.cartCountPrefix + count}
+              aria-current={path === '/cart' ? 'page' : undefined}>
+              <ShoppingBag className="icon" aria-hidden="true" />
+              <span className="cart-shortcut-label">{topbarCopy.cart}</span>
+              {badgeCount > 0 && <span className="cart-count" aria-hidden="true">{badgeCount}</span>}
+            </Link>
+          </div>
+        </header>
+        <div className="storefront-scroll" ref={storefrontScroll} tabIndex={isConstructor ? undefined : 0}
+          role={isConstructor ? undefined : 'region'} aria-label={isConstructor ? undefined : navigationCopy.contentLabel}>
+          {content}
+        </div>
+        {isHome && <ScrollProgress scrollerRef={storefrontScroll} />}
+        <CookieBanner />
+        <MobileDock path={path} open={false} onToggle={openMenu} />
+        <dialog id="site-menu" ref={menuDialog} className="topbar-menu home-drawer" aria-label={navigationCopy.mainLabel}
+          onCancel={event => { event.preventDefault(); setMenuOpen(false); }}
+          onClose={() => {
+            if (menuDialog.current?.open) return;
+            setMenuOpen(false);
+            if (menuOpener.current?.getClientRects().length) menuOpener.current.focus({ preventScroll: true });
+            menuOpener.current = null;
+          }}>
+          <MobileDrawerPanel path={path} onClose={() => setMenuOpen(false)} />
+          <MobileDock path={path} open onToggle={() => setMenuOpen(false)} onNavigate={() => setMenuOpen(false)} />
+        </dialog>
+      </div>
+    </HomeColorContext.Provider>
+  </ConstructorSidebarAction.Provider>;
 }
 
 export default function SiteShell({ children }: { children: ReactNode }) {

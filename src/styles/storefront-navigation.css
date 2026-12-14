@@ -1,49 +1,37 @@
 @layer components {
   .home-sidebar { display: none; }
-  :is(.storefront-shell, .site-constructor) {
+  .storefront-shell {
     --dock-inset: max(.75rem, env(safe-area-inset-bottom));
     --dock-height: 5.25rem;
     --dock-radius: 1.25rem;
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "header" "content" "notice" "dock";
+    grid-template-areas: "notice" "content" "dock";
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
-  :is(.storefront-shell, .site-constructor) > .mobile-dock { grid-area: dock; }
-  .site-constructor {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "content" "notice" "dock";
-    grid-template-rows: minmax(0, 1fr) auto auto;
-    background: var(--clr-page-depth);
+  .storefront-shell > .mobile-dock { grid-area: dock; }
+  .storefront-shell > .topbar-home { display: none; }
+  .storefront-shell > .cookie-notice-slot {
+    scrollbar-gutter: auto;
+    padding-block: max(.5rem, env(safe-area-inset-top)) .5rem;
   }
-  .site-constructor > main {
-    grid-area: content;
+  .storefront-shell .storefront-scroll { scrollbar-gutter: auto; scrollbar-width: none; }
+  .storefront-shell:not([data-home]) .storefront-scroll { scroll-snap-type: none; }
+  .site-constructor .storefront-scroll { overflow: hidden; scrollbar-gutter: auto; }
+  .site-constructor main {
+    block-size: 100%;
     min-inline-size: 0;
     padding-block-start: env(safe-area-inset-top);
   }
-  .site-constructor > .topbar-home { display: none; }
+  .site-constructor:has(.cookie-notice-slot) main { padding-block-start: 0; }
   .site-constructor .constructor-experience { background: transparent; }
   .site-constructor .constructor-scene {
     border-radius: var(--storefront-section-radius, var(--radius-panel));
     overflow: clip;
   }
-  .site-constructor > .cookie-notice-slot { scrollbar-gutter: auto; }
-  @media (width <= 36rem) {
-    .site-constructor {
-      grid-template-areas: "notice" "content" "dock";
-      grid-template-rows: auto minmax(0, 1fr) auto;
-    }
-    .site-constructor > .cookie-notice-slot { padding-block: max(.5rem, env(safe-area-inset-top)) .5rem; }
-    .site-constructor:has(.cookie-notice-slot) > main { padding-block-start: 0; }
-  }
   @media (max-height: 34rem) {
-    .site-constructor { --dock-height: 3.125rem; }
-    .site-constructor .mobile-dock a { min-block-size: 2.75rem; }
-    .site-constructor .mobile-dock-emblem { inline-size: 2.75rem; }
-    .site-constructor .mobile-dock::before { inset-block-start: .5rem; }
-  }
-  .storefront-shell > .topbar-home {
-    --home-menu-emblem: clamp(2.5rem, 13vi, 4rem);
-    --home-header-inset: .5rem;
+    .storefront-shell { --dock-height: 3.125rem; }
+    .storefront-shell .mobile-dock a { min-block-size: 2.75rem; }
+    .storefront-shell .mobile-dock-emblem { inline-size: 2.75rem; }
+    .storefront-shell .mobile-dock::before { inset-block-start: .5rem; }
   }
   .mobile-dock {
     position: relative;
@@ -147,35 +135,27 @@
   }
 
   @media (min-width: 58rem) and (min-height: 34rem) {
-    :is(.storefront-shell, .site-constructor) {
+    .storefront-shell {
       --sidebar-width: clamp(10rem, 17.5vi, 15.75rem);
       --sidebar-gutter: clamp(1.5rem, 4.17vi, 3.75rem);
       grid-template-areas: "sidebar header" "sidebar content" "sidebar notice";
       grid-template-rows: 3.4375rem minmax(0, 1fr) auto;
       grid-template-columns: calc(var(--sidebar-width) + var(--sidebar-gutter)) minmax(0, 1fr);
     }
-    :is(.storefront-shell, .site-constructor)[data-sidebar-collapsed] { --sidebar-width: 4.5rem; }
-    .storefront-shell .storefront-scroll { scrollbar-gutter: auto; scrollbar-width: none; }
-    .storefront-shell > .cookie-notice-slot { scrollbar-gutter: auto; padding-inline: 0; }
-    :is(.storefront-shell, .site-constructor) > .mobile-dock { display: none; }
-    .site-constructor {
-      --storefront-section-radius: clamp(1rem, .7rem + 1.2vi, 1.75rem);
-    }
-    .site-constructor {
-      --constructor-panel-edge: .75rem;
-    }
-    .site-constructor > main, .site-constructor > .cookie-notice-slot {
+    .storefront-shell[data-sidebar-collapsed] { --sidebar-width: 4.5rem; }
+    .storefront-shell > .cookie-notice-slot { padding: .75rem 0 0; }
+    .storefront-shell > .mobile-dock { display: none; }
+    .site-constructor { --constructor-panel-edge: .75rem; }
+    .site-constructor > .storefront-scroll, .site-constructor > .cookie-notice-slot {
       margin-inline-end: var(--constructor-panel-edge);
-      padding-inline: 0;
     }
-    .site-constructor > .cookie-notice-slot { padding-block-end: 0; }
-    .site-constructor > .topbar-home { display: block; grid-area: header; position: relative; inset: auto; }
+    .site-constructor main { padding-block-start: 0; }
+    .storefront-shell > .topbar-home { display: block; grid-area: header; position: relative; inset: auto; }
     .site-constructor .sidebar-actions { margin-block-start: auto; display: grid; }
     .site-constructor .sidebar-random { background: transparent; }
     .site-constructor .sidebar-random:hover:not(:disabled) { background: var(--clr-surface-overlay); }
     .storefront-shell > .topbar-home { padding-block: .375rem .3125rem; }
     .topbar-home .topbar-inner { grid-template-columns: minmax(0, 1fr); padding-inline: 0 1.5rem; }
-    .topbar-home .topbar-brand, .topbar-home .topbar-nav { display: none; }
     .topbar-home .topbar-cart {
       padding-inline: 1rem;
       gap: .5rem;
@@ -247,11 +227,11 @@
       font-size: .8125rem;
       font-weight: var(--fw-semibold);
     }
-    :is(.storefront-shell, .site-constructor)[data-sidebar-collapsed] .home-sidebar { padding-inline: .875rem; }
-    :is(.storefront-shell, .site-constructor)[data-sidebar-collapsed] .home-sidebar-head { flex-direction: column; }
-    :is(.storefront-shell, .site-constructor)[data-sidebar-collapsed] .home-sidebar-brand img { inline-size: 2rem; }
-    :is(.storefront-shell, .site-constructor)[data-sidebar-collapsed] :is(.home-sidebar-links span, .home-sidebar-legal, .sidebar-random span) { display: none; }
-    :is(.storefront-shell, .site-constructor)[data-sidebar-collapsed] :is(.home-sidebar-links a, .sidebar-random) { padding-inline: 0; justify-content: center; }
+    .storefront-shell[data-sidebar-collapsed] .home-sidebar { padding-inline: .875rem; }
+    .storefront-shell[data-sidebar-collapsed] .home-sidebar-head { flex-direction: column; }
+    .storefront-shell[data-sidebar-collapsed] .home-sidebar-brand img { inline-size: 2rem; }
+    .storefront-shell[data-sidebar-collapsed] :is(.home-sidebar-links span, .home-sidebar-legal, .sidebar-random span) { display: none; }
+    .storefront-shell[data-sidebar-collapsed] :is(.home-sidebar-links a, .sidebar-random) { padding-inline: 0; justify-content: center; }
     .storefront-shell .ready-made-sets-heading { --wrapper-gutter: clamp(.5rem, 3cqi, 3rem); }
   }
 }

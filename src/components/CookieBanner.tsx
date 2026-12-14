@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 
 const NOTICE_KEY = 'abraxdice:cookie-notice:v1';
 
-export default function CookieBanner({ placement = 'floating' }: { placement?: 'floating' | 'docked' }) {
+export default function CookieBanner() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -24,15 +24,13 @@ export default function CookieBanner({ placement = 'floating' }: { placement?: '
 
   if (!visible) return null;
 
-  const docked = placement === 'docked';
-  const notice = <aside className={docked ? 'cookie-notice' : 'cookie-banner stack'} aria-label={cookieBannerCopy.label}>
-    <p>{docked ? cookieBannerCopy.shortText : cookieBannerCopy.text}</p>
-    <div className={docked ? 'cookie-notice-actions' : 'cookie-banner-actions cluster'}>
-      <Link href="/cookies">{docked ? cookieBannerCopy.policy : cookieBannerCopy.learn}</Link>
-      <button className={docked ? 'button cookie-notice-dismiss' : 'button button-black'} type="button" onClick={acknowledge}>
-        {docked ? cookieBannerCopy.dismiss : cookieBannerCopy.accept}
-      </button>
-    </div>
-  </aside>;
-  return docked ? <div className="cookie-notice-slot">{notice}</div> : notice;
+  return <div className="cookie-notice-slot">
+    <aside className="cookie-notice" aria-label={cookieBannerCopy.label}>
+      <p>{cookieBannerCopy.shortText}</p>
+      <div className="cookie-notice-actions">
+        <Link href="/cookies">{cookieBannerCopy.policy}</Link>
+        <button className="button cookie-notice-dismiss" type="button" onClick={acknowledge}>{cookieBannerCopy.dismiss}</button>
+      </div>
+    </aside>
+  </div>;
 }

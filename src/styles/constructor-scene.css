@@ -126,7 +126,6 @@ background-blend-mode:exclusion,difference,normal;}
 :where(.constructor-scene) .filler-photo{width:100%;height:100%;object-fit:cover;display:block;border:var(--border-subtle);border-radius:var(--radius-circle);pointer-events:none}
 :where(.constructor-scene) .filler-option[data-selected=true] .filler-photo{border-color:var(--clr-accent)}
 /* Shared spatial defocus for round samples; labels and text-only forms are untouched. */
-:where(.constructor-scene) .color-token .picker-face,:where(.constructor-scene) .filler-option .picker-face{filter:url(#picker-left-blur)}
 :where(.constructor-scene) .filler-label{min-height:23px;display:grid;place-items:center;white-space:normal}
 @media (max-height:650px){:where(.constructor-scene) .font-options{padding-block:2px}:where(.constructor-scene) .font-option{height:48px}:where(.constructor-scene) .font-sample{width:29px;height:29px}:where(.constructor-scene) .filler-options{padding-block:3px;--slot:60px}:where(.constructor-scene) .filler-panel{gap:2px}}
 

@@ -124,22 +124,6 @@
   }
   .hero-play { position: absolute; inline-size: 1.5rem; inset-inline-start: calc(100% + .4rem); }
   .hero-play svg { inline-size: .85rem; }
-  @media (width <= 36rem) {
-    .hero-split {
-      grid-template-areas: "scene" "logo" "brand" "action";
-      grid-template-rows: minmax(var(--hero-scene-min), 1fr) auto auto auto;
-      padding-block-end: 1.125rem;
-    }
-    .hero-pagination {
-      position: absolute;
-      inset: 50% .5rem auto auto;
-      translate: 0 -50%;
-      flex-direction: column;
-    }
-    .hero-dot { inline-size: 1.5rem; block-size: var(--size-hit-area); }
-    .hero-dot[aria-pressed="true"]::before { inline-size: var(--slide-indicator-size); block-size: var(--slide-indicator-active-size); }
-    .hero-play { inset: calc(100% + .25rem) 0 auto auto; }
-  }
   @media (width > 36rem) {
     .hero-split {
       --hero-panel-height: clamp(34rem, 78svh, 52rem);

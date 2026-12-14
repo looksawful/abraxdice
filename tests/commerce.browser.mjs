@@ -149,10 +149,16 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         palette.remove();return result;
       }).toString()+')('+JSON.stringify(selectors)+')');
       const check=async selectors=>{for(const r of await surfaces(selectors)){assert.ok(!r.missing&&r.fill&&r.square&&r.border&&r.shadow&&r.blur&&r.image,JSON.stringify(r))}};
-      await check([['.topbar-surface','--clr-surface-flat'],['.contact-form textarea','--clr-surface-recessed',false,true],['.delivery-map','--clr-surface-raised']]);
+      const checkField=async selector=>{
+        const metrics=await evaluate('('+((selector)=>{const e=document.querySelector(selector),c=getComputedStyle(e),r=e.getBoundingClientRect();return [c.backgroundColor,c.borderRadius,c.borderBottomWidth,r.height,!!e.labels?.length];}).toString()+')('+JSON.stringify(selector)+')');
+        assert.deepEqual(metrics.slice(0,3),['rgb(16, 16, 16)','8px','0px']);
+        assert.ok(metrics[3]>=(selector.includes('textarea')?128:48)&&metrics[4]);
+      };
+      await check([['.topbar-surface','--clr-surface-flat'],['.delivery-map','--clr-surface-raised']]);
+      await checkField('.contact-form textarea');
       await dismissNotice();await absent(notice);
       await open('contacts/');
-      await check([['.contact-form input','--clr-surface-recessed',false,true]]);
+      await checkField('.contact-form input');
       await send('Emulation.setFocusEmulationEnabled',{enabled:true});
       await evaluate('document.querySelector(".contact-form input").focus()');
       assert.equal(await evaluate('getComputedStyle(document.activeElement).outlineStyle'),'solid');
@@ -228,11 +234,12 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
             await until('document.querySelector("[data-dice-set-constructor]").dataset.step==='+JSON.stringify(String(stage+1)));
             assert.deepEqual(await stable(),baseline,width+'x'+height+' stage '+(stage+1));
             assert.equal(await evaluate('document.querySelector(".constructor-help summary").textContent'),stages[stage].question);
-            const pager=await evaluate('(()=>{const p=document.querySelector(".constructor-step-progress"),b=document.querySelector(".constructor-help summary").getBoundingClientRect();return [p.children.length,[...p.children].findIndex(x=>x.dataset.current==="true"),p.getBoundingClientRect().top>=b.bottom]})()');
+            assert.ok(await evaluate('[...document.querySelectorAll(".color-token .picker-face,.filler-option .picker-face")].every(e=>getComputedStyle(e).filter==="none")'),'picker surfaces remain sharp');
+            const pager=await evaluate('(()=>{const p=document.querySelector(".constructor-step-progress"), track=p.getBoundingClientRect(),area=document.querySelector(".constructor-experience").getBoundingClientRect();return [p.children.length,[...p.children].findIndex(x=>x.dataset.current==="true"),getComputedStyle(p).flexDirection==="column"&&track.left-area.left===8&&Math.abs((track.top+track.bottom-area.top-area.bottom)/2)<1]})()');
             assert.deepEqual(pager,[stages.length,stage,true]);
 
             assert.ok(await fits());
-            assert.ok(await evaluate('(()=>{const b=document.querySelector(".constructor-purchase .button-fill"),r=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b);const text=range.getBoundingClientRect();return r.height>=44&&text.left>=r.left&&text.right<=r.right&&text.top>=r.top&&text.bottom<=r.bottom})()'),'purchase action remains readable and inside its target');
+            assert.ok(await evaluate('(()=>{const b=document.querySelector(".constructor-purchase .button-fill"),r=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(b);const text=range.getBoundingClientRect();return r.height>=44&&text.left>=r.left&&text.right<=r.right&&text.top>=r.top&&text.bottom<=r.bottom&&Math.abs((text.left+text.right-r.left-r.right)/2)<1&&Math.abs((text.top+text.bottom-r.top-r.bottom)/2)<2})()'),'purchase action remains readable and inside its target');
             if(stage===1){
               await until('!document.querySelector(".shape-pagination").hidden');
               const indicator=await evaluate('(()=>{const e=document.querySelector(".shape-pagination"),r=e.getBoundingClientRect(),v=document.querySelector(".scene-viewport").getBoundingClientRect();return {inside:r.left>=v.left&&r.right<=v.right&&r.bottom<=v.bottom+.5&&r.top>v.top+v.height*.5,target:[...e.querySelectorAll("button")].every(b=>b.getBoundingClientRect().height>=44),sceneHeight:v.height}})()');
@@ -369,7 +376,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         assert.ok(g.inside&&g.clips&&g.scene&&g.titleFits&&g.actionFits&&g.noOverflow,JSON.stringify({width,height,g}));
         assert.equal(g.thumbs,wide);
         assert.equal(g.marker,40);
-        assert.equal(g.markerColumn,width<=576?'column':'row');
+        assert.equal(g.markerColumn,'row');
         assert.equal(g.dot,'12px');
         if(wide)assert.ok(Math.abs(g.right-width)<1);
       }
@@ -380,18 +387,18 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await viewport(width,height);
         const snapshot=()=>evaluate('('+(()=>{
           const scroll=document.querySelector('.storefront-scroll'), hero=scroll.querySelector('.hero'), notice=document.querySelector('.cookie-notice');
-          const header=document.querySelector('.topbar');
+          const header=document.querySelector(innerWidth>=928 && innerHeight>=544 ? '.topbar' : '.storefront-shell > .mobile-dock');
           const r=e=>e.getBoundingClientRect();
           return {y:scroll.scrollTop, pageY:scrollY, nav:r(header).y,
             viewport:r(scroll).height, gutter:r(hero).left, right:r(hero).right,
-            notice:notice?[r(notice).x,r(notice).y,r(notice).right]:null, end:r(scroll).bottom,
+            notice:notice?[r(notice).x,r(notice).y,r(notice).right,r(notice).bottom]:null, start:r(scroll).top, end:r(scroll).bottom,
             background:getComputedStyle(scroll.closest('.storefront-shell')).backgroundColor,
             radius:getComputedStyle(hero).borderRadius
           };
         }).toString()+')()');
         const origin=await snapshot();
         assert.ok(origin.notice && Math.abs(origin.notice[0]-origin.gutter)<1&&Math.abs(origin.notice[2]-origin.right)<1,JSON.stringify(origin));
-        assert.ok(origin.notice[1]>origin.end && origin.pageY===0 && origin.radius!=='0px');
+        assert.ok((width>=928 ? origin.notice[1]>=origin.end && Math.abs(origin.notice[3]-height)<1 : origin.notice[3]<=origin.start) && origin.pageY===0 && origin.radius!=='0px');
         assert.equal(origin.background,'rgb(8, 9, 9)');
         await evaluate('document.querySelector(".storefront-scroll").scrollTo({top:900,behavior:"instant"})');
         await until('document.querySelector(".storefront-scroll").scrollTop > 100');
@@ -1187,6 +1194,32 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await open('cart/'); await headingEmptyCart(); await count(0);
         await until('document.querySelector("main [role=status]")?.textContent.includes("не сохранится")');
       } finally { await send('Page.removeScriptToEvaluateOnNewDocument',{identifier}); }
+    });
+    await t.test('all public pages share the same sidebar, mobile drawer and docked cookies', async()=>{
+      for (const [width,height] of [[1440,900],[390,844]]) {
+        await fresh(width);await viewport(width,height);
+        for (const route of ['catalog/','product/?item=demo-1','cart/','contacts/','delivery/','cookies/']) {
+          await open(route);await exists('.cookie-notice');
+          const areas=await evaluate('(()=>{const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect();const scroll=r(".storefront-scroll"), notice=r(".cookie-notice");return {rail:r(".home-sidebar").width, cart:r(".topbar-cart").width, dock:r(".storefront-shell > .mobile-dock").width, notice:[notice.top,notice.bottom],scroll:[scroll.top,scroll.bottom], notices:document.querySelectorAll(".cookie-notice").length, fits:document.documentElement.scrollWidth===innerWidth};})()');
+          assert.ok(areas.fits&&areas.notices===1,JSON.stringify({route,width,areas}));
+          if(width===1440) {
+            assert.ok(areas.rail>0&&areas.cart>0&&!areas.dock&&Math.abs(areas.notice[1]-height)<1&&areas.notice[0]>=areas.scroll[1]);
+          } else {
+            assert.ok(!areas.rail&&!areas.cart&&areas.dock>0&&areas.notice[1]<=areas.scroll[0]);
+            await evaluate('document.querySelector(".storefront-shell > .mobile-dock .mobile-dock-trigger").click()');
+            await until('document.querySelector(".home-drawer")?.matches(":modal")');
+            await evaluate('document.querySelector(".home-drawer .mobile-dock-trigger").click()');
+            await until('!document.querySelector(".home-drawer").open');
+          }
+        }
+        await open('catalog/');
+        await press('Добавить в корзину:',true);
+        await open('cart/');
+        await atCart();
+        await press('Оформить заказ');await heading('Оформление заказа');
+        assert.ok(await evaluate('!!document.querySelector(".storefront-scroll #set-checkout")&&!!document.querySelector(".cookie-notice")'));
+        await press('Вернуться в корзину');await heading('Корзина');
+      }
     });
     assert.deepEqual(exceptions,[]);
   } finally {

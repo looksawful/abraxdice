@@ -6,7 +6,7 @@ import type { Filler, NumeralColor } from '@/lib/setPrototype';
 import styles from './PrototypeDie.module.css';
 import DiceLoader from './DiceLoader';
 
-export default function PrototypeDie({ model, color, ink, fallback, label, clear = false, filler = 'none', passive = false }: { model: string; color: string; ink: NumeralColor; fallback: string; label: string; clear?: boolean; filler?: Filler; passive?: boolean }) {
+export default function PrototypeDie({ model, color, ink, fallback, label, clear = false, filler = 'none', passive = false, inline = false }: { model: string; color: string; ink: NumeralColor; fallback: string; label: string; clear?: boolean; filler?: Filler; passive?: boolean; inline?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const colorRef = useRef(color);
   const inkRef = useRef(ink);
@@ -51,7 +51,9 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         host.append(renderer.domElement);
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enabled = !passive; controls.enablePan = false; controls.enableDamping = false;
-        renderer.domElement.style.touchAction = passive ? 'auto' : 'none';
+        controls.enableZoom = !inline;
+        // Horizontal swipes belong to the reel; vertical drags still turn the die.
+        renderer.domElement.style.touchAction = passive ? 'auto' : inline ? 'pan-x pinch-zoom' : 'none';
         const group = new THREE.Group(); group.rotation.set(-0.28, 0.5, 0.05); scene.add(group);
         scene.add(new THREE.HemisphereLight(0xffffff, 0x77727c, 2));
         const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 5, 7); scene.add(key);
@@ -77,7 +79,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         let lastQuarter = Math.floor(group.rotation.y / quarterTurn);
         const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
         const pulse = (amount: number) => {
-          if (!motion.matches) host.dispatchEvent(new CustomEvent('abraxdice:die-motion', { bubbles: true, detail: amount }));
+          if (!inline && !motion.matches) host.dispatchEvent(new CustomEvent('abraxdice:die-motion', { bubbles: true, detail: amount }));
         };
         const render = () => renderer.render(scene, camera);
         const resize = () => {
@@ -93,7 +95,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         const observer = new ResizeObserver(resize); observer.observe(host); resize();
         const stop = () => { if (passive) return; manual = true; cancelAnimationFrame(frame); frame = 0; };
         renderer.domElement.addEventListener('pointerdown', stop, { capture: true });
-        renderer.domElement.addEventListener('wheel', stop, { capture: true, passive: true });
+        if (!inline) renderer.domElement.addEventListener('wheel', stop, { capture: true, passive: true });
         let interacting = false;
         const startInteraction = () => { interacting = true; };
         const endInteraction = () => { interacting = false; };
@@ -129,7 +131,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         recolor.current(colorRef.current, inkRef.current, clearRef.current);
         const draw = (time: number) => {
           frame = 0;
-          if (disposed || manual || motion.matches || document.hidden) return;
+          if (disposed || inline || manual || motion.matches || document.hidden) return;
           frame = requestAnimationFrame(draw);
           if (time - last < 33) return;
           group.rotation.y += 0.003;
@@ -142,7 +144,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         };
         const schedule = () => {
           if (motion.matches || document.hidden) { cancelAnimationFrame(frame); frame = 0; }
-          if (!frame && !manual && !motion.matches && !document.hidden) frame = requestAnimationFrame(draw);
+          if (!inline && !frame && !manual && !motion.matches && !document.hidden) frame = requestAnimationFrame(draw);
           else render();
         };
         motion.addEventListener('change', schedule); document.addEventListener('visibilitychange', schedule); schedule();
@@ -157,7 +159,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
           renderer.domElement.removeEventListener('pointerdown', stop, { capture: true });
           renderer.domElement.removeEventListener('wheel', stop, { capture: true }); host.removeEventListener('keydown', keys);
           group.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
-          body.dispose(); paint.dispose(); inclusionMaterial?.dispose(); renderer.dispose(); renderer.domElement.remove(); recolor.current = undefined;
+          body.dispose(); paint.dispose(); inclusionMaterial?.dispose(); renderer.dispose(); if (inline) renderer.forceContextLoss(); renderer.domElement.remove(); recolor.current = undefined;
         };
         const url = `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/models/set-prototype/${model}.glb`;
         const asset = await new GLTFLoader().loadAsync(url);
@@ -176,10 +178,10 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
       }
     })();
     return () => { disposed = true; window.clearTimeout(slowLoad); cleanup?.(); };
-  }, [model, filler, passive]);
+  }, [model, filler, passive, inline]);
 
-  return <div ref={hostRef} className={styles.viewer} tabIndex={passive ? undefined : 0} data-dice-viewer="" data-passive={passive} data-clear={clear} data-model={model} data-state={state} aria-busy={state === 'loading'} aria-label={passive ? label : label + viewerCopy.prototypeControls}>
+  return <div ref={hostRef} className={styles.viewer} tabIndex={passive ? undefined : 0} data-dice-viewer="" data-passive={passive} data-inline={inline} data-clear={clear} data-model={model} data-state={state} aria-busy={state === 'loading'} aria-label={passive ? label : label + (inline ? viewerCopy.inlineControls : viewerCopy.prototypeControls)}>
     <DiceLoader active={state === 'loading'} />
-    {state === 'fallback' && <img src={fallback} alt="" className={styles.viewerFallback} />}
+    {(state === 'fallback' || (inline && state === 'loading')) && <img src={fallback} alt="" className={styles.viewerFallback} />}
   </div>;
 }

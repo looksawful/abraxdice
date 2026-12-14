@@ -72,7 +72,7 @@
     .topbar.topbar-home { --home-menu-emblem: 5.25rem; --home-header-inset: 1.1875rem; }
   }
 
-  .site:not(.site-constructor):not(:has(.hero)) main { padding-block-start: var(--header-height); }
+  .site:not(.storefront-shell):not(.site-constructor):not(:has(.hero)) main { padding-block-start: var(--header-height); }
 
   @media not all and (min-width:58rem) and (min-height:34rem) {
     .topbar {
@@ -95,7 +95,7 @@
       border: 0;
     }
     .topbar-links { display: none; }
-    .site:not(.site-constructor):not(:has(.hero)) main { padding-block-start: 0; }
+    .site:not(.storefront-shell):not(.site-constructor):not(:has(.hero)) main { padding-block-start: 0; }
   }
 
   html:has(.topbar-menu:modal) { overflow: hidden; }

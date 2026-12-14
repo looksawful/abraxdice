@@ -1,0 +1,68 @@
+@layer components {
+  :is(.contact-form, .checkout-form) {
+    --form-max: 42rem;
+    --form-field-min: 3rem;
+    --form-label-gap: .25rem;
+    --form-row-gap: .75rem;
+    --stack-space: var(--form-row-gap);
+    max-inline-size: min(100%, var(--form-max));
+  }
+
+  .contact-content > .contact-form {
+    padding: var(--space-2);
+    border-radius: .75rem;
+    background: var(--clr-surface-base);
+  }
+
+  .contact-content > .contact-form h3,
+  .checkout-form > h2 {
+    font-size: clamp(1.125rem, 3vi, 1.5rem);
+    line-height: var(--lh-title);
+  }
+
+  .contact-form > .prose { --prose-space: .375rem; }
+  .contact-form > .prose p { color: var(--clr-text-muted); }
+
+  :is(.contact-form, .checkout-form) > label:not(.checkout-consent) {
+    display: grid;
+    gap: var(--form-label-gap);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-small);
+  }
+
+  :is(.contact-form, .checkout-form) > label > :is(input:not([type='checkbox']), textarea) {
+    --surface-fill: var(--clr-surface-field);
+    --surface-border: var(--border-none);
+    --surface-radius: var(--radius-control);
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--form-field-min);
+    margin-block: 0;
+    padding: .625rem .75rem;
+    border: 0;
+    font: var(--fw-normal) var(--fs-body)/1.4 var(--ff-body);
+    font-size: max(1rem, var(--fs-body));
+  }
+
+  :is(.contact-form, .checkout-form) > label > :is(input:not([type='checkbox']), textarea):focus {
+    --surface-fill: var(--clr-page-depth);
+    outline: var(--stroke-strong) solid var(--clr-focus);
+    outline-offset: 2px;
+  }
+
+  .contact-form > label > textarea { min-block-size: 8rem; }
+  .checkout-form > label > textarea { min-block-size: 6rem; }
+  :is(.contact-form, .checkout-form) > label > textarea { resize: vertical; }
+
+  .contact-form > .button {
+    min-block-size: var(--form-field-min);
+    max-inline-size: 100%;
+    background: var(--clr-action);
+    color: var(--clr-white);
+    white-space: normal;
+    text-align: center;
+  }
+  .contact-form > .button:hover { background: var(--clr-action-hover); }
+}

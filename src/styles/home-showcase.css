@@ -4,16 +4,29 @@
     min-block-size: 0;
     container: bento / inline-size;
   }
+  .home-bento-scroll {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline proximity;
+  }
   .home-bento {
     --bento-gap: clamp(.75rem, 2.45cqi, 1.75rem);
     --bento-pad: clamp(1rem, 2.1cqi, 1.5rem);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "build build" "intro intro" "shapes delivery" "fillers colors" "fonts fonts";
-    gap: var(--bento-gap);
+    --bento-column: clamp(14rem, 70cqi, 19rem);
+    --bento-opening: min(19rem, var(--bento-column));
     position: relative;
-    isolation: isolate;
+    inline-size: max-content;
     color: var(--clr-white);
+  }
+  .home-bento-grid {
+    display: grid;
+    grid-template-columns: repeat(4, var(--bento-column));
+    grid-template-rows: minmax(16rem, auto) minmax(13rem, auto);
+    grid-template-areas: "intro build build delivery" "shapes fillers colors fonts";
+    gap: var(--bento-gap);
+    /* Cut the tiles without masking the separate interactive canvas. */
+    --bento-hole-radius: calc(var(--bento-opening) / 2);
+    mask-image: radial-gradient(circle at center, transparent calc(var(--bento-hole-radius) - 0.5px), black calc(var(--bento-hole-radius) + 0.5px));
   }
   .bento-tile {
     min-inline-size: 0;
@@ -23,12 +36,12 @@
     border-radius: clamp(1rem, 2.1cqi, 1.5rem);
     background-color: var(--clr-surface-raised);
     text-decoration: none;
+    scroll-snap-align: start;
   }
   .bento-tile h3 { font: 400 clamp(1.05rem, 2.4cqi, 2rem)/1.12 var(--ff-hero-display); text-wrap: balance; }
   .bento-tile p { color: var(--clr-text-muted); font-size: var(--fs-small); line-height: var(--lh-small); }
   .bento-build {
     grid-area: build;
-    min-block-size: 18rem;
     align-content: start;
     justify-items: center;
     text-align: center;
@@ -42,7 +55,28 @@
   .bento-shapes, .bento-delivery { place-content: center; justify-items: center; text-align: center; }
   .bento-shapes { grid-area: shapes; background-color: var(--clr-surface-recessed); }
   .bento-shapes strong { font: 400 clamp(2.4rem, 5cqi, 3.625rem)/1 var(--ff-hero-display); }
-  .bento-shapes img { inline-size: min(100%, 9.375rem); block-size: auto; }
+  .bento-shape-choices {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    justify-items: center;
+    gap: .25rem;
+  }
+  .bento-shape-choices button {
+    display: grid;
+    place-items: center;
+    inline-size: clamp(1.75rem, 4cqi, 2.75rem);
+    aspect-ratio: 1;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    background: transparent;
+  }
+  .bento-shape-choices button[aria-pressed="true"], .bento-shape-choices button:hover {
+    background: var(--clr-surface-overlay);
+  }
+  .bento-shape-choices button:focus-visible { outline: var(--stroke-strong) solid var(--clr-focus); }
+  .bento-shape-choices img { inline-size: 70%; block-size: auto; opacity: .63; }
+  .bento-shape-choices button[aria-pressed="true"] img { opacity: 1; }
   .bento-delivery { grid-area: delivery; background-color: var(--clr-surface-overlay); }
   .bento-fillers { grid-area: fillers; align-content: end; }
   .bento-colors { grid-area: colors; align-content: end; background-color: var(--atmosphere-pigment); }
@@ -50,31 +84,23 @@
   .bento-fonts { grid-area: fonts; align-content: start; }
   .bento-die {
     position: absolute;
-    z-index: 1;
-    inset-inline-start: 50%;
-    inset-block-start: 8rem;
-    translate: -50% 0;
-    inline-size: 9.5rem;
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    inline-size: var(--bento-opening);
     aspect-ratio: 1;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    overflow: clip;
-    pointer-events: none;
-    background: var(--clr-page-depth);
-  }
-  .bento-die img { inline-size: 100%; block-size: 100%; object-fit: contain; }
-  @container bento (width >= 48rem) {
-    .home-bento {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-template-rows: minmax(0, .96fr) minmax(0, 1fr);
-      grid-template-areas: "intro build build delivery" "shapes fillers colors fonts";
-      aspect-ratio: 1136 / 836;
-    }
-    .bento-build { min-block-size: 0; }
-    .bento-die { inset-block-start: 50%; translate: -50% -50%; inline-size: 31.5%; }
+    clip-path: circle(50%);
+    scroll-snap-align: center;
   }
 
+  .bento-die [data-dice-viewer] { border-radius: 50%; }
+  @container bento (width >= 48rem) {
+    .home-bento-scroll { overflow: visible; scroll-snap-type: none; }
+    .home-bento { --bento-column: minmax(0, 1fr); --bento-opening: 31.5cqi; inline-size: auto; }
+    .home-bento-grid {
+      grid-template-rows: minmax(0, .96fr) minmax(0, 1fr);
+      aspect-ratio: 1136 / 836;
+    }
+  }
   .ready-made-compact {
     --sets-grid-width: 59.5rem;
     gap: 1.5rem;

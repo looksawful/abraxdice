@@ -543,7 +543,7 @@
 @layer components {
  .site-constructor { block-size: 100dvh; min-block-size: 0; }
  .site-constructor main { min-block-size: 0; }
- .constructor-experience { display: grid; grid-template-rows: minmax(0,1fr) auto; block-size: 100%; min-inline-size: 0; color: var(--clr-white); background: var(--clr-surface-stage); }
+ .constructor-experience { position: relative; display: grid; grid-template-rows: minmax(0,1fr) auto; block-size: 100%; min-inline-size: 0; color: var(--clr-white); background: var(--clr-surface-stage); }
  .constructor-experience > .constructor-scene { inline-size: 100%; block-size: 100%; min-block-size: 0; }
  .constructor-sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
  .constructor-purchase {
@@ -601,10 +601,38 @@
    text-decoration: none;
    overflow-wrap: anywhere;
  }
- .constructor-purchase > button { font: var(--fw-bold) var(--fs-small)/1.15 var(--ff-body); }
+ .constructor-purchase > button {
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   gap: 0;
+   font: var(--fw-bold) var(--fs-small)/1.15 var(--ff-body);
+ }
  .constructor-purchase > button:disabled { opacity: .45; }
  @media (width <= 36rem) {
+   .constructor-purchase {
+     grid-template: "back question next" auto / var(--stage-bar-side) minmax(0, 1fr) var(--stage-bar-side);
+   }
    .constructor-purchase > [data-edit-action] { font-size: clamp(.65rem, 3.2vi, .75rem); line-height: 1.1; }
+   .constructor-step-progress {
+     --stage-progress-scale: .6;
+     position: absolute;
+     z-index: 6;
+     grid-area: auto;
+     inset-inline-start: .5rem;
+     inset-block-start: 50%;
+     translate: 0 -50%;
+     flex-direction: column;
+     pointer-events: none;
+   }
+   .constructor-step-progress > span {
+     inline-size: 1rem;
+     block-size: calc(var(--size-hit-area) * var(--stage-progress-scale));
+   }
+   .constructor-step-progress > [data-current=true]::before {
+     inline-size: calc(var(--slide-indicator-size) * var(--stage-progress-scale));
+     block-size: calc(var(--slide-indicator-active-size) * var(--stage-progress-scale));
+   }
  }
  .constructor-purchase > button:not(:disabled):hover, .constructor-help summary:hover {
    background: color-mix(in srgb, var(--stage-bar-surface), var(--clr-white) 7%);
