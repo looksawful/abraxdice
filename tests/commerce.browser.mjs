@@ -113,7 +113,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
     const cartLine = () => evaluate('document.querySelector("main article")?.innerText || document.querySelector("article")?.innerText || ""');
     const count = n => exists('a[aria-label="Корзина, товаров: '+n+'"]');
     const headingEmptyCart = () => until('document.querySelector("main .empty-state h2")?.textContent === "Пока ничего нет"');
-    const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого")');
+    const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого без доставки")');
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
     await t.test('random set is available on every desktop stage and preserves the current stage',async()=>{
       await reset(1440);
@@ -150,7 +150,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       }).toString()+')('+JSON.stringify(selectors)+')');
       const check=async selectors=>{for(const r of await surfaces(selectors)){assert.ok(!r.missing&&r.fill&&r.square&&r.border&&r.shadow&&r.blur&&r.image,JSON.stringify(r))}};
       const checkField=async selector=>{
-        const metrics=await evaluate('('+((selector)=>{const e=document.querySelector(selector),c=getComputedStyle(e),r=e.getBoundingClientRect();return [c.backgroundColor,c.borderRadius,c.borderBottomWidth,r.height,!!e.labels?.length];}).toString()+')('+JSON.stringify(selector)+')');
+        const metrics=await evaluate('('+((selector)=>{const e=document.querySelector(selector),c=getComputedStyle(e);return [c.backgroundColor,c.borderRadius,c.borderBottomWidth,e.offsetHeight,!!e.labels?.length];}).toString()+')('+JSON.stringify(selector)+')');
         assert.deepEqual(metrics.slice(0,3),['rgb(16, 16, 16)','8px','0px']);
         assert.ok(metrics[3]>=(selector.includes('textarea')?128:48)&&metrics[4]);
       };
@@ -979,10 +979,30 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await until('document.querySelector("#set-checkout input[type=checkbox]").checked');
       assert.ok(await evaluate('document.querySelector("button[form=set-checkout]").disabled'));
       assert.match(await evaluate('document.body.innerText'),/Приём заказов на сайте пока не открыт/);
+      await evaluate(`(() => {
+        const input = document.querySelector('#set-checkout [name=name]');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Тест');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      })()`);
+      await press('Вернуться в корзину'); await heading('Корзина');
+      await press('Оформить заказ'); await heading('Оформление заказа');
+      assert.equal(await evaluate('document.querySelector("#set-checkout [name=name]").value'), 'Тест');
+      assert.equal(await total(),1400);
       await press('Вернуться в корзину'); await heading('Корзина');
       await press('Уменьшить количество наборов'); await count(1);
       await press('Уменьшить количество наборов'); await count(0); await heading('Корзина');
       await until('document.body.innerText.includes("Пока ничего нет")');
+    });
+    await t.test('checkout examples are labeled, fit mobile and never submit an order', async()=>{
+      await reset(390);
+      for (const [state,title] of [['success','Спасибо за заявку'],['failure','Не удалось отправить заявку'],['validation','Проверьте данные'],['sending','Отправляем заявку']]) {
+        await open('cart/?preview='+state);
+        await exists('.checkout-status[data-state="'+state+'"]');
+        assert.equal(await evaluate('document.querySelector("#checkout-status-title").textContent'),title);
+        assert.equal(await evaluate('document.querySelector(".checkout-preview-label").textContent'),'Демонстрация сценария');
+        assert.equal(await fits(),true);
+        assert.equal(await evaluate('!!document.querySelector("button[form=set-checkout]")'),false);
+      }
     });
     await t.test('mobile set configuration, persisted style, price, editing and removal',async()=>{
       await reset(390); await open('constructor/'); await step(1);
