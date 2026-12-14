@@ -3,9 +3,12 @@
 import { catalogCopy } from '@/content/shop';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { readyMadeSets } from '@/lib/setPrototype';
+import { mediaForSet } from '@/lib/catalogMedia';
 import ProductCard from './ProductCard';
 
-export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' }) {
+const photographedSets = readyMadeSets.filter(product => Boolean(mediaForSet(product).photos.length));
+
+export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' | 'compact' }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const positionRef = useRef(0);
   const [looping, setLooping] = useState(false);
@@ -227,14 +230,14 @@ export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' }) {
   }, [mode, looping]);
 
   return (
-    <div ref={scrollerRef} className={mode === 'reel' ? 'product-scroller reel' : 'product-grid grid'}
+    <div ref={scrollerRef} className={mode === 'reel' ? 'product-scroller reel' : mode === 'compact' ? 'product-grid product-grid-compact' : 'product-grid grid'}
       {...(mode === 'reel' ? { role: 'region', 'aria-label': catalogCopy.reelLabel, tabIndex: 0,
         'data-looping': looping ? 'true' : 'false',
         'data-can-scroll-start': 'false', 'data-can-scroll-end': 'true' } : {})}>
       {(mode === 'reel' && looping ? [0, 1, 2] : [1]).map(copy =>
         <div className="product-strip" data-copy={copy} key={copy} aria-hidden={copy !== 1 || undefined}>
-          {readyMadeSets.map(product =>
-            <ProductCard key={product.id} product={product} duplicate={copy !== 1} />)}
+          {(mode === "reel" ? photographedSets : mode === "compact" ? readyMadeSets.slice(0, 8) : readyMadeSets).map(product =>
+            <ProductCard key={product.id} product={product} duplicate={copy !== 1} presentation={mode === "reel" ? "photo" : mode === "compact" ? "compact" : "catalog"} />)}
         </div>)}
     </div>
   );

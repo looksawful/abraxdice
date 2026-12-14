@@ -2,7 +2,8 @@ export const catalogCopy = {
   "title": "Наборы кубиков",
   "intro": "Семь кубиков в едином стиле. Получение — от трёх дней.",
   "all": "Весь каталог",
-  "reelLabel": "Готовые наборы"
+  "reelLabel": "Готовые наборы",
+  "showcaseSubtitle": "Наборы кубиков для настольных ролевых игр"
 };
 
 export const productCopy = {

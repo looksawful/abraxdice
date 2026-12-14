@@ -48,11 +48,12 @@ background-blend-mode:exclusion,difference,normal;}
 :where(.constructor-scene) .shape-scroll::-webkit-scrollbar{display:none}
 /* A two-position indicator over the actual Shape scene, not another carousel. */
 :where(.constructor-scene) .shape-pagination{position:absolute;z-index:5;inset:auto 0 max(4px,calc(var(--constructor-height) * 0.018000000000000002));display:flex;align-items:center;justify-content:center;gap:4px;pointer-events:none}
+@media (max-height: 25rem){:where(.constructor-scene) .shape-pagination{inset-block-end:0}}
 :where(.constructor-scene) .shape-pagination[hidden],:where(.constructor-scene) .screen[data-grab=true] .shape-pagination{display:none}
 :where(.constructor-scene) .shape-pagination button{display:grid;place-items:center;inline-size:52px;min-block-size:44px;padding:0;border:0;background:transparent;color:inherit;pointer-events:auto}
-:where(.constructor-scene) .shape-pagination button::before{content:"";inline-size:12px;block-size:12px;border-radius:var(--radius-button);background:currentColor;opacity:.38}
-:where(.constructor-scene) .shape-pagination button[aria-pressed=true]::before{inline-size:40px;opacity:.95}
-@media (min-width:58rem) and (min-height:34rem){:where(.constructor-scene) .shape-pagination{bottom:1.5rem;gap:8px}:where(.constructor-scene) .shape-pagination button{inline-size:76px}:where(.constructor-scene) .shape-pagination button::before{inline-size:14px;block-size:14px}:where(.constructor-scene) .shape-pagination button[aria-pressed=true]::before{inline-size:64px}}
+:where(.constructor-scene) .shape-pagination button::before{content:"";inline-size:var(--slide-indicator-size);block-size:var(--slide-indicator-size);border-radius:var(--radius-button);background:currentColor;opacity:var(--slide-indicator-inactive-opacity)}
+:where(.constructor-scene) .shape-pagination button[aria-pressed=true]::before{inline-size:var(--slide-indicator-active-size);opacity:1}
+@media (min-width:58rem) and (min-height:34rem){:where(.constructor-scene) .shape-pagination{bottom:1.5rem;gap:.5rem}}
 :where(.constructor-scene) .shape-scroll>span{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
 :where(.constructor-scene) .shape-scroll.is-dragging{scroll-snap-type:none;cursor:grabbing}
 :where(.constructor-scene) .question{margin:max(14px,env(safe-area-inset-top)) 4% 0;min-block-size:52px;display:grid;overflow:clip;--surface-fill:var(--clr-surface-question);--surface-border:var(--border-question);--surface-radius:var(--radius-question);text-align:center;font-size:clamp(16px,4.7cqw,19px);font-weight:var(--fw-normal);line-height:1.25;letter-spacing:var(--tracking-heading);text-wrap:balance}
@@ -186,8 +187,8 @@ background-blend-mode:exclusion,difference,normal;}
 :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .trajectory-controls{visibility:hidden}
 :where(.constructor-scene) .screen[data-stage=filler] .scene{cursor:pointer}
 /* Reference 1844 x 786: the question sits at 67% of the width, its
-   frame is 35.5% wide, and the navigation/picker reserve their own room.
-   Switch layout only when the minimum content sizes and gutters fit. */
+   frame is 35.5% wide, and the steps/picker reserve their own room.
+   Track minima adapt to the area left by the site sidebar. */
 /* Menu and carousel share the screen's atmosphere, not a second surface. */
 :where(.constructor-scene) .desktop-steps,:where(.constructor-scene) .picker-viewport{background:transparent;box-shadow:var(--shadow-none);border:0}
 :where(.constructor-scene) .desktop-steps,:where(.constructor-scene) .swatch-label{display:none}
@@ -197,8 +198,8 @@ background-blend-mode:exclusion,difference,normal;}
  }
  :where(.constructor-scene) .scroll-track{--screen-width:100%}
  :where(.constructor-scene) .screen{--layout-pad:clamp(1rem,2vw,2rem);--layout-gap:clamp(.75rem,1.3vw,1.5rem);
-  --nav-min:9rem;--picker-min:clamp(20rem,27vw,26rem);--scene-min:24rem;--scene-height-min:20rem;
-  inset:0 0 auto;block-size:var(--constructor-height);padding:var(--header-height) var(--layout-pad) var(--layout-pad);gap:var(--layout-gap);
+  --nav-min:min(9rem,17%);--picker-min:min(21rem,32%);--scene-min:min(24rem,34%);--scene-height-min:min(20rem,50%);
+  inset:0 0 auto;block-size:var(--constructor-height);padding:var(--layout-pad);gap:var(--layout-gap);
   grid-template:
    "steps picker question" auto
    "steps picker scene" minmax(var(--scene-height-min),1fr)
@@ -216,8 +217,7 @@ background-blend-mode:exclusion,difference,normal;}
  :where(.constructor-scene) .question{grid-area:question;justify-self:center;inline-size:min(100%,clamp(24rem,35.5vw,46rem));min-block-size:clamp(3.75rem,6.7vw,7.75rem);font-size:clamp(1.25rem,2.1vw,2.5rem);margin:0}
  :where(.constructor-scene) .scene-viewport{grid-area:scene;min-inline-size:0;min-block-size:0}
  :where(.constructor-scene) .scene{inline-size:min(100cqi,100cqb)}
- /* The desktop picker fills the space below the shared fixed header and
-    reaches the bottom of the screen, without an extra layout-pad inset. */
+ /* The picker fills the available stage, without an extra lower inset. */
  :where(.constructor-scene) .picker-viewport{grid-area:picker;grid-row:1/-1;align-self:stretch;margin-block:0 calc(-1 * var(--layout-pad));min-inline-size:0;min-block-size:0;container-type:size;padding:0;overflow:visible;grid-template:minmax(0,1fr)/minmax(0,1fr)}
  :where(.constructor-scene) .picker-viewport .color-panel{min-block-size:0;min-inline-size:0;padding:0;border-radius:var(--radius-none);overflow:visible;grid-template:minmax(0,1fr)/minmax(0,1fr)}
  :where(.constructor-scene) .picker-viewport .color-panel:not(.filler-panel){margin-inline:0}

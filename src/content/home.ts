@@ -1,21 +1,34 @@
-import { diceTypes, numeralFonts, availableBodyColors } from '@/lib/setPrototype';
+import { diceTypes, numeralFonts } from '@/lib/setPrototype';
 import { samplePhotos } from './diceSamples';
 
 export const hero = {
   "region": "3D-превью набора кубиков",
-  "title": "КУБЫ",
+  "title": "Кубы для днд",
+  "lead": "Вдохнем в приключение жизнь",
+  "colorControls": "Цвет набора",
+  "slideControls": "Выбрать слайд",
+  "pause": "Приостановить смену слайдов",
+  "play": "Возобновить смену слайдов",
   "brand": "ABRAX",
   "configure": "Собрать набор"
 };
 
-export const benefitsTitle = 'О кубиках';
-export const benefits = [
-  { title: 'Выбирайте любую форму', text: `Мы выпускаем кубики в форм-факторах ${diceTypes.map(shape => shape.toUpperCase()).join(', ')}.` },
-  { title: `Выбирайте из ${availableBodyColors.length} цветов`, text: `Доступные цвета: ${availableBodyColors.map(color => color.name.toLowerCase()).join(', ')}.` },
-  { title: 'Выбирайте шрифт', text: `Мы предлагаем на выбор шрифты: ${numeralFonts.map(font => font.name).join(', ')}.` },
-  { title: 'Качественные материалы', text: 'Тщательно подбираем материалы и уделяем внимание каждой детали: от чёткости граней до аккуратной финишной обработки.' },
-  { title: 'Доставка по Москве и регионам', text: 'Получение готового набора или набора на заказ — от трёх дней.' },
-];
+export const bentoCopy = {
+  brand: 'ABRAXDICE',
+  title: ['Собери свой', 'набор кубиков'],
+  introTitle: ['Кубы для', 'твоей игры'],
+  intro: 'Игральные кубики для настольных ролевых игр.',
+  shapesCount: String(diceTypes.length).padStart(2, '0'),
+  shapesLabel: 'форм в наборе',
+  deliveryTitle: 'Доставка',
+  delivery: 'Самовывоз и доставка по России.',
+  fillersTitle: 'Наполнители',
+  fillers: 'Поталь, люминофор или чистая смола.',
+  colorsTitle: 'Цвета',
+  colors: 'Выбери цвет корпуса и цвет цифр.',
+  fontsTitle: 'Шрифты',
+  fonts: 'Цифры на гранях: ' + numeralFonts.length + ' шрифта на выбор.',
+} as const;
 
 export const faqTitle = 'Частые вопросы';
 export const faq = [

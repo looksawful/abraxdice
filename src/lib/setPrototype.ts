@@ -128,6 +128,16 @@ export function createSetDraft(): SetConfiguration {
   const forms = Object.fromEntries(diceTypes.map(diceType => [diceType, getOrderableShapes(diceType)[0]?.id ?? diceCatalog[diceType].defaultShape.id])) as DiceForms;
   return { schemaVersion: SET_CONFIGURATION_VERSION, forms, style: { material: 'resin', bodyColor: DEFAULT_SET_COLOR, numeralFont: 'nova-flat', numeralColor: DEFAULT_SET_INK, filler: 'none' } };
 }
+export function createRandomSet(excludeColor?: BodyColor): SetConfiguration {
+  const pick = <T>(choices: readonly T[]): T => choices[Math.floor(Math.random() * choices.length)];
+  const config = createSetDraft();
+  config.forms.d4 = pick(getOrderableShapes('d4')).id;
+  config.style.bodyColor = pick(availableBodyColors.filter(color => color.id !== excludeColor)).id;
+  config.style.numeralFont = pick(numeralFonts).id;
+  config.style.numeralColor = pick(numeralColors).id;
+  config.style.filler = pick(availableFillers).id;
+  return config;
+}
 export function readSetAccent(raw: string | null, draft?: SetConfiguration): Pick<SetStyle, 'bodyColor' | 'numeralColor'> | null {
   const [storedColor, storedInk] = raw?.split(':') ?? [];
   const bodyColor = bodyColors.find(({ id }) => id === storedColor)?.id;

@@ -542,22 +542,14 @@
 
 @layer components {
  .site-constructor { block-size: 100dvh; min-block-size: 0; }
- .site-constructor main { padding: 0; min-block-size: 0; }
+ .site-constructor main { min-block-size: 0; }
  .constructor-experience { display: grid; grid-template-rows: minmax(0,1fr) auto; block-size: 100%; min-inline-size: 0; color: var(--clr-white); background: var(--clr-surface-stage); }
  .constructor-experience > .constructor-scene { inline-size: 100%; block-size: 100%; min-block-size: 0; }
  .constructor-sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
  .constructor-purchase { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem 1rem; padding: .5rem clamp(.75rem,2vw,2rem) max(.5rem,env(safe-area-inset-bottom)); background: transparent; }
  .constructor-purchase .constructor-stage-label { margin-inline-end: auto; font-size: .875rem; }
  .constructor-purchase > .button { flex: 0 0 auto; justify-content: center; inline-size: max-content; padding-inline: 1.25rem; }
- .constructor-purchase > .constructor-random {
-    display: none;
-    margin-inline-end: auto;
-    color: var(--clr-white);
-    background: var(--clr-surface-control);
-  }
- .constructor-purchase > .constructor-random:hover:not(:disabled) { background: var(--clr-surface-overlay); }
  @media (min-width:58rem) and (min-height:34rem) {
-  .constructor-purchase > .constructor-random { display: inline-flex; }
   .constructor-purchase > :is(.constructor-stage-label, .constructor-help, button:not(.button)) { display: none; }
  }
  .constructor-purchase .constructor-price { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }

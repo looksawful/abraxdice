@@ -1,58 +1,27 @@
 'use client';
 
-import Link from 'next/link';
-import { hero, faqTitle, faq, about, aboutPhotos } from '@/content/home';
+import { faqTitle, faq, about, aboutPhotos } from '@/content/home';
 import { mediaUrl } from '@/lib/catalogMedia';
 import { contactsTitle } from '@/content/contacts';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ChevronLeftIcon as ChevronLeft, ChevronRightIcon as ChevronRight } from '@heroicons/react/24/outline';
-import HeroDiceOrbit from './HeroDiceOrbit';
+import HomeHero from './HomeHero';
 import SampleImage from './SampleImage';
 import ReadyMadeSets from './ReadyMadeSets';
 import HowToBuy from './HowToBuy';
 import ContactContent from './ContactContent';
-// Benefits is temporarily withheld pending its redesign.
+import Benefits from './Benefits';
 import DeliveryInfo from './DeliveryInfo';
-import { createSetDraft, readSetAccent, SET_ACCENT_KEY, bodyColors, availableBodyColors } from '@/lib/setPrototype';
 
 export default function Storefront() {
-  const [heroConfig, setHeroConfig] = useState(createSetDraft);
-  const [useDefaultPigment, setUseDefaultPigment] = useState(false);
-  useEffect(() => {
-    const syncHeroAccent = () => {
-      try {
-        const saved = createSetDraft();
-        const accent = readSetAccent(localStorage.getItem(SET_ACCENT_KEY), saved);
-        const supported = accent && availableBodyColors.some(color => color.id === accent.bodyColor);
-        setHeroConfig(supported ? { ...saved, style: { ...saved.style, ...accent } } : saved);
-        setUseDefaultPigment(Boolean(accent && !supported));
-      } catch {}
-    };
-    syncHeroAccent();
-    const onStorage = (event: StorageEvent) => {
-      if (event.storageArea === localStorage && (event.key === SET_ACCENT_KEY || event.key === null)) syncHeroAccent();
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
   const [photo, setPhoto] = useState(1);
   const [unavailablePhotos, setUnavailablePhotos] = useState<readonly string[]>([]);
   const currentPhoto = aboutPhotos[photo - 1];
   const movePhoto = (direction: number) => setPhoto(current => (current - 1 + direction + about.photoCount) % about.photoCount + 1);
   return <>
-    <section className="hero hero-split" aria-labelledby="hero-title"
-      data-use-default-pigment={useDefaultPigment ? '' : undefined}>
-      <div className="hero-object" role="region" aria-label={hero.region}>
-        <HeroDiceOrbit configuration={heroConfig} color={bodyColors.find(color => color.id === heroConfig.style.bodyColor)!.preview} />
-      </div>
-      <div className="hero-copy">
-        <h1 id="hero-title">{hero.title}</h1>
-        <img className="hero-wordmark" src={mediaUrl('/brand/packaging/abrax-wordmark-white.svg')}
-          width={1108} height={364} alt={hero.brand} fetchPriority="high" />
-      </div>
-      <Link href="/constructor" className="button hero-action">{hero.configure}</Link>
-    </section>
+    <HomeHero />
     <div className="home-sections">
+      <Benefits />
       <ReadyMadeSets />
       <HowToBuy onHome />
       <DeliveryInfo />

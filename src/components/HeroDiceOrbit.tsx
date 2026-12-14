@@ -16,6 +16,12 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
   const [state, setState] = useState<'loading' | 'ready' | 'fallback'>('loading');
   const models = order.map(type => getSetModel(type, configuration)).join(' ');
   const { numeralColor, bodyColor } = configuration.style;
+  const appearance = useRef({ color, bodyColor, numeralColor });
+  const repaint = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    appearance.current = { color, bodyColor, numeralColor };
+    repaint.current?.();
+  }, [bodyColor, color, numeralColor]);
 
   useEffect(() => {
     const host = root.current;
@@ -48,8 +54,8 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         renderer.toneMappingExposure = 1.2;
         renderer.domElement.setAttribute('aria-hidden', 'true');
         host.append(renderer.domElement);
-        const body = new three.MeshPhysicalMaterial({ color, roughness: bodyColor === 'clear' ? .3 : .42 });
-        const paint = new three.MeshStandardMaterial({ color: numeralPaint[numeralColor][bodyColor === 'clear' ? 'clear' : 'standard'], metalness: .35, roughness: .42 });
+        const body = new three.MeshPhysicalMaterial();
+        const paint = new three.MeshStandardMaterial({ metalness: .35, roughness: .42 });
         scene.add(new three.HemisphereLight(0xffffff, 0x77727c, 2));
         const key = new three.DirectionalLight(0xffffff, 2.4); key.position.set(3, 5, 7); scene.add(key);
         const rim = new three.DirectionalLight(0xd8e5ff, 2.4); rim.position.set(-5, 2, -2); scene.add(rim);
@@ -67,6 +73,15 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           });
           renderer.render(scene, camera);
         };
+        const updateMaterials = () => {
+          const { color, bodyColor, numeralColor } = appearance.current;
+          body.color.set(color);
+          body.roughness = bodyColor === 'clear' ? .3 : .42;
+          paint.color.set(numeralPaint[numeralColor][bodyColor === 'clear' ? 'clear' : 'standard']);
+          render();
+        };
+        repaint.current = updateMaterials;
+        updateMaterials();
         const resize = () => {
           const side = Math.max(1, renderer.domElement.clientWidth);
           renderer.setSize(side, side, false);
@@ -95,6 +110,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         reduced.addEventListener('change', schedule);
         document.addEventListener('visibilitychange', schedule);
         cleanup = () => {
+          if (repaint.current === updateMaterials) repaint.current = null;
           stop(); size.disconnect(); visibility.disconnect();
           reduced.removeEventListener('change', schedule);
           document.removeEventListener('visibilitychange', schedule);
@@ -128,7 +144,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
       }
     })();
     return () => { window.clearTimeout(timeout); if (!disposed) { disposed = true; cleanup(); } };
-  }, [bodyColor, color, models, numeralColor]);
+  }, [models]);
 
   return <div ref={root} className={styles.orbit} data-dice-viewer="" data-hero-orbit={path}
     data-model={getSetModel('d20', configuration)} data-state={state} aria-busy={state === 'loading'}>

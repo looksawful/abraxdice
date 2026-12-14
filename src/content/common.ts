@@ -13,6 +13,9 @@ export const navigationCopy = {
   "mainLabel": "Основное меню",
   "menu": "Меню",
   "closeMenu": "Закрыть меню",
+  "collapseSidebar": "Свернуть меню",
+  "expandSidebar": "Развернуть меню",
+  "legal": "Юридическая информация",
   "breadcrumbs": "Хлебные крошки"
 };
 

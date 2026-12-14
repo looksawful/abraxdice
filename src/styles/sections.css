@@ -27,153 +27,150 @@
 
   .about-logo { display: block; inline-size: 8rem; block-size: auto; }
 
-  /* The canvas can cross its grid slot; the section clips at its own rounded edge. */
+  /* One live canvas and one content tree across the three layouts. */
   .hero-split {
-    --hero-pad-inline: var(--gutter);
-    --hero-panel-height: clamp(34rem, 74svh, 39.0625rem);
-    --hero-pad-start: var(--space-2);
-    --hero-pad-end: var(--space-2);
-    --hero-content-max: 19.875rem;
-    --hero-action-max: var(--hero-content-max);
-    --hero-column-share: 1;
-    --hero-action-gap: var(--space-3);
-    --hero-action-height: 3.75rem;
-    --hero-title-size: 4.75rem;
-    --hero-action-weight: var(--fw-bold);
-    --hero-scene-min: 10rem;
-    --hero-orbit-inline: 64%;
-    --hero-orbit-block: 31%;
-    --hero-orbit-size: min(96cqi, 47svh);
+    --hero-pad: clamp(1rem, 3cqi, 1.75rem);
+    --hero-panel-height: clamp(34rem, 76svh, 46rem);
+    --hero-scene-min: 11rem;
+    --hero-orbit-inline: 50%;
+    --hero-orbit-block: 36%;
+    --hero-orbit-size: min(96cqi, 57svh);
     --hero-pigment: var(--atmosphere-pigment, var(--clr-atmosphere-red));
     --hero-gradient-shade: var(--clr-atmosphere-shade-mobile);
     --hero-gradient-direction: to bottom;
     --hero-gradient-middle: color-mix(in srgb, var(--hero-pigment), var(--hero-gradient-shade));
     --hero-gradient-start-stop: 14%;
     --hero-gradient-middle-stop: 52%;
+    --hero-action-height: 3.75rem;
+    --hero-action-width: 19.875rem;
     position: relative;
     isolation: isolate;
     overflow: clip;
     container-type: inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "scene" "brand" "action";
-    grid-template-rows: minmax(var(--hero-scene-min), 1fr) auto auto;
+    grid-template-areas: "scene" "logo" "brand" "action" "dots";
+    grid-template-rows: minmax(var(--hero-scene-min), 1fr) auto auto auto auto;
     justify-items: center;
+    align-items: center;
+    gap: clamp(.55rem, 1.6svh, 1.1rem);
     min-block-size: var(--hero-panel-height);
     margin-inline: var(--page-panel-inset);
-    margin-block: clamp(.75rem, 2.8svh, 1.75rem) .75rem;
+    margin-block-end: .75rem;
     border-radius: var(--storefront-section-radius);
-    padding-inline: var(--hero-pad-inline);
-    padding-block: var(--hero-pad-start) var(--hero-pad-end);
+    padding: var(--hero-pad) var(--hero-pad) .4rem;
     color: var(--clr-white);
     background-color: var(--hero-pigment);
     background-image: linear-gradient(var(--hero-gradient-direction),
-      var(--hero-gradient-shade) var(--hero-gradient-start-stop), var(--hero-pigment));
+      var(--hero-gradient-shade) var(--hero-gradient-start-stop),
+      var(--hero-gradient-middle) var(--hero-gradient-middle-stop), var(--hero-pigment));
   }
-
-  @supports (background-image: linear-gradient(to right in srgb, color-mix(in srgb, black, white), black)) {
-    .hero-split {
-      background-image: linear-gradient(var(--hero-gradient-direction) in srgb,
-        var(--hero-gradient-shade) var(--hero-gradient-start-stop),
-        var(--hero-gradient-middle) var(--hero-gradient-middle-stop), var(--hero-pigment));
-    }
+  .hero-object { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .hero-wordmark {
+    grid-area: logo;
+    display: block;
+    inline-size: min(100%, clamp(12rem, 33cqi, 22.625rem));
+    block-size: auto;
   }
-
-  .hero-split[data-use-default-pigment] {
-    --hero-pigment: var(--clr-atmosphere-red);
+  .hero-copy { grid-area: brand; max-inline-size: 100%; text-align: center; display: grid; gap: .45rem; }
+  .hero-copy h1 {
+    font: 400 clamp(2rem, 8.3cqi, 5.5625rem)/1.05 var(--ff-hero-display);
+    text-wrap: balance;
   }
-
-  .hero-split .hero-object {
-    /* The grid reserves room for the scene, but only the Hero bounds its artwork. */
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-  }
-
-  .hero-split .hero-copy {
-    grid-area: brand;
-    container-type: inline-size;
-    inline-size: min(100%, var(--hero-content-max));
-    min-inline-size: 0;
-    display: grid;
-    justify-items: center;
-    align-content: center;
-  }
-
-  .hero-split h1 {
-    font: italic 900 clamp(2rem, 24.5cqi, var(--hero-title-size))/.92 var(--ff-hero-display);
-    letter-spacing: .01em;
-    text-align: center;
-    max-inline-size: 100%;
-  }
-
-  .hero-wordmark { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 648 / 198; }
-
+  .hero-lead { color: var(--clr-text-muted); font-size: clamp(.95rem, 2.4cqi, 1.375rem); }
   .hero-split .hero-action {
-    --hero-action-fit: min(calc(100cqi * var(--hero-column-share)), var(--hero-action-max));
     grid-area: action;
-    justify-content: center;
-    inline-size: min(100%, var(--hero-action-max));
+    inline-size: min(100%, var(--hero-action-width));
     min-block-size: var(--hero-action-height);
-    margin-block-start: var(--hero-action-gap);
+    justify-content: center;
     border: 0;
     border-radius: var(--radius-button);
     background: var(--hero-pigment);
     color: var(--clr-white);
-    font-size: clamp(1.0625rem, calc(var(--hero-action-fit) * .049), 1.9375rem);
-    font-weight: var(--hero-action-weight);
+    box-shadow: 0 7px color-mix(in srgb, color-mix(in srgb, var(--hero-pigment), black 48%) 30%, transparent), 0 12px 24px -5px rgb(0 0 0 / .15);
+    font-size: clamp(1.05rem, 2.1cqi, 1.375rem);
+    font-weight: var(--fw-medium);
     text-align: center;
   }
-  .hero-split .hero-action:hover {
-    background: color-mix(in srgb, var(--hero-pigment), var(--clr-white) 10%);
+  .hero-split .hero-action:hover { background: color-mix(in srgb, var(--hero-pigment), var(--clr-white) 10%); }
+  .hero-slider-controls { display: none; }
+  .hero-pagination { grid-area: dots; display: flex; align-items: center; position: relative; }
+  .hero-dot, .hero-play {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    inline-size: var(--size-hit-area);
+    block-size: 1.5rem;
     color: var(--clr-white);
   }
-
-  /* Keep the brand above the scene once the compact header no longer crowds it. */
+  :is(.hero-pagination, .shape-pagination) {
+    --slide-indicator-size: .75rem;
+    --slide-indicator-active-size: 2.5rem;
+    --slide-indicator-inactive-opacity: .38;
+  }
+  .hero-dot::before {
+    content: '';
+    inline-size: var(--slide-indicator-size);
+    block-size: var(--slide-indicator-size);
+    border-radius: var(--radius-button);
+    background: currentColor;
+    opacity: var(--slide-indicator-inactive-opacity);
+  }
+  .hero-dot[aria-pressed="true"]::before { inline-size: var(--slide-indicator-active-size); opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-dot::before { transition: inline-size var(--duration-card) var(--ease-standard), opacity var(--duration-card) var(--ease-standard); }
+  }
+  .hero-play { position: absolute; inline-size: 1.5rem; inset-inline-start: calc(100% + .4rem); }
+  .hero-play svg { inline-size: .85rem; }
   @media (width > 36rem) {
     .hero-split {
-      --hero-panel-height: clamp(32rem, 81svh, 51.625rem);
-      --hero-pad-start: var(--space-3);
-      --hero-pad-end: var(--space-3);
-      --hero-content-max: 31.25rem;
-      --hero-action-max: 32rem;
-      --hero-action-height: 5.625rem;
-      --hero-title-size: 7.625rem;
-      --hero-action-gap: 0rem;
-      --hero-scene-min: 17rem;
-      --hero-orbit-inline: 50%;
-      --hero-orbit-block: 58%;
-      --hero-orbit-size: min(72cqi, 68svh);
-      grid-template-areas: "brand" "scene" "action";
-      grid-template-rows: auto minmax(var(--hero-scene-min), 1fr) auto;
+      --hero-panel-height: clamp(34rem, 78svh, 52rem);
+      --hero-scene-min: 15rem;
+      --hero-orbit-size: min(84cqi, 65svh);
     }
   }
-
-  /* Same roomy viewport as the expanded topbar; compact landscape stays stacked. */
   @media (min-width: 58rem) and (min-height: 34rem) {
     .hero-split {
-      --hero-pad-inline: clamp(2rem, 5.56vi, 5rem);
-      --hero-panel-height: clamp(30rem, 80svh, 50rem);
-      --hero-pad-start: var(--space-3);
-      --hero-pad-end: 2rem;
-      --hero-content-max: 28.5rem;
-      --hero-action-max: var(--hero-content-max);
-      --hero-action-height: 5.25rem;
-      --hero-title-size: 7rem;
-      --hero-column-share: .5;
-      --hero-orbit-inline: calc(23% + var(--hero-pad-inline) / 2);
-      --hero-orbit-block: 46%;
-      --hero-orbit-size: min(53cqi, 86svh, 60rem);
-      --hero-action-weight: var(--fw-normal);
+      --hero-panel-height: clamp(32rem, calc(100svh - 3.25rem), 57.1875rem);
+      --hero-scene-min: clamp(13rem, 37svh, 30rem);
       --hero-gradient-direction: to right;
       --hero-gradient-shade: var(--clr-atmosphere-shade-desktop);
       --hero-gradient-start-stop: 0%;
       --hero-gradient-middle-stop: 48%;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-areas: "scene brand" "scene action";
-      grid-template-rows: minmax(0, 1fr) auto;
+      --hero-orbit-block: 40%;
+      --hero-orbit-size: min(91cqi, 79svh, 60rem);
+      --hero-action-height: clamp(3.75rem, 8.5svh, 5.25rem);
+      --hero-action-width: 28.5rem;
+      grid-template-columns: max-content minmax(0, 1fr);
+      grid-template-areas: "logo logo" "scene scene" "brand brand" "choices action" "dots dots";
+      grid-template-rows: auto minmax(var(--hero-scene-min), 1fr) auto auto auto;
+      margin-inline: 0;
     }
-    .hero-split .hero-copy { align-self: center; }
+    .hero-wordmark { inline-size: min(34cqi, 22.625rem); }
+    .hero-split .hero-action { justify-self: end; inline-size: min(100%, var(--hero-action-width)); }
+    .hero-slider-controls {
+      grid-area: choices;
+      justify-self: start;
+      display: flex;
+      gap: .75rem;
+    }
+    .hero-thumb {
+      --hero-thumb-size: 4.125rem;
+      flex: none;
+      box-sizing: border-box;
+      inline-size: var(--hero-thumb-size);
+      block-size: var(--hero-thumb-size);
+      padding: 1px;
+      appearance: none;
+      isolation: isolate;
+      overflow: clip;
+      border: 1px solid rgb(255 255 255 / .15);
+      border-radius: 50%;
+      background: var(--atmosphere-pigment);
+    }
+    .hero-thumb[aria-pressed="true"] { border-color: var(--clr-white); border-radius: .75rem; }
+    .hero-thumb img { inline-size: 100%; block-size: 100%; object-fit: contain; mix-blend-mode: lighten; }
   }
 }

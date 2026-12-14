@@ -12,6 +12,8 @@
 @import "../styles/sections.css";
 @import "../styles/pages.css";
 @import "../styles/topbar.css";
+@import "../styles/storefront-navigation.css";
+@import "../styles/home-showcase.css";
 @import "../styles/atmosphere.css";
 @import "../styles/constructor-scene.css";
 @import "../styles/motion.css";
