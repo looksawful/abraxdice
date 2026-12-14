@@ -60,6 +60,28 @@ function authoredCastPlanes(body: Mesh): number[][] {
   return planes;
 }
 
+function unengravedCastBody(geometry: Mesh['geometry'], smooth: boolean): ConvexGeometry {
+  const positions = geometry.getAttribute('position');
+  const points = Array.from({length: positions.count}, (_, i) => new Vector3().fromBufferAttribute(positions, i));
+  const body = new ConvexGeometry(points);
+  if (!smooth) return body;
+
+  // ConvexGeometry closes the engraving holes, but supplies flat normals.
+  const pointKey = (point: Vector3) => `${point.x},${point.y},${point.z}`;
+  const sourceIndices = new Map(points.map((point, index) => [pointKey(point), index]));
+  const sourceNormals = geometry.getAttribute('normal');
+  const hullPositions = body.getAttribute('position');
+  const hullNormals = body.getAttribute('normal');
+  const point = new Vector3();
+  for (let i = 0; i < hullPositions.count; i++) {
+    const sourceIndex = sourceIndices.get(pointKey(point.fromBufferAttribute(hullPositions, i)));
+    if (sourceIndex === undefined) continue;
+    point.fromBufferAttribute(sourceNormals, sourceIndex);
+    hullNormals.setXYZ(i, point.x, point.y, point.z);
+  }
+  return body;
+}
+
 // Actual engraved numbers, read from the four planar engraved sides of each authored GLB.
 function authoredMarkings(model: CastShapeModel, planes: number[][], engravings: Set<Mesh>): Marking[] {
   const points: Vector3[]=[];
@@ -137,6 +159,10 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
     report(new GLTFLoader().loadAsync(modelUrl)),
     usesEngraving && engravedModel !== undefined ? Promise.resolve(null) : report(loadNumerals(config.font, basePath)),
   ]);
+  // The rounded surface has more facets than the optical envelope can use.
+  const storedPlanes: unknown = sourceModel ? scene.userData.castPlanes : undefined;
+  const roundedCastPlanes = Array.isArray(storedPlanes) && storedPlanes.length > 0 && storedPlanes.length <= maxPlanes
+    ? storedPlanes as number[][] : undefined;
   const engravingMeshes=new Set<Mesh>();
   let planes: number[][], markings: Marking[] = [];
   let authoredFrames: ReturnType<typeof engravedFaceFrames> | undefined;
@@ -153,13 +179,12 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
     if(bodies.length!==1||!engravingMeshes.size)throw Error('Authored cast requires body and engraving meshes');
     authoredBody=bodies[0];
     originalBody=authoredBody.geometry;
-    planes=authoredCastPlanes(authoredBody);
+    planes=roundedCastPlanes ?? authoredCastPlanes(authoredBody);
     if (shapeModel) {
       markings=authoredMarkings(shapeModel,planes,engravingMeshes);
       if(markings.length!==4)throw Error('Expected four D4 markings');
       if (!usesEngraving || engravedModel === undefined) {
-        const positions=originalBody.getAttribute('position');
-        plainBody=new ConvexGeometry(Array.from({length:positions.count},(_,i)=>new Vector3().fromBufferAttribute(positions,i)));
+        plainBody=unengravedCastBody(originalBody, Boolean(roundedCastPlanes));
         if (!usesEngraving) authoredBody.geometry=plainBody;
       }
     } else {
@@ -175,7 +200,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: Cas
   const normals = markings.map(marking => new Vector3(...marking.normal));
   const faceFrames = authoredFrames ?? markings.map(({normal,up,label})=>({normal,up,label}));
   const surface = new MeshPhysicalMaterial({
-    color: '#fff1ea', transmission: 1, thickness: 1, flatShading: true,
+    color: '#fff1ea', transmission: 1, thickness: 1, flatShading: !roundedCastPlanes,
     roughness: 0.105, ior: 1.52, envMapIntensity: 0.58,
   });
   const rimFilter = new Vector3(1, 1, 1);
