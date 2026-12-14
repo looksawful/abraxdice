@@ -1096,7 +1096,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await sceneSelect('ink','silver');
       await sceneUntil('document.documentElement.dataset.setInk==="silver"');
       assert.notEqual(await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--clr-accent").trim()'),await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--set-color").trim()'));
-      assert.equal(await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--clr-accent").trim()'),'#ffffff');
+      assert.equal(await sceneEvaluate('(() => {const node=document.createElement("span");node.style.color="var(--clr-accent)";document.body.appendChild(node);const color=getComputedStyle(node).color;node.remove();return color;})()'),'rgb(255, 255, 255)');
       assert.equal(await sceneEvaluate('getComputedStyle(document.documentElement).getPropertyValue("--marker-color").trim()'),'#c4c8ce');
     });
     await t.test('mobile cookie notice and ignored legacy light theme',async()=>{
