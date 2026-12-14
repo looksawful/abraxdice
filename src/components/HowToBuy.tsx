@@ -2,7 +2,7 @@
 
 import { deliveryTitle, deliveryCopy } from '@/content/delivery';
 import Link from 'next/link';
-import { Box, Send, Clock, Truck } from 'lucide-react';
+import { CubeIcon as Box, PaperAirplaneIcon as Send, ClockIcon as Clock, TruckIcon as Truck } from '@heroicons/react/24/outline';
 import Breadcrumbs from './Breadcrumbs';
 
 export default function HowToBuy({ onHome = false }: { onHome?: boolean }) {

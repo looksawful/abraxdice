@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import { Play } from 'lucide-react';
+import { PlayIcon as Play } from '@heroicons/react/24/outline';
 import { productCopy } from '@/content/shop';
 import type { DiceType } from '@/lib/catalog';
 import type { SetConfiguration } from '@/lib/setPrototype';

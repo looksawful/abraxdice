@@ -4,7 +4,7 @@ import { productCopy } from '@/content/shop';
 import { deliveryTitle } from '@/content/delivery';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBagIcon as ShoppingBag } from '@heroicons/react/24/outline';
 import { readyMadeSets, canConfigureSet, getReadyMadeSetAvailability, bodyColors, numeralColors, numeralFonts, materials, fillers, getDiceShapes, priceForSet, formatSetPrice } from '@/lib/setPrototype';
 import Breadcrumbs, { catalogCrumb } from './Breadcrumbs';
 import ProductMediaGallery from './ProductMediaGallery';

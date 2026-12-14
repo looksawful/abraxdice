@@ -1,7 +1,7 @@
 import { navigationCopy } from '@/content/common';
 import { catalogCopy } from '@/content/shop';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRightIcon as ChevronRight } from '@heroicons/react/24/outline';
 
 type BreadcrumbLink = { href: string; label: string };
 

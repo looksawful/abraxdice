@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Orbit, Play } from 'lucide-react';
+import { Orbit } from 'lucide-react';
+import { PlayIcon as Play } from '@heroicons/react/24/outline';
 import Lightbox from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
 import { productCopy, lightboxLabels } from '@/content/shop';

@@ -2,7 +2,7 @@
 
 import { productCopy } from '@/content/shop';
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { PlusIcon as Plus } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { useCart } from './CartState';
 import SampleImage from './SampleImage';

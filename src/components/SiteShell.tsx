@@ -11,7 +11,7 @@ import { cookiesCopy } from '@/content/legal/cookies';
 import { consentCopy } from '@/content/legal/consent';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ShoppingBag, X } from 'lucide-react';
+import { ShoppingBagIcon as ShoppingBag, XMarkIcon as X } from '@heroicons/react/24/outline';
 import TopbarBrand from './TopbarBrand';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';

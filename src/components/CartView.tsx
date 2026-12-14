@@ -5,7 +5,7 @@ import { topbarCopy } from '@/content/common';
 import { deliveryTitle } from '@/content/delivery';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Minus, Plus, ShoppingBag, X, Pencil } from 'lucide-react';
+import { MinusIcon as Minus, PlusIcon as Plus, ShoppingBagIcon as ShoppingBag, XMarkIcon as X, PencilIcon as Pencil } from '@heroicons/react/24/outline';
 import { useCart } from './CartState';
 import Breadcrumbs from './Breadcrumbs';
 import { describeSet, priceForSet, formatSetPrice, setThumbnail } from '@/lib/setPrototype';

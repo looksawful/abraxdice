@@ -3,7 +3,7 @@
 import { contactsCopy, contactChannels } from '@/content/contacts';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Camera, Mail, Phone, Send } from 'lucide-react';
+import { CameraIcon as Camera, EnvelopeIcon as Mail, PhoneIcon as Phone, PaperAirplaneIcon as Send } from '@heroicons/react/24/outline';
 
 const channels = [
   { ...contactChannels.telegram, Icon: Send },

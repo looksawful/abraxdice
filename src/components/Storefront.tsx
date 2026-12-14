@@ -5,7 +5,7 @@ import { hero, faqTitle, faq, about, aboutPhotos } from '@/content/home';
 import { mediaUrl } from '@/lib/catalogMedia';
 import { contactsTitle } from '@/content/contacts';
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeftIcon as ChevronLeft, ChevronRightIcon as ChevronRight } from '@heroicons/react/24/outline';
 import HeroDiceOrbit from './HeroDiceOrbit';
 import SampleImage from './SampleImage';
 import ReadyMadeSets from './ReadyMadeSets';
