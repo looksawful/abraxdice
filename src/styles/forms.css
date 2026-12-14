@@ -52,8 +52,8 @@
     outline-offset: 2px;
   }
 
-  .contact-form > label > textarea { min-block-size: 8rem; }
-  .checkout-form > label > textarea { min-block-size: 6rem; }
+  .contact-form > label > textarea { --form-field-min: 8rem; }
+  .checkout-form > label > textarea { --form-field-min: 6rem; }
   :is(.contact-form, .checkout-form) > label > textarea { resize: vertical; }
 
   .contact-form > .button {
