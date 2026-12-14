@@ -4,7 +4,7 @@ import { cartCopy, checkoutFeedback, productCopy } from '@/content/shop';
 import { topbarCopy } from '@/content/common';
 import { deliveryTitle } from '@/content/delivery';
 import Link from 'next/link';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MinusIcon as Minus, PlusIcon as Plus, ShoppingBagIcon as ShoppingBag, XMarkIcon as X, PencilIcon as Pencil } from '@heroicons/react/24/outline';
 import { useCart } from './CartState';
 import Breadcrumbs from './Breadcrumbs';
@@ -48,6 +48,8 @@ function CheckoutStatus({ state, preview, onBack }: {
 export default function CartView() {
   const { items, change, remove, clear, ready, persistence } = useCart();
   const [checkout, setCheckout] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusHeading = useRef(false);
   const [consent, setConsent] = useState(false);
   const [previewDismissed, setPreviewDismissed] = useState(false);
   const [fields, setFields] = useState({ name: '', email: '', phone: '', address: '' });
@@ -55,15 +57,21 @@ export default function CartView() {
   const previewState = previewDismissed ? undefined : preview;
   const showingCheckout = Boolean(ready && items.length && checkout);
   const total = setCartTotal(items);
+  useEffect(() => {
+    if (!focusHeading.current) return;
+    focusHeading.current = false;
+    headingRef.current?.focus();
+  }, [showingCheckout, previewState]);
   const updateField = (field: keyof typeof fields, value: string) => setFields(current => ({ ...current, [field]: value }));
   function goToCheckout(next: boolean) {
+    focusHeading.current = true;
     setPreviewDismissed(true);
     setCheckout(next);
   }
   const title = showingCheckout ? cartCopy.checkout : topbarCopy.cart;
   return <section className="wrapper section page-section cart-page stack">
     <Breadcrumbs current={title} />
-    <h1 className="page-title">{title}</h1>
+    <h1 className="page-title" ref={headingRef} tabIndex={-1}>{title}</h1>
     {ready && persistence !== 'local' && <p className="checkout-note" role="status">{persistence === 'session' ? cartCopy.session : cartCopy.memory}</p>}
     {previewState ? <CheckoutStatus state={previewState} preview onBack={goToCheckout} /> :
     !ready ? <CheckoutStatus state="loading" preview={false} onBack={goToCheckout} /> :

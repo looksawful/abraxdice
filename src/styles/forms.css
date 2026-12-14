@@ -23,7 +23,7 @@
   .contact-form > .prose { --prose-space: .375rem; }
   .contact-form > .prose p { color: var(--clr-text-muted); }
 
-  :is(.contact-form, .checkout-form) > label:not(.checkout-consent) {
+  :is(.contact-form, .checkout-form) > label {
     display: grid;
     gap: var(--form-label-gap);
     font-size: var(--fs-small);
@@ -42,6 +42,7 @@
     margin-block: 0;
     padding: .625rem .75rem;
     border: 0;
+    color: var(--clr-text);
     font: var(--fw-normal) var(--fs-body)/1.4 var(--ff-body);
     font-size: max(1rem, var(--fs-body));
   }
@@ -57,6 +58,7 @@
   :is(.contact-form, .checkout-form) > label > textarea { resize: vertical; }
 
   .contact-form > .button {
+    align-self: flex-start;
     min-block-size: var(--form-field-min);
     max-inline-size: 100%;
     background: var(--clr-action);

@@ -2,7 +2,7 @@
 
 import { topbarCopy, navigationCopy, footerCopy } from '@/content/common';
 import { about } from '@/content/home';
-import { contactsTitle, contactChannels } from '@/content/contacts';
+import { contactsTitle } from '@/content/contacts';
 import { deliveryTitle } from '@/content/delivery';
 import { constructorCopy } from '@/content/constructor';
 import { termsCopy } from '@/content/legal/terms';
@@ -84,7 +84,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
       media = mm;
       mm.add('(prefers-reduced-motion: no-preference)', context => {
         const candidates = Array.from(main.querySelectorAll<HTMLElement>(
-          '.section-title, .page-heading, .ready-made-sets-heading, .ready-made-sets-footer, .editorial-copy, .editorial-photo, .how-to-buy-intro, .how-to-buy-step, .benefits-card, .faq-list > details, .contact-method, .contact-form, .delivery-copy > .prose, .delivery-map',
+          '.section-title, .page-heading, .ready-made-sets-heading, .ready-made-sets-footer, .editorial-copy, .editorial-photo, .how-to-buy-intro, .how-to-buy-step, .faq-list > details, .contact-form, .delivery-copy > .prose, .delivery-map',
         )).filter(element => !element.closest('.hero, .product-scroller, .product'));
         // Reveal a copy group once, without also animating its nested heading.
         const targets = candidates.filter(element => !candidates.some(parent => parent !== element && parent.contains(element)));
@@ -141,8 +141,6 @@ function SiteChrome({ children }: { children: ReactNode }) {
         <div className="stack">
           <h2>{contactsTitle}</h2>
           <Link href={"/contacts"}>{footerCopy.contact}</Link>
-          <span>{contactChannels.email.detail}</span>
-          <span>{contactChannels.phone.detail}</span>
         </div>
       </div>
       <div className="wrapper footer-details prose" id="legal">

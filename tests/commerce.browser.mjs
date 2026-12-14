@@ -453,6 +453,9 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       }
     });
     await t.test('home keeps one hero action and shows selected review photos',async()=>{
+      await open('');
+      assert.equal(await evaluate('document.body.textContent.includes("@abraxdice")'), false);
+      assert.equal(await evaluate('[...document.querySelectorAll(".faq-list details p")].every(p => p.textContent.trim().length > 0)'), true);
       await reset(1440);
       assert.equal(await evaluate('document.querySelectorAll(".hero a").length'),1);
       assert.ok(await evaluate('document.querySelector(".hero-action").pathname.endsWith("/constructor/")'));
@@ -971,6 +974,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.equal(await total(),1400);
       await press('Оформить заказ'); await heading('Оформление заказа');
       await exists('form#set-checkout');
+      await until('document.activeElement?.textContent === "Оформление заказа"');
       for(const field of ['name','email','phone','address']) await exists(`#set-checkout [name=${field}][required]`);
       await exists('#set-checkout input[type=checkbox][required]');
       await evaluate('document.querySelector("#set-checkout input[type=checkbox]").focus()');

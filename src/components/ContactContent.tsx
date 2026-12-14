@@ -1,17 +1,8 @@
 'use client';
 
-import { contactsCopy, contactChannels } from '@/content/contacts';
+import { contactsCopy } from '@/content/contacts';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { CameraIcon as Camera, EnvelopeIcon as Mail, PhoneIcon as Phone, PaperAirplaneIcon as Send } from '@heroicons/react/24/outline';
-
-const channels = [
-  { ...contactChannels.telegram, Icon: Send },
-  { ...contactChannels.instagram, Icon: Camera },
-  { ...contactChannels.email, Icon: Mail },
-  { ...contactChannels.phone, Icon: Phone },
-];
-
 export default function ContactContent() {
   const [submitted, setSubmitted] = useState(false);
   const [invalid, setInvalid] = useState(false);
@@ -28,16 +19,6 @@ export default function ContactContent() {
         <h3>{contactsCopy.title}</h3>
         <p>{contactsCopy.intro}</p>
       </div>
-      <ul className="contact-methods stack">
-        {channels.map(({ title, detail, Icon }) =>
-          <li className="contact-method" key={title}>
-            <div className="cluster">
-              <Icon className="icon" aria-hidden="true" />
-              <span className="stack"><strong>{title}</strong><span>{detail}</span></span>
-            </div>
-          </li>
-        )}
-      </ul>
     </div>
     <form id="contact-form" className="contact-form stack" onSubmit={onSubmit} onInput={() => { setSubmitted(false); setInvalid(false); }} onInvalid={() => { setInvalid(true); setSubmitted(false); }} aria-describedby="contact-demo-note">
       <div className="prose">

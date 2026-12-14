@@ -103,7 +103,6 @@
   .cart-entry-copy p { font-size: var(--fs-small); }
   .cart-price { font-weight: var(--fw-bold); }
   .cart-entry-actions { --stack-space: 0.75rem; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .cart-remove { --cluster-gap: 0.4rem; }
   .quantity { --cluster-gap: 0.5rem; flex-wrap: nowrap; white-space: nowrap; }
   .quantity button { display: grid; place-items: center; min-inline-size: 2.75rem; min-block-size: 2.75rem; border: var(--border-control); border-radius: var(--radius-button); }
   .text-action { align-self: start; min-block-size: 2.75rem; padding: 0; background: none; border: none; font-size: var(--fs-small); line-height: var(--lh-small); text-decoration: underline; text-underline-offset: 0.3em; }
@@ -122,48 +121,8 @@
 
   .section-title { font-size: var(--fs-heading); line-height: var(--lh-heading); letter-spacing: var(--tracking-heading); font-weight: var(--fw-heavy); text-wrap: balance; }
   .section-button { align-self: start; }
-  /* Kevin Powell's named-area Bento approach, adapted to five monochrome cells.
-     The narrow-screen scrollport preserves two rows and readable card widths. */
   .benefits { padding-block: clamp(1.5rem, 3vw, 3rem); }
   .site main > .benefits { min-block-size: 0; }
-  .benefits .section-title {
-    font-size: clamp(1.5rem, 1.125rem + 1vw, 2.625rem);
-    margin-block-end: var(--space-2);
-  }
-  .benefits-viewport {
-    overscroll-behavior-x: contain;
-    padding-block: 0.75rem 0.25rem;
-  }
-  .benefits-grid {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-areas:
-      "one one one one two two two three three three three three"
-      "four four four four four four four five five five five five";
-    grid-template-rows: repeat(2, minmax(8.5rem, auto));
-    gap: clamp(0.5rem, 1.2vw, 1rem);
-    min-inline-size: max(100%, 44rem);
-  }
-  .benefits-grid > * {
-    --box-padding: clamp(0.85rem, 1.7vw, 1.5rem);
-    display: grid;
-    gap: var(--benefits-card-gap, 0.5rem);
-    align-content: space-between;
-    min-inline-size: 0;
-    background: transparent;
-  }
-  .benefits-card h3 {
-    font-size: var(--fs-title);
-    font-weight: var(--fw-bold);
-    line-height: var(--lh-title);
-    text-wrap: balance;
-  }
-  .benefits-card p { font-size: var(--fs-small); line-height: var(--lh-small); }
-  .benefits-grid > :nth-child(1) { grid-area: one; }
-  .benefits-grid > :nth-child(2) { grid-area: two; }
-  .benefits-grid > :nth-child(3) { grid-area: three; }
-  .benefits-grid > :nth-child(4) { grid-area: four; }
-  .benefits-grid > :nth-child(5) { grid-area: five; }
 
   .product-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -346,36 +305,6 @@
   .contact-content { --switcher-threshold: 48rem; --switcher-gap: clamp(1.5rem, 3vw, 3rem); }
   .contact-content > * { min-inline-size: 0; }
   .contact-content h3 { font-size: var(--fs-title); line-height: var(--lh-title); }
-  .contact-methods { list-style: none; padding: 0; --stack-space: 0; }
-  .contact-method {
-    padding-block: 0.85rem;
-    border-block-end: var(--border-default);
-    --cluster-gap: 0.85rem;
-  }
-  .contact-method:first-child { border-block-start: var(--border-default); }
-  .contact-method .icon { --icon-size: 1.375rem; }
-  .contact-method > .cluster { inline-size: 100%; }
-  .contact-method .stack { --stack-space: 0.2rem; }
-
-  .contact-form { --stack-space: 1rem; }
-  .contact-form label { --stack-space: 0.35rem; font-size: var(--fs-small); font-weight: var(--fw-semibold); }
-  .contact-form :is(input, textarea) {
-    display: block;
-    inline-size: 100%;
-    min-inline-size: 0;
-    min-block-size: 2.9rem;
-    --surface-border: var(--border-field);
-    --surface-radius: var(--radius-field);
-    --surface-fill: var(--clr-surface-field);
-    color: var(--clr-text);
-    font: inherit;
-    font-weight: var(--fw-normal);
-    padding: 0.7rem 0.85rem;
-    border-block-end: var(--border-field-indicator);
-  }
-  .contact-form textarea { resize: vertical; }
-  .contact-form > button { align-self: flex-start; }
-
   .production-note { --stack-space: 0.35rem; border-block-start: var(--border-default); padding-block-start: var(--space-2); }
   .production-note h2 { font-size: var(--fs-body); line-height: var(--lh-title); font-weight: var(--fw-bold); }
   .production-note p, .production-note a { font-size: var(--fs-small); line-height: var(--lh-small); }
@@ -532,11 +461,6 @@
  .cart-entry-actions { display: flex; align-items: center; gap: .5rem; }
  .cart-entry-media { --surface-fill: var(--clr-surface-media); }
  .cart-entry-media img { object-fit: contain; }
- .checkout-form { max-width: 38rem; padding-block: 1.5rem; }
- .checkout-form > label { display: grid; gap: .5rem; }
- .checkout-form input:not([type='checkbox']), .checkout-form textarea { width: 100%; min-height: 3rem; padding: .75rem; color: var(--clr-text); --surface-fill: var(--clr-surface-field); --surface-border: var(--border-checkout-field); --surface-radius: var(--radius-checkout-field); font: inherit; border-block-end: var(--border-field-indicator); }
- .checkout-form .checkout-consent { display: flex; align-items: flex-start; gap: .75rem; }
- .checkout-consent input { flex-shrink: 0; width: 1.25rem; height: 1.25rem; accent-color: var(--clr-accent); }
  @media (max-width: 42rem) { .cart-entry-actions { justify-content: space-between; width: 100%; } .cart-entry-title h2 { font-size: 1.125rem; } }
 }
 
