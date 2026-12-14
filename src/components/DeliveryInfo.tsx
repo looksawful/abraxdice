@@ -10,7 +10,7 @@ export default function DeliveryInfo() {
       <div className="prose">
         <h2 id="delivery-title" className="section-title">{deliveryCopy.infoTitle}</h2>
         <h3>{deliveryCopy.addressTitle}</h3>
-        <p>{deliveryCopy.address}</p>
+        <p>{deliveryCopy.addressPending}</p>
       </div>
       <div className="prose">
         <h3>{deliveryCopy.conditionsTitle}</h3>
@@ -39,7 +39,7 @@ export default function DeliveryInfo() {
           loading="lazy" tabIndex={mapActive ? 0 : -1} referrerPolicy="strict-origin-when-cross-origin" />
       </div>
       <div className="delivery-map-caption">
-        <span>{deliveryCopy.address}</span>
+        <span>{deliveryCopy.mapCaption}</span>
       </div>
     </div>
   </section>;

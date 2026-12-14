@@ -1,6 +1,6 @@
 'use client';
 
-import { productCopy } from '@/content/shop';
+import { cartCopy, productCopy } from '@/content/shop';
 import { deliveryTitle } from '@/content/delivery';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -14,7 +14,14 @@ export default function ProductDetail() {
   const params = useSearchParams();
   const router = useRouter();
   const { add, ready } = useCart();
-  const product = readyMadeSets.find(set => set.id === params.get('item')) ?? readyMadeSets[0];
+  const setId = params.get('item');
+  const product = setId === null ? readyMadeSets[0] : readyMadeSets.find(set => set.id === setId);
+  if (!product) return <section className="wrapper section page-section stack">
+    <Breadcrumbs current={productCopy.notFound} ancestors={[catalogCrumb]} />
+    <h1 className="page-title">{productCopy.notFound}</h1>
+    <p>{productCopy.notFoundHint}</p>
+    <Link className="button button-black" href="/catalog">{cartCopy.backToCatalog}</Link>
+  </section>;
   const availability = getReadyMadeSetAvailability(product);
   const style = product.config.style;
   const buy = () => {
@@ -29,7 +36,7 @@ export default function ProductDetail() {
         <p className="eyebrow">{productCopy.setTitle}</p>
         <h1 className="page-title">{product.title}</h1>
         <p>{productCopy.sevenDice}</p>
-        <p>{productCopy.arrival}</p>
+        <p>{productCopy.previewPurchase}</p>
         <dl className="product-specs">
           <div><dt>{productCopy.material}</dt><dd>{materials.find(item => item.id === style.material)?.name}</dd></div>
           <div><dt>{productCopy.color}</dt><dd>{bodyColors.find(item => item.id === style.bodyColor)?.name}</dd></div>

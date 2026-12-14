@@ -115,6 +115,61 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
     const headingEmptyCart = () => until('document.querySelector("main .empty-state h2")?.textContent === "Пока ничего нет"');
     const atCart = () => until('location.pathname.endsWith("/cart/") && [...document.querySelectorAll("h2")].some(e=>e.textContent==="Итого без доставки")');
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
+
+    const heading = title => until('document.querySelector("h1")?.textContent.trim()==='+JSON.stringify(title));
+    await t.test('first visit keeps the hero action clear of the cookie notice and dock', async () => {
+      for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 568]]) {
+        await viewport(width, height);
+        await send('Storage.clearDataForOrigin', { origin: new URL(base).origin, storageTypes: 'local_storage' });
+        await open(''); await exists(notice);
+        await until('document.querySelector(".hero-action") !== null');
+        assert.equal(await evaluate('(' + (() => {
+          const action = document.querySelector('.hero-action');
+          const {x,y,width,height} = action.getBoundingClientRect();
+          return [.15, .5, .85].every(offset => action.contains(document.elementFromPoint(x + width / 2, y + height * offset)));
+        }).toString() + ')()'), true, 'hero action at ' + width + '×' + height);
+      }
+    });
+    await t.test('catalog photos fill the card inset and product gallery keeps separate media modes', async () => {
+      for (const width of [1440, 390]) {
+        await reset(width); await open('catalog/');
+        assert.equal(await evaluate('(' + (() => {
+          const card = document.querySelector('.product-grid .product');
+          const image = card.querySelector('.product-visual img');
+          const c = card.getBoundingClientRect(), i = image?.getBoundingClientRect();
+          return Boolean(i && i.left - c.left <= 2 && i.top - c.top <= 2 && c.right - i.right <= 2);
+        }).toString() + ')()'), true);
+        await open('product/?item=demo-1'); await heading('Набор 01');
+        await exists('main [aria-label="Формат просмотра"]');
+        await until('document.querySelector(".product-detail-main[data-view=photo] img")?.naturalWidth > 0');
+        const delta = await evaluate('(' + (() => {
+          const img = document.querySelector('.product-detail-main img');
+          const {width,height} = img.getBoundingClientRect();
+          return Math.abs(width / height - img.naturalWidth / img.naturalHeight);
+        }).toString() + ')()');
+        assert.ok(delta < 0.02);
+        await press('3D'); await absent('.product-detail-main[data-view=photo]');
+      }
+    });
+    await t.test('unknown set links do not substitute a different product', async () => {
+      await reset(390); await open('product/?item=missing-audit-set');
+      await heading('Набор не найден');
+      await absent('main .product-detail');
+      await press('Вернуться в каталог');
+      await heading('Наборы кубиков');
+    });
+    await t.test('legal pages share navigation and retain direct links', async () => {
+      await reset(390); await open('terms/');
+      for (const [route, button, title] of [
+        ['cookies', 'Cookies', 'Политика использования cookies'],
+        ['consent', 'Согласие', 'Согласие на обработку персональных данных'],
+        ['terms', 'Условия', 'Пользовательское соглашение'],
+      ]) {
+        await press(button); await heading(title);
+        assert.equal(await evaluate('document.querySelector(".legal-documents [aria-current=page]")?.textContent'), button);
+        assert.ok((await evaluate('location.pathname')).endsWith('/' + route + '/'));
+      }
+    });
     await t.test('random set is available on every desktop stage and preserves the current stage',async()=>{
       await reset(1440);
       await open('constructor/');
@@ -715,7 +770,6 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0,4).toString(),'glTF',shape);
       }
     });
-    const heading = title => until('document.querySelector("h1")?.textContent.trim()==='+JSON.stringify(title));
     const sceneEvaluate = evaluate;
     const sceneUntil = until;
     const step = n => until('location.pathname.endsWith("/constructor/") && document.querySelector("[data-dice-set-constructor]")?.dataset.step==='+JSON.stringify(String(n))+' && document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');

@@ -14,6 +14,7 @@
     padding-block: max(.5rem, env(safe-area-inset-top)) .5rem;
   }
   .storefront-shell .storefront-scroll { scrollbar-gutter: auto; scrollbar-width: none; }
+  .storefront-shell[data-home] .storefront-scroll { container-type: size; }
   .storefront-shell:not([data-home]) .storefront-scroll { scroll-snap-type: none; }
   .site-constructor .storefront-scroll { overflow: hidden; scrollbar-gutter: auto; }
   .site-constructor main {

@@ -1,6 +1,6 @@
 export const catalogCopy = {
   "title": "Наборы кубиков",
-  "intro": "Семь кубиков в едином стиле. Получение — от трёх дней.",
+  "intro": "Семь кубиков в едином стиле. Цены пробные, наличие уточняется. Корзина не оформляет заказ.",
   "all": "Весь каталог",
   "reelLabel": "Готовые наборы",
   "showcaseSubtitle": "Наборы кубиков для настольных ролевых игр"
@@ -59,7 +59,14 @@ export const productCopy = {
   "maximumSuffix": ": максимум 99 в корзине",
   "attributesPrefix": "7 кубиков · ",
   "loading": "Загрузка варианта…",
-  "fallbackTitle": "Набор"
+  "fallbackTitle": "Набор",
+  "notFound": "Набор не найден",
+  "notFoundHint": "Проверьте ссылку или выберите другой набор в каталоге.",
+  "previewPurchase": "Это образец. Цена пробная, добавление в корзину не оформляет заказ.",
+  "mediaModes": "Формат просмотра",
+  "photosMode": "Фото",
+  "videoMode": "Видео",
+  "modelMode": "3D"
 };
 
 export const cartCopy = {

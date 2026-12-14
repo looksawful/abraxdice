@@ -108,6 +108,7 @@ export default function CartView() {
           <h2 id="cart-total-heading">{cartCopy.total}</h2>
           <p className="cart-total" aria-live="polite">{formatSetPrice(total)}</p>
           <p className="checkout-note">{cartCopy.deliverySeparate} {!showingCheckout && <Link href="/delivery">{deliveryTitle}</Link>}</p>
+          {!showingCheckout && <p className="checkout-note">{cartCopy.notOpen}</p>}
         </div>
         <div className="checkout-actions stack">
           {showingCheckout ? <>

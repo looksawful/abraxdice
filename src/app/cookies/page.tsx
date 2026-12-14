@@ -1,12 +1,9 @@
 import { cookiesCopy } from '@/content/legal/cookies';
 import type { Metadata } from 'next';
-import Breadcrumbs from '@/components/Breadcrumbs';
+import LegalDocument from '@/components/LegalDocument';
 export const metadata: Metadata = { title: cookiesCopy.title };
 export default function LegalPage() {
-  return <article className="wrapper section page-section stack">
-    <Breadcrumbs current={cookiesCopy.title} />
-    <h1 className="page-title">{cookiesCopy.title}</h1>
-    <div className="prose">
+  return <LegalDocument title={cookiesCopy.title} document="/cookies">
       <p>{cookiesCopy.intro}</p>
       <h2>{cookiesCopy.storageTitle}</h2>
       <p>{cookiesCopy.storageText}</p>
@@ -16,6 +13,5 @@ export default function LegalPage() {
       <p>{cookiesCopy.settingsText}</p>
       <h2>{cookiesCopy.beforeLaunchTitle}</h2>
       <p>{cookiesCopy.beforeLaunchText}</p>
-    </div>
-  </article>;
+  </LegalDocument>;
 }

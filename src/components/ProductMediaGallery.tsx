@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { Orbit } from 'lucide-react';
 import { PlayIcon as Play } from '@heroicons/react/24/outline';
@@ -97,8 +97,12 @@ export default function ProductMediaGallery({ product }: { product: ReadyMadeSet
     setLightboxOpen(false);
   };
 
+  const firstPhoto = lightboxPhotos[0];
+  const firstVideo = related.videos.find(({ asset }) => !unavailable.includes(asset.id));
+  const photoStyle = activePhoto ? { '--gallery-photo-ratio': activePhoto.asset.width / activePhoto.asset.height } as CSSProperties : undefined;
   return <div className="product-detail-gallery">
-    <div className={'product-detail-main ' + styles.stage} data-media-id={activeMedia?.asset.id ?? representation.modelId ?? modelType}>
+    <div className={'product-detail-main ' + styles.stage} data-view={activePhoto ? 'photo' : undefined}
+      style={photoStyle} data-media-id={activeMedia?.asset.id ?? representation.modelId ?? modelType}>
       {activePhoto ? <button className="product-detail-photo-trigger" type="button"
         onClick={() => setLightboxOpen(true)} aria-label={productCopy.zoomPrefix + activePhoto.asset.alt}>
         <SampleImage src={mediaUrl(activePhoto.asset.src)} alt={activePhoto.asset.alt} width={activePhoto.asset.width}
@@ -122,6 +126,15 @@ export default function ProductMediaGallery({ product }: { product: ReadyMadeSet
         {representation.engraving === 'shape-only' && ' · ' + productCopy.shapeOnlyModel}
         {representation.posterFidelity === 'approximation' && ' · ' + productCopy.approximatePoster}
       </p>}
+
+    <div className={styles.mediaModes} role="group" aria-label={productCopy.mediaModes}>
+      {firstPhoto && <button type="button" aria-pressed={Boolean(activePhoto)}
+        onClick={() => setSelection({ kind: 'photo', id: firstPhoto.asset.id })}>{productCopy.photosMode}</button>}
+      {firstVideo && <button type="button" aria-pressed={Boolean(activeVideo)}
+        onClick={() => setSelection({ kind: 'video', id: firstVideo.asset.id })}>{productCopy.videoMode}</button>}
+      <button type="button" aria-pressed={showingModel}
+        onClick={() => setSelection({ kind: 'model' })}>{productCopy.modelMode}</button>
+    </div>
 
     <div className={'product-detail-thumbs cluster ' + styles.mediaStrip} role="group" aria-label={productCopy.photoView}>
       {related.photos.map(({ asset }, number) => {

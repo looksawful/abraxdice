@@ -125,15 +125,14 @@
     grid-template-areas: "photo photo" "copy action";
     align-items: end;
     gap: .5rem;
-    padding: .75rem;
     --surface-radius: 1.125rem;
   }
   .product-compact .product-media { grid-area: photo; }
-  .product-compact .product-visual { --frame-ratio: 196 / 153; --surface-radius: 1rem; }
-  .product-compact .product-copy { grid-area: copy; --stack-space: .35rem; padding: 0; }
+  .product-compact .product-visual { --frame-ratio: 196 / 153; }
+  .product-compact .product-copy { grid-area: copy; --stack-space: .35rem; padding: 0 0 var(--card-content-inset) var(--card-content-inset); }
   .product-compact .product-copy h3 { font-size: clamp(.9rem, 1.4vi, 1.15rem); }
   .product-compact .product-price { margin-block-start: 0; font-size: clamp(.95rem, 1.6vi, 1.25rem); }
-  .product-compact .product-actions { grid-area: action; }
+  .product-compact .product-actions { grid-area: action; padding-inline-start: 0; }
   .product-grid .product-compact .product-add {
     display: grid;
     place-items: center;
@@ -146,5 +145,5 @@
   }
   .product-grid .product-compact .product-add > .icon { display: block; --icon-size: 1rem; }
   .product-compact .product-add-label { display: none; }
-  .product-compact .product-add-count { position: absolute; inset: -.35rem -.35rem auto auto; }
+  .product-compact .product-add-count { position: absolute; inset: -.35rem calc(var(--card-content-inset) - .35rem) auto auto; }
 }
