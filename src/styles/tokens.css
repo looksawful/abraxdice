@@ -37,7 +37,8 @@
     --aurora-primary: var(--set-color);
     --aurora-secondary: var(--marker-color);
     --aurora-strength: 0.24;
-    --clr-accent: var(--marker-foreground, var(--marker-color));
+    /* UI labels and selection rings stay neutral; numeral pigments are still available. */
+    --clr-accent: var(--clr-white);
     /* Neutral primitives: light to dark. */
     --clr-neutral-100: #ffffff;
     --clr-neutral-200: #dddddd;
@@ -218,7 +219,6 @@
   }
   @supports (color: color-mix(in srgb, black, white)) {
     :root {
-      --clr-accent-on-light: color-mix(in srgb, var(--marker-color), var(--clr-black) 56%);
       --clr-accent-hover: color-mix(in srgb, var(--clr-accent), var(--clr-white) 12%);
       --clr-control-border: color-mix(in srgb, var(--clr-text) 50%, var(--clr-background));
       --clr-hover: color-mix(in srgb, var(--clr-text) 8%, var(--clr-background));
