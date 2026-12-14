@@ -186,8 +186,8 @@
 
     /* Safe fallbacks for browsers without color-mix(). */
     --clr-hover: #282828;
-    --clr-action: #46202e;
-    --clr-action-hover: #542032;
+    --clr-action: #460809;
+    --clr-action-hover: #540e0f;
     --clr-on-action: var(--clr-accent);
     --clr-focus: var(--clr-accent);
     --clr-accent-on-light: var(--clr-neutral-950);
@@ -222,8 +222,8 @@
       --clr-accent-hover: color-mix(in srgb, var(--clr-accent), var(--clr-white) 12%);
       --clr-control-border: color-mix(in srgb, var(--clr-text) 50%, var(--clr-background));
       --clr-hover: color-mix(in srgb, var(--clr-text) 8%, var(--clr-background));
-      --clr-action: color-mix(in srgb, var(--set-color) 25%, var(--clr-neutral-850));
-      --clr-action-hover: color-mix(in srgb, var(--set-color) 32%, var(--clr-neutral-850));
+      --clr-action: color-mix(in srgb, var(--atmosphere-pigment), var(--clr-black) 12%);
+      --clr-action-hover: color-mix(in srgb, var(--atmosphere-pigment), var(--clr-white) 2%);
     }
   }
   :root[data-set-ink="silver"] {
