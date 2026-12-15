@@ -51,7 +51,8 @@ export const deliveryCopy = {
   "openMap": "Открыть на карте",
   "conditionsTitle": "Условия доставки",
   "conditions": courier.name + ". Стоимость и срок уточним при заказе.",
-  "mapLabel": `Карта выхода № ${pickup.exit}. Для управления нажмите Enter или коснитесь карты`,
+  "mapActivate": "Управлять картой",
+  "mapDeactivate": "Отключить управление картой",
   "mapTitle": pickupLocation,
   "legacyLink": "Перейти к доставке"
 };

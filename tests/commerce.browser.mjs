@@ -226,6 +226,25 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await evaluate('document.querySelector(".home-drawer .mobile-dock-trigger").click()');
       await until('!document.querySelector(".topbar-menu").open');
     });
+    await t.test('delivery map activates deliberately and provides a keyboard exit', async()=>{
+      await reset(390); await open('delivery/');
+      await exists('button.delivery-map-activate');
+      assert.equal(await evaluate('document.querySelector(".delivery-map-frame").dataset.active'), 'false');
+      await evaluate('document.querySelector(".delivery-map-frame").dispatchEvent(new PointerEvent("pointermove",{pointerType:"mouse",movementX:8,bubbles:true}))');
+      assert.equal(await evaluate('document.querySelector(".delivery-map-frame").dataset.active'), 'false');
+      await press('Управлять картой');
+      await until('document.querySelector(".delivery-map-frame").dataset.active==="true"');
+      await evaluate('document.querySelector(".delivery-map-activate").focus()');
+      await until('document.querySelector(".delivery-map-frame").dataset.active==="true"');
+      assert.equal(await evaluate('document.querySelector(".delivery-map-activate").getAttribute("aria-pressed")'), 'true');
+      await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+      await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+      await until('document.querySelector(".delivery-map-frame").dataset.active==="false"');
+      await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
+      await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+      await until('document.querySelector(".delivery-map-frame").dataset.active==="true"');
+      await exists('.delivery-map-caption a[href^="https://yandex.ru/maps/"]');
+    });
     await t.test('constructor uses native DOM and leaves its scene on navigation', async()=>{
       for(const [width,height] of [[1440,900],[390,844]]){
         await reset(width);await viewport(width,height);await open('constructor/');
@@ -1120,8 +1139,10 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.equal(await total(),2800);
       await send('Page.reload'); await atCart(); await count(2);
       assert.equal(await total(),2800);
-      await press('Оформить заказ'); await heading('Оформление заказа');
+      await exists('.checkout-actions a[href="https://t.me/abrax_mgmt"]');
+      await press('Демо оформления'); await heading('Оформление заказа');
       await exists('form#set-checkout');
+      await exists('.checkout-actions a[href="https://t.me/abrax_mgmt"]');
       await until('document.activeElement?.textContent === "Оформление заказа"');
       for(const field of ['name','email','phone','address']) await exists(`#set-checkout [name=${field}][required]`);
       await exists('#set-checkout input[type=checkbox][required]');
@@ -1137,7 +1158,8 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         input.dispatchEvent(new Event('input', { bubbles: true }));
       })()`);
       await press('Вернуться в корзину'); await heading('Корзина');
-      await press('Оформить заказ'); await heading('Оформление заказа');
+      await exists('.checkout-actions a[href="https://t.me/abrax_mgmt"]');
+      await press('Демо оформления'); await heading('Оформление заказа');
       assert.equal(await evaluate('document.querySelector("#set-checkout [name=name]").value'), 'Тест');
       assert.equal(await total(),2800);
       await press('Вернуться в корзину'); await heading('Корзина');
@@ -1388,7 +1410,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await press('Добавить в корзину:',true);
         await open('cart/');
         await atCart();
-        await press('Оформить заказ');await heading('Оформление заказа');
+        await press('Демо оформления');await heading('Оформление заказа');
         assert.ok(await evaluate('!!document.querySelector(".storefront-scroll #set-checkout")&&!!document.querySelector(".cookie-notice")'));
         await press('Вернуться в корзину');await heading('Корзина');
       }

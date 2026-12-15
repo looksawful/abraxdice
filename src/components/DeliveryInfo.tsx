@@ -19,23 +19,18 @@ export default function DeliveryInfo() {
         <p><a href={orderTelegram.href}>{contactsCopy.action}: {orderTelegram.handle}</a></p>
       </div>
     </div>
-    <div className="delivery-map" onBlurCapture={event => {
-      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMapActive(false);
-    }}>
-      <div className="delivery-map-frame" tabIndex={0} role="group"
-        aria-label={deliveryCopy.mapLabel}
-        data-active={mapActive ? 'true' : 'false'}
-        onPointerMove={event => { if (event.pointerType === 'mouse' && Math.abs(event.movementX) + Math.abs(event.movementY) > 2) setMapActive(true); }}
-        onClick={() => setMapActive(true)}
-        onPointerLeave={() => setMapActive(false)}
-        onKeyDown={event => {
-          if (event.key === 'Escape') setMapActive(false);
-          if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-            event.preventDefault();
-            setMapActive(true);
-          }
-        }}
-        >
+    <div className="delivery-map">
+      <div className="delivery-map-frame" data-active={mapActive ? 'true' : 'false'}>
+        <button type="button" className="delivery-map-activate" aria-pressed={mapActive}
+          onClick={() => setMapActive(active => !active)}
+          onKeyDown={event => {
+            if (event.key === 'Escape' && mapActive) {
+              event.preventDefault();
+              setMapActive(false);
+            }
+          }}>
+          {mapActive ? deliveryCopy.mapDeactivate : deliveryCopy.mapActivate}
+        </button>
         <iframe title={deliveryCopy.mapTitle}
           src={pickupMap.embed}
           loading="lazy" tabIndex={mapActive ? 0 : -1} referrerPolicy="strict-origin-when-cross-origin" />

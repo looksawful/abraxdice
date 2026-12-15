@@ -3,6 +3,7 @@ import { consentCopy } from '@/content/legal/consent';
 import { cartCopy, checkoutFeedback, productCopy } from '@/content/shop';
 import { topbarCopy } from '@/content/common';
 import { deliveryTitle } from '@/content/delivery';
+import { orderTelegram, contactsCopy } from '@/content/contacts';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MinusIcon as Minus, PlusIcon as Plus, ShoppingBagIcon as ShoppingBag, ChevronLeftIcon as ChevronLeft, XMarkIcon as X, PencilIcon as Pencil } from '@heroicons/react/24/outline';
@@ -86,6 +87,7 @@ export default function CartView() {
     </div> : <div className="cart-layout" data-view={showingCheckout ? 'checkout' : 'basket'}>
       {showingCheckout ? <form id="set-checkout" className="checkout-form stack" onSubmit={event => event.preventDefault()}>
         <h2>{cartCopy.contactTitle}</h2>
+        <p className="checkout-note">{cartCopy.demoFormNote}</p>
         <label>{cartCopy.name}<input name="name" autoComplete="name" required value={fields.name} onChange={event => updateField('name', event.target.value)} /></label>
         <label>{cartCopy.email}<input name="email" type="email" autoComplete="email" required value={fields.email} onChange={event => updateField('email', event.target.value)} /></label>
         <label>{cartCopy.phone}<input name="phone" type="tel" autoComplete="tel" required value={fields.phone} onChange={event => updateField('phone', event.target.value)} /></label>
@@ -114,11 +116,12 @@ export default function CartView() {
           {!showingCheckout && <p className="checkout-note">{cartCopy.notOpen}</p>}
         </div>
         <div className="checkout-actions stack">
+          <a className="button button-black" href={orderTelegram.href}>{contactsCopy.action}</a>
           {showingCheckout ? <>
             <p className="checkout-note" role="status">{cartCopy.notOpen}</p>
             <button type="submit" form="set-checkout" className="button button-black" disabled>{cartCopy.submit}</button>
           </> : <>
-            <button type="button" className="button button-black" onClick={() => goToCheckout(true)}>{cartCopy.order}</button>
+            <button type="button" className="button button-outline" onClick={() => goToCheckout(true)}>{cartCopy.order}</button>
             <button type="button" className="text-action" onClick={clear}>{cartCopy.clear}</button>
           </>}
         </div>
