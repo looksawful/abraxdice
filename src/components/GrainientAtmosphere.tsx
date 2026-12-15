@@ -49,9 +49,9 @@ export default function GrainientAtmosphere() {
     gl.bindVertexArray(vao);
     const names = ['iResolution', 'iTime', 'uColor1', 'uColor2', 'uColor3', 'uBlendAngle', 'uCenterOffset'];
     const settings = {
-      uTimeSpeed: .12, uColorBalance: -.06, uWarpStrength: .9, uWarpFrequency: 5,
-      uWarpSpeed: 1.2, uWarpAmplitude: 11, uBlendSoftness: .18, uRotationAmount: 100,
-      uNoiseScale: 2, uGrainAmount: .016, uGrainScale: 2, uGrainAnimated: 0,
+      uTimeSpeed: .48, uColorBalance: -.06, uWarpStrength: 1.3, uWarpFrequency: 7,
+      uWarpSpeed: 1.6, uWarpAmplitude: 7.5, uBlendSoftness: .18, uRotationAmount: 150,
+      uNoiseScale: 2, uGrainAmount: .048, uGrainScale: 1, uGrainAnimated: 0,
       uContrast: 1, uGamma: 1, uSaturation: 1, uZoom: 1,
     };
     const uniforms = Object.fromEntries([...names, ...Object.keys(settings)].map(name => [name, gl.getUniformLocation(program, name)]));

@@ -63,7 +63,19 @@ void mainImage(out vec4 o, vec2 C){
   vec3 layer2=mix(colOrg,colLav,S(edge0,edge1,blendX));
   vec3 col=mix(layer1,layer2,(1.0-S(v1,v0,tuv.y)));
 
-  vec2 grainUv=uv*max(uGrainScale,0.001);
+  // Keep the theme light inside an asymmetric, domain-warped ribbon.
+  // Leave the rest of the stage in the original depth color.
+  vec2 p=uv-vec2(ratio>1.0?0.61:0.50,ratio>1.0?0.52:0.62);
+  float sweep=0.18*sin(p.x*7.0+warpTime*0.65)+0.19*p.x;
+  float fold=0.095*sin(tuv.x*9.0+tuv.y*5.0-warpTime*0.70);
+  float seam=p.y-sweep-fold;
+  float ribbon=1.0-S(0.025,0.205,abs(seam));
+  float echo=(1.0-S(0.015,0.12,abs(seam+0.19+0.06*sin(p.x*10.0+warpTime))))*0.24;
+  float envelope=1.0-S(0.17,0.59,length(p*vec2(1.12,0.95)));
+  float light=clamp((ribbon+echo)*envelope,0.0,1.0);
+  col=mix(colDark,mix(colLav,col,0.22),light);
+
+  vec2 grainUv=floor(C/max(uGrainScale,1.0));
   if(uGrainAnimated>0.5){grainUv+=vec2(iTime*0.05);}
   float grain=fract(sin(dot(grainUv,vec2(12.9898,78.233)))*43758.5453);
   col+=(grain-0.5)*uGrainAmount;

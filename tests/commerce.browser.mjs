@@ -128,13 +128,28 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         const hex=getComputedStyle(host).getPropertyValue('--atmosphere-pigment').trim().slice(1);
         const expected=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255);
         const actual=Array.from(uniform('uColor1'));
+        const shade=Array.from(uniform('uColor3'));
+        const axis=actual.map((v,i)=>v-shade[i]);
+        const norm=axis.reduce((sum,v)=>sum+v*v,0);
+        // Read a fresh shader frame, independent of the composited dice and text.
+        gl.drawArrays(gl.TRIANGLES,0,3);
+        const pixels=new Uint8Array(canvas.width*canvas.height*4);
+        gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+        let dark=0,accent=0,count=0,signature=0;
+        for(let y=4;y<canvas.height;y+=8)for(let x=4;x<canvas.width;x+=8){
+          const offset=(y*canvas.width+x)*4;
+          const weight=axis.reduce((sum,v,i)=>sum+v*(pixels[offset+i]/255-shade[i]),0)/Math.max(norm,.00001);
+          dark+=Number(weight<.30);accent+=Number(weight>.55);count++;
+          signature+=weight*(1+x+y*canvas.width);
+        }
         const r=canvas.getBoundingClientRect(),p=host.getBoundingClientRect();
         return {width:canvas.width,height:canvas.height,theme:host.dataset.setColor,
           palette:actual,themeMatches:expected.every((v,i)=>Math.abs(v-actual[i])<.001),
           covers:Math.abs(r.width-p.width)<2&&Math.abs(r.height-p.height)<2,
-          time:uniform('iTime'),opacity:getComputedStyle(canvas).opacity};
+          time:uniform('iTime'),opacity:getComputedStyle(canvas).opacity,
+          darkShare:dark/count,accentShare:accent/count,signature};
       }).toString()+')()');
-      const check=async()=>{await ready();const a=await inspect();assert.ok(a.themeMatches&&a.covers&&a.width*a.height<=360000&&a.opacity==='1',JSON.stringify(a));return a;};
+      const check=async()=>{await ready();const a=await inspect();assert.ok(a.themeMatches&&a.covers&&a.width*a.height<=360000&&a.opacity==='1'&&a.darkShare>=.60&&a.accentShare>=.03&&a.accentShare<=.35,JSON.stringify(a));return a;};
       await check();
       await evaluate('window.originalAtmosphere=document.querySelector(".grainient-atmosphere"); true');
       for(const color of ['Зелёный','Синий','Фиолетовый','Красный']){
@@ -147,7 +162,9 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       }
       await viewport(1440);
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
-      await delay(400);const before=(await inspect()).time;await delay(400);assert.ok((await inspect()).time>before);
+      await delay(400);const before=await inspect();await delay(800);const after=await inspect();
+      assert.ok(after.time>before.time&&Math.abs(after.signature-before.signature)>100);
+      assert.ok(after.darkShare>=.60&&after.accentShare<=.35);
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
       await delay(100);const frozen=(await inspect()).time;await delay(300);assert.equal((await inspect()).time,frozen);
       await open('constructor/');
