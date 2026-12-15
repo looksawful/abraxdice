@@ -194,7 +194,8 @@ test('hover photos are distinct real files and the catalog enables only a comple
     assert.ok(!readyMadeSets.some(set => set.photo.source.sha256 === photo.source.sha256));
   }
   const enabled = readyMadeSets.flatMap(set => hoverPhotoForSet(set.id) ?? []);
-  assert.ok(enabled.length === 0 || enabled.length === readyMadeSets.length);
+  assert.equal(enabled.length, readyMadeSets.length);
+  assert.ok(enabled.every(photo => photo.format === 'group'));
   assert.ok(new Set(enabled.map(photo => photo.format)).size <= 1);
 });
 
