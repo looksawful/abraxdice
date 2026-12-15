@@ -1,0 +1,35 @@
+1:"$Sreact.fragment"
+2:"/abraxdice/_next/static/chunks/1mbfhr1crzdof.js"
+3:"/abraxdice/_next/static/chunks/004tp9sfh_dbh.js"
+4:"/abraxdice/_next/static/chunks/1k8ub3imcvo85.js"
+5:I[99214,["$2","$3","$4"],"default"]
+6:I[39756,["$2","$3","$4"],"default"]
+7:I[37457,["$2","$3","$4"],"default"]
+e:I[22016,["$2","$3","$4"],""]
+15:"ViewportBoundary"
+16:I[97367,["$2","$3","$4"],"$15"]
+17:"MetadataBoundary"
+18:I[97367,["$2","$3","$4"],"$17"]
+19:"$Sreact.suspense"
+:HL["/abraxdice/_next/static/chunks/08kfj7_db0gu0.css","style"]
+9:X
+c:X
+c:C
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","section",null,{"className":"wrapper cart-page stack","children":[["$","$Le",null,{"className":"cart-back","href":"/checkout","children":[["$","svg",null,{"xmlns":"http://www.w3.org/2000/svg","fill":"none","viewBox":"0 0 24 24","strokeWidth":1.5,"stroke":"currentColor","aria-hidden":"true","data-slot":"icon","className":"icon","children":[null,["$","path",null,{"strokeLinecap":"round","strokeLinejoin":"round","d":"M15.75 19.5 8.25 12l7.5-7.5"}]]}],"Вернуться к оформлению"]}],["$","h1",null,{"className":"page-title","children":"Оплата заказа"}],["$","p",null,{"className":"checkout-note","children":"Это прототип. Данные не принимаются, заказ и оплата недоступны."}],["$","div",null,{"className":"cart-layout","data-view":"checkout","children":[["$","section",null,{"className":"checkout-form stack","aria-labelledby":"demo-card-title","children":[["$","h2",null,{"id":"demo-card-title","children":"Способ оплаты"}],["$","p",null,{"children":[["$","svg",null,{"xmlns":"http://www.w3.org/2000/svg","fill":"none","viewBox":"0 0 24 24","strokeWidth":1.5,"stroke":"currentColor","aria-hidden":"true","data-slot":"icon","className":"icon","children":[null,["$","path",null,{"strokeLinecap":"round","strokeLinejoin":"round","d":"M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"}]]}]," ","Банковская карта"]}],["$","p",null,{"className":"checkout-note","children":"Это макет экрана оплаты. Ввод данных карты недоступен."}]]}],["$","aside",null,{"className":"cart-summary stack","aria-labelledby":"demo-summary-title","children":["$Lf","$L10","$L11"]}]]}],"$L12"]}],null,"$L13"]}],"p":"$@14","v":null,"s":"$9"}}]]
+a:[["children",{"s":"payment","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@b","v":"$c","s":"$9"},"c":"$Qd"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/abraxdice/_next/static/chunks/08kfj7_db0gu0.css","precedence":"next"}],["$","script","script-0",{"src":"/abraxdice/_next/static/chunks/1mbfhr1crzdof.js","async":true}],["$","script","script-1",{"src":"/abraxdice/_next/static/chunks/004tp9sfh_dbh.js","async":true}],["$","script","script-2",{"src":"/abraxdice/_next/static/chunks/1k8ub3imcvo85.js","async":true}]],["$","html",null,{"lang":"ru","data-theme":"dark","data-set-color":"red","data-set-ink":"gold","suppressHydrationWarning":true,"children":[["$","head",null,{"children":["$","script",null,{"dangerouslySetInnerHTML":{"__html":"\n        try {\n          const [color, ink] = localStorage.getItem(\"abraxdice:set-accent:v1\")?.split(':') ?? [];\n          if ([\"black\",\"green\",\"red\",\"blue\",\"purple\",\"amber\",\"clear\",\"water-blue\",\"water-turquoise\",\"yellow\",\"brown\",\"warm-red\"].includes(color)) {\n            const theme = document.documentElement.dataset;\n            const inks = [\"gold\",\"silver\",\"white\",\"black\"];\n            theme.setColor = color;\n            if (inks.includes(ink)) theme.setInk = ink;\n            else theme.setInk = \"gold\";\n          }\n        } catch {}\n      "}}]}],["$","body",null,{"children":["$","$L5",null,{"children":["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]]}]]}],"p":"$@8","v":null,"s":"$9"},"c":"$Qa"},"h":{"r":["$","$1","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"abraxdice | Кубики"}],["$","meta","1",{"name":"robots","content":"noindex, nofollow"}]]}]}],null]}],null]}],"p":"$@1a","v":null,"s":"$9"}},"a":"$@1b","u":"$@1c","b":"fgcOq7q9XCwsiLVEsf28J"}
+1d:I[97367,["$2","$3","$4"],"OutletBoundary"]
+f:["$","h2",null,{"id":"demo-summary-title","children":"Итоги заказа"}]
+10:["$","p",null,{"className":"checkout-note","children":"Никаких списаний. Сумма не выставляется."}]
+11:["$","div",null,{"className":"checkout-actions stack","children":["$","button",null,{"className":"button button-black","type":"button","disabled":true,"children":"Оплатить"}]}]
+12:["$","nav",null,{"className":"cluster","aria-label":"Сценарии оформления","children":[["$","p",null,{"className":"checkout-note","children":["Сценарии оформления",":"]}],[["$","$Le","loading",{"className":"checkout-demo-link","href":"/cart?preview=loading","children":"Загрузка"}],["$","$Le","sending",{"className":"checkout-demo-link","href":"/cart?preview=sending","children":"Отправка"}],["$","$Le","success",{"className":"checkout-demo-link","href":"/cart?preview=success","children":"Успех"}],["$","$Le","failure",{"className":"checkout-demo-link","href":"/cart?preview=failure","children":"Ошибка"}],["$","$Le","validation",{"className":"checkout-demo-link","href":"/cart?preview=validation","children":"Проверка полей"}]]]}]
+13:["$","$L1d",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1e"}]}]
+9:300
+1e:null
+1c:true
+9:C
+1b:0
+b:"$undefined"
+8:"$undefined"
+1a:"$undefined"
+14:"$undefined"
