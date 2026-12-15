@@ -913,7 +913,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await sceneUntil('document.querySelector(".scene .die[data-load-state=ready]") || document.querySelector(".scene .die[data-load-state=fallback] img")?.complete');
       assert.ok(await fits());
     };
-    await t.test('desktop fillers form a unique 2 by 2 grid and keep selection across layouts',async()=>{
+    await t.test('desktop fillers form a unique three-item grid and keep selection across layouts',async()=>{
       await reset(1440);
       await open('constructor/?stage=5');await step(5);
       await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics?.fillerLayout==="grid"');
@@ -929,14 +929,14 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
               rects:[...root.querySelectorAll('.picker-item')].map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,inside:r.left>=bounds.left&&r.right<=bounds.right+.5&&r.top>=bounds.top&&r.bottom<=bounds.bottom+.5}}),
               overflow:root.scrollHeight>root.clientHeight||root.scrollWidth>root.clientWidth};
           })()`);
-          assert.deepEqual(layout.ids,['none','glow','moss','foil']);
+          assert.deepEqual(layout.ids,['none','glow','foil']);
           assert.equal(layout.overflow,false,`${width}x${height} ${motion}`);
           assert.ok(layout.rects.every(r=>r.inside));
-          assert.equal(layout.rects[0].y,layout.rects[1].y);assert.equal(layout.rects[2].y,layout.rects[3].y);
+          assert.equal(layout.rects[0].y,layout.rects[1].y);
           assert.ok(layout.rects[0].x<layout.rects[1].x&&layout.rects[0].y<layout.rects[2].y);
         }
       }
-      for(const id of ['none','glow','moss','foil']){
+      for(const id of ['none','glow','foil']){
         await sceneEvaluate('document.getElementById("filler-'+id+'").click()');
         await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==='+JSON.stringify(id));
         assert.equal(await price(),id==='none'?700:1400);
@@ -944,8 +944,8 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await sceneSelect('filler','none');
       await key('ArrowRight',39);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="glow"');
       await key('ArrowRight',39);assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'glow');
+      await key('ArrowLeft',37);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="none"');
       await key('ArrowDown',40);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="foil"');
-      await key('ArrowLeft',37);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="moss"');
       await key('Home',36);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="none"');
       await key('End',35);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="foil"');
       const point=await evaluate(`(()=>{const r=document.querySelector('.filler-options').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
@@ -955,8 +955,32 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'foil');
       await viewport(1440,900);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.fillerLayout==="grid"');
       assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'foil');
-      assert.equal(await sceneEvaluate('document.querySelectorAll(".filler-options .picker-item").length'),4);
+      assert.equal(await sceneEvaluate('document.querySelectorAll(".filler-options .picker-item").length'),3);
     });
+
+    await t.test('mobile dock labels have readable sizes and fit at 320px',async()=>{
+      await reset(320);
+      for(const width of [320,390,768]){
+        await viewport(width);await open('delivery/');
+        await evaluate('document.fonts.ready.then(()=>true)');
+        const labels=await evaluate('JSON.stringify([...document.querySelectorAll(".mobile-dock a")].filter(e=>e.offsetHeight>0).map(e=>({label:e.textContent,size:parseFloat(getComputedStyle(e).fontSize),fits:e.scrollWidth<=e.clientWidth+1,height:e.offsetHeight})))');
+        assert.equal(JSON.parse(labels).length,4);
+        assert.ok(JSON.parse(labels).every(e=>e.size>=12&&e.fits&&e.height>=44),labels);
+      }
+    });
+    await t.test('legacy moss draft is readable and can be repaired on the last step',async()=>{
+      await reset(390);
+      await evaluate('sessionStorage.setItem("abraxdice:set-draft:v2:create",JSON.stringify({color:"red",font:"nova-flat",ink:"gold",filler:"moss",d4Variant:0}))');
+      await open('constructor/');await step(1);
+      await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="moss"');
+      await until('document.body.textContent.includes("Этот наполнитель больше недоступен")');
+      for(let n=2;n<=5;n++){await press('Далее');await step(n)}
+      assert.equal(await evaluate('document.querySelector(".constructor-purchase > .button-fill").disabled'),true);
+      await sceneSelect('filler','foil');
+      await until('document.querySelector(".constructor-purchase > .button-fill").disabled===false');
+      await until('!document.body.textContent.includes("Этот наполнитель больше недоступен")');
+    });
+
     await t.test('constructor response includes its copy before scripts run', async () => {
       const url = new URL('constructor/', base).href;
       const copy = await evaluate('(async () => { const response = await fetch(' + JSON.stringify(url) + ');'

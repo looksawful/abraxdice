@@ -36,7 +36,7 @@
     text-decoration: none;
   }
   .bento-tile h3 { font: 400 clamp(1rem, 2.4cqi, 2rem)/1.12 var(--ff-hero-display); text-wrap: balance; }
-  .bento-tile p { color: var(--clr-text-muted); font-size: clamp(.75rem, 1.9cqi, var(--fs-small)); line-height: 1.25; }
+  .bento-tile p { color: var(--clr-text-muted); font-size: clamp(var(--fs-caption), 1.9cqi, var(--fs-small)); line-height: 1.25; }
   .bento-build {
     grid-area: build;
     align-content: start;

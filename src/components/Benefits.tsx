@@ -8,7 +8,7 @@ import { mediaUrl } from '@/lib/catalogMedia';
 import { availableBodyColors, availableFillers, numeralColors, numeralFonts, fillerPreviewImage, createSetDraft, diceCatalog, getSetModel, setThumbnail } from '@/lib/setPrototype';
 import PrototypeDie from './PrototypeDie';
 
-const bentoFillers = availableFillers.filter(option => option.id !== 'moss');
+const bentoFillers = availableFillers;
 const bentoColors = ['red', 'green', 'blue', 'purple', 'black', 'amber', 'clear'].flatMap(id =>
   availableBodyColors.filter(color => color.id === id));
 

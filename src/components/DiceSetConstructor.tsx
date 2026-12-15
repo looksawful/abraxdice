@@ -126,13 +126,14 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
         <summary aria-label={constructorCopy.helpLabel} title={constructorCopy.helpLabel}><span>{stages[stage].question}</span></summary>
         <div><strong>{constructorCopy.helpTitle}</strong><p>{constructorCopy.helpText}</p><Link href="/contacts">{constructorCopy.contact}</Link></div>
       </details>
-      <button type="button" className="button button-fill" data-edit-action={editId && stage===4 ? "" : undefined} disabled={!canFinish} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?constructorCopy.save:constructorCopy.buy):constructorCopy.next}</button>
+      <button type="button" className="button button-fill" data-edit-action={editId && stage===4 ? "" : undefined} disabled={stage===4?!canFinish:!ready||Boolean(error)} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?constructorCopy.save:constructorCopy.buy):constructorCopy.next}</button>
       <div className="constructor-step-progress" role="progressbar" aria-label={sceneCopy.steps}
         aria-valuemin={1} aria-valuemax={stages.length} aria-valuenow={stage+1} aria-valuetext={stages[stage].label}>
         {stages.map(({id},index)=><span key={id} aria-hidden="true" data-current={stage===index}/>)}
       </div>
       <strong className="constructor-sr-only" aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
       {!availableBodyColors.some(color=>color.id===draft.style.bodyColor)&&<p role="status">{constructorCopy.unavailableColor}</p>}
+      {!availableFillers.some(filler=>filler.id===draft.style.filler)&&<p role="status">{constructorCopy.unavailableFiller}</p>}
       {error&&<p role="alert">{error}</p>}
     </div>
   </section>;

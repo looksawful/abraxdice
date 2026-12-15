@@ -154,7 +154,7 @@ test('custom configurations reuse the same media relation without inventing a pr
 
 test('variant counts use the existing option vocabularies; retained fillers are readable but not offered', () => {
   assert.deepEqual(catalogVariationSummary(), {
-    orderableConfigurations: 896, allStoredConfigurations: 4992, shapeFontCombinations: 32, authoredEngravings: 28,
+    orderableConfigurations: 672, allStoredConfigurations: 4992, shapeFontCombinations: 32, authoredEngravings: 28,
   });
   const config = createSetDraft();
   config.style.filler = 'glass';

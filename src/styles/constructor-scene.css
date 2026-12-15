@@ -70,7 +70,7 @@ background-blend-mode:exclusion,difference,normal;}
 :where(.constructor-scene) .picker-track.is-dragging{scroll-snap-type:none;cursor:grabbing}
 :where(.constructor-scene) .picker-item{flex:0 0 var(--slot);width:var(--slot);min-width:0;scroll-snap-align:center;scroll-snap-stop:normal;display:grid;place-items:center;gap:2px;cursor:pointer;user-select:none;color:inherit}
 :where(.constructor-scene) .picker-face{display:block;scale:var(--picker-scale,1);transform-origin:center;transition:none;pointer-events:none}
-:where(.constructor-scene) .picker-label{font-size:10px;line-height:1.15;text-align:center;opacity:.55;pointer-events:none}
+:where(.constructor-scene) .picker-label{font-size:var(--fs-caption);line-height:1.2;text-align:center;color:var(--clr-text-muted);pointer-events:none}
 :where(.constructor-scene) .picker-item[data-selected=true] .picker-label{opacity:1}
 :where(.constructor-scene) .color-token{flex:0 0 var(--slot);width:var(--slot);height:68px;display:grid;place-items:center;scroll-snap-align:center;scroll-snap-stop:normal;padding:0;border:0;background:transparent;color:inherit;border-radius:var(--radius-picker)}
 :where(.constructor-scene) .color-token .picker-face{display:block;width:clamp(37px,12.15cqw,48px);aspect-ratio:1;border-radius:var(--radius-button);background:var(--swatch);box-shadow:var(--shadow-swatch);transition:none}
