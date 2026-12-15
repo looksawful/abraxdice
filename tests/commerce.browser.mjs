@@ -117,6 +117,25 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
 
     const heading = title => until('document.querySelector("h1")?.textContent.trim()==='+JSON.stringify(title));
+    await t.test('Bento specimens match the approved design and fit every breakpoint',async()=>{
+      await reset(1440);
+      await exists('.bento-fonts .bento-ink-samples');
+      for(const width of [1920,1440,1076,768,600,390,320]){
+        await viewport(width);await evaluate('document.fonts.ready.then(()=>true)');
+        const result=await evaluate('('+(()=>{
+          const grid=document.querySelector('.home-bento-grid'),r=grid.getBoundingClientRect();
+          const groups=['.bento-fillers .bento-filler-samples','.bento-colors .bento-body-samples','.bento-fonts .bento-font-samples','.bento-fonts .bento-ink-samples'];
+          const counts=groups.map(s=>document.querySelector(s)?.children.length);
+          const named=groups.every(s=>{const el=document.querySelector(s);return el?.getAttribute("role")==="img"&&!!el.getAttribute("aria-label")});
+          const fits=[...grid.querySelectorAll('.bento-specimens,h2,h3,p,strong,.bento-shape-choices')].every(e=>{const a=e.getBoundingClientRect(),b=e.closest('.bento-tile').getBoundingClientRect();return a.left>=b.left-.5&&a.right<=b.right+.5&&a.top>=b.top-.5&&a.bottom<=b.bottom+.5});
+          const buttons=[...grid.querySelectorAll('.bento-shape-choices button')].map(e=>Math.min(e.offsetWidth,e.offsetHeight));
+          const opening=document.querySelector('.bento-die').getBoundingClientRect();
+          return {counts,named,fits,buttons,overflow:document.documentElement.scrollWidth>innerWidth||grid.scrollWidth>grid.clientWidth+1,clipped:opening.left<r.left||opening.right>r.right};
+        }).toString()+')()');
+        assert.deepEqual(result.counts,[3,7,4,4]);
+        assert.ok(result.named&&result.fits&&!result.overflow&&!result.clipped&&result.buttons.every(n=>n>=44),JSON.stringify({width,...result}));
+      }
+    });
     await t.test('first visit keeps the hero action clear of the cookie notice and dock', async () => {
       for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 568]]) {
         await viewport(width, height);
@@ -1167,15 +1186,24 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await press('Уменьшить количество наборов'); await count(0); await heading('Корзина');
       await until('document.body.innerText.includes("Пока ничего нет")');
     });
-    await t.test('checkout examples are labeled, fit mobile and never submit an order', async()=>{
-      await reset(390);
-      for (const [state,title] of [['success','Спасибо за заявку'],['failure','Не удалось отправить заявку'],['validation','Проверьте данные'],['sending','Отправляем заявку']]) {
-        await open('cart/?preview='+state);
-        await exists('.checkout-status[data-state="'+state+'"]');
-        assert.equal(await evaluate('document.querySelector("#checkout-status-title").textContent'),title);
-        assert.equal(await evaluate('document.querySelector(".checkout-preview-label").textContent'),'Демонстрация сценария');
-        assert.equal(await fits(),true);
-        assert.equal(await evaluate('!!document.querySelector("button[form=set-checkout]")'),false);
+    await t.test('checkout examples are labeled, fit every breakpoint and never submit an order', async()=>{
+      await reset(390);await open('cart/');await headingEmptyCart();
+      const states=[['loading','Загружаем корзину'],['success','Спасибо за заявку'],['failure','Не удалось отправить заявку'],['validation','Проверьте данные'],['sending','Отправляем заявку']];
+      for(const width of [1440,768,390,320]){
+        await viewport(width);
+        for(const [state,title] of states){
+          await open('cart/?preview='+state);
+          await until('document.querySelector(".checkout-status")?.dataset.state==='+JSON.stringify(state)+' && !!document.querySelector(".checkout-preview-label")');
+          assert.equal(await evaluate('document.querySelector("#checkout-status-title").textContent'),title);
+          assert.equal(await evaluate('document.querySelector(".checkout-preview-label").textContent'),'Демонстрация сценария');
+          assert.ok(await fits(),width+' '+state);
+          assert.equal(await evaluate('!!document.querySelector("button[form=set-checkout]:not([disabled])")'),false);
+        }
+        for(const route of ['checkout/','payment/']){
+          await open(route);assert.ok(await fits(),width+' '+route);
+          assert.ok(await evaluate('document.querySelector("main").textContent.includes("Это прототип")'));
+          assert.equal(await evaluate('!!document.querySelector("main button[type=submit]:not([disabled]), main input:not([disabled]), main textarea:not([disabled])")'),false);
+        }
       }
     });
     await t.test('mobile set configuration, persisted style, price, editing and removal',async()=>{

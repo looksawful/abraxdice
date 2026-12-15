@@ -8,7 +8,7 @@
     --bento-gap: .75rem;
     --bento-pad: clamp(.625rem, 4cqi, 1rem);
     --bento-top: 11rem;
-    --bento-bottom: 11.5rem;
+    --bento-bottom: 16.875rem;
     --bento-extra: 13.125rem;
     --bento-opening: min(9rem, 42cqi);
     --bento-center: calc(var(--bento-top) + var(--bento-gap) / 2);
@@ -19,7 +19,7 @@
   .home-bento-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: var(--bento-top) var(--bento-bottom) repeat(2, var(--bento-extra));
+    grid-template-rows: var(--bento-top) var(--bento-bottom) repeat(2, minmax(var(--bento-extra), auto));
     grid-template-areas: "build build" "fillers colors" "intro shapes" "delivery fonts";
     gap: var(--bento-gap);
     /* Cut the tiles without masking the separate interactive canvas. */
@@ -36,7 +36,7 @@
     text-decoration: none;
   }
   .bento-tile h3 { font: 400 clamp(1rem, 2.4cqi, 2rem)/1.12 var(--ff-hero-display); text-wrap: balance; }
-  .bento-tile p { color: var(--clr-text-muted); font-size: clamp(.75rem, 1.9cqi, .875rem); line-height: 1.25; }
+  .bento-tile p { color: var(--clr-text-muted); font-size: clamp(.75rem, 1.9cqi, var(--fs-small)); line-height: 1.25; }
   .bento-build {
     grid-area: build;
     align-content: start;
@@ -55,14 +55,14 @@
   .bento-shape-choices {
     display: flex;
     flex-wrap: wrap;
-    max-inline-size: 8.75rem;
+    max-inline-size: 12rem;
     justify-content: center;
     gap: .25rem;
   }
   .bento-shape-choices button {
     display: grid;
     place-items: center;
-    inline-size: clamp(1.75rem, 8cqi, 2rem);
+    inline-size: 2.75rem;
     aspect-ratio: 1;
     border: 0;
     border-radius: 50%;
@@ -80,6 +80,30 @@
   .bento-colors { grid-area: colors; align-content: end; background-color: var(--atmosphere-pigment); }
   .bento-colors p { color: var(--clr-white); opacity: .8; }
   .bento-fonts { grid-area: fonts; align-content: start; }
+  .bento-specimens { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-inline-size: 0; }
+  .bento-filler-samples img {
+    display: block; inline-size: clamp(1.5rem, 9cqi, 3.375rem); aspect-ratio: 1;
+    block-size: auto; object-fit: cover; border-radius: 50%;
+  }
+  .bento-body-samples span, .bento-ink-samples span {
+    display: block; inline-size: clamp(1.125rem, 6cqi, 1.5rem); aspect-ratio: 1;
+    border-radius: 50%; border: 1px solid rgb(255 255 255 / .22);
+  }
+  .bento-font-samples { display: grid; grid-template-columns: repeat(2, minmax(0, 3rem)); }
+  /* The numeral atlas has 8 columns and 4 rows; 20 is cell (4, 2). */
+  .bento-font-samples span {
+    display: block; inline-size: 100%; aspect-ratio: 1;
+    background-repeat: no-repeat; background-size: 800% 400%;
+    background-position: 57.142857% 66.666667%;
+  }
+  .bento-body-samples { display: grid; grid-template-columns: repeat(4, minmax(0, 1.5rem)); }
+  .bento-body-samples span { inline-size: 100%; }
+  @container bento (width >= 600px) {
+    .bento-body-samples { grid-template-columns: repeat(7, minmax(0, 1.5rem)); }
+  }
+  @container bento (600px <= width < 1024px) {
+    .bento-font-samples { grid-template-columns: repeat(4, minmax(0, 3rem)); }
+  }
   .bento-die {
     position: absolute;
     inset: var(--bento-center) auto auto 50%;
@@ -95,13 +119,13 @@
       --bento-gap: 1rem;
       --bento-pad: 1.25rem;
       --bento-top: 14.5rem;
-      --bento-bottom: 15.5rem;
+      --bento-bottom: 19.125rem;
       --bento-extra: 15.5rem;
       --bento-opening: 14rem;
     }
     .bento-build h2 { font-size: 2.375rem; }
     .bento-tile h3 { font-size: 1.375rem; }
-    .bento-shape-choices { max-inline-size: none; }
+
   }
   @container bento (width >= 1024px) {
     .home-bento {
@@ -119,8 +143,8 @@
     .bento-build { padding-block-start: clamp(1.3rem, 3.8cqi, 2.7rem); }
     .bento-build h2 { font-size: clamp(2.375rem, 4.7cqi, 3.3125rem); }
     .bento-tile h3 { font-size: clamp(1.375rem, 2.4cqi, 2rem); }
-    .bento-shape-choices { flex-wrap: nowrap; }
-    .bento-shape-choices button { inline-size: min(1.625rem, calc((100% - 1.5rem) / 7)); }
+
+
   }
   .ready-made-compact {
     --sets-grid-width: 59.5rem;

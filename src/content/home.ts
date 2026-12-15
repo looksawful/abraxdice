@@ -25,7 +25,8 @@ export const bentoCopy = {
   fillersTitle: 'Наполнители',
   fillers: 'Поталь, люминофор или чистая смола.',
   colorsTitle: 'Цвета',
-  colors: 'Выбери цвет корпуса и цвет цифр.',
+  colors: 'Выбери цвет корпуса.',
+  inkLabel: 'Цвет цифр',
   fontsTitle: 'Шрифты',
   fonts: 'Цифры на гранях: ' + numeralFonts.length + ' шрифта на выбор.',
 } as const;
