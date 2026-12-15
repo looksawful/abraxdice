@@ -133,6 +133,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
         {!isHome && !isConstructor && !['/cart', '/checkout', '/payment'].includes(path) && <div className="site-aurora" aria-hidden="true" />}
         <header className="topbar topbar-surface topbar-home">
           <div className="topbar-inner">
+            {isHome && <ScrollProgress scrollerRef={storefrontScroll} />}
             <Link href="/cart" className="cart-shortcut topbar-cart" aria-label={topbarCopy.cartCountPrefix + count}
               aria-current={path === '/cart' ? 'page' : undefined}>
               <ShoppingBag className="icon" aria-hidden="true" />
@@ -145,7 +146,6 @@ function SiteChrome({ children }: { children: ReactNode }) {
           role={isConstructor ? undefined : 'region'} aria-label={isConstructor ? undefined : navigationCopy.contentLabel}>
           {content}
         </div>
-        {isHome && <ScrollProgress scrollerRef={storefrontScroll} />}
         <CookieBanner />
         <MobileDock path={path} open={false} onToggle={openMenu} />
         <dialog id="site-menu" ref={menuDialog} className="topbar-menu home-drawer" aria-label={navigationCopy.mainLabel}

@@ -32,7 +32,10 @@ export default function SiteFooter() {
         </div>)}
       </nav>
       <div className="footer-brand">
-        <img src={mediaUrl('/brand/packaging/abrax-wordmark-white.svg')} alt="ABRAX" width={126} height={40} loading="lazy" />
+        <div className="footer-lockup" role="img" aria-label="ABRAX">
+          <img className="footer-emblem" src={mediaUrl('/brand/packaging/abrax-emblem-white.svg')} alt="" width={84} height={70} loading="lazy" />
+          <img className="footer-wordmark" src={mediaUrl('/brand/packaging/abrax-wordmark-white.svg')} alt="" width={350} height={107} loading="lazy" />
+        </div>
         {process.env.NEXT_PUBLIC_BASE_PATH && <p className="footer-preview">{footerCopy.preview}</p>}
       </div>
     </div>

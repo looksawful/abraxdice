@@ -56,17 +56,11 @@
     .site:has(.hero) .footer { scroll-snap-align: end; }
     .scroll-progress {
       display: block;
-      grid-area: content;
-      position: relative;
-      align-self: end;
-      margin-inline: var(--page-panel-inset);
-      block-size: 3rem;
-      z-index: 50;
       color: var(--clr-text);
       opacity: 0.6;
       pointer-events: none;
     }
-    .scroll-progress svg { display: block; overflow: visible; }
+    .scroll-progress svg { display: block; inline-size: 2rem; block-size: 2rem; overflow: visible; }
   }
   .cart-shortcut {
     display: inline-flex;

@@ -156,8 +156,9 @@
     .site-constructor .sidebar-random { background: transparent; }
     .site-constructor .sidebar-random:hover:not(:disabled) { background: var(--clr-surface-overlay); }
     .storefront-shell > .topbar-home { padding-block: .375rem .3125rem; }
-    .topbar-home .topbar-inner { grid-template-columns: minmax(0, 1fr); padding-inline: 0 1.5rem; }
+    .topbar-home .topbar-inner { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); padding-inline: 0 1.5rem; }
     .topbar-home .topbar-cart {
+      grid-column: 2;
       padding-inline: 1rem;
       gap: .5rem;
       border: var(--border-default);
