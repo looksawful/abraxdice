@@ -21,7 +21,7 @@
   .home-bento-grid {
     display: grid;
     grid-template-columns: repeat(4, var(--bento-column));
-    grid-template-rows: minmax(16rem, auto) minmax(13rem, auto);
+    grid-template-rows: repeat(2, minmax(16rem, 1fr));
     grid-template-areas: "intro build build delivery" "shapes fillers colors fonts";
     gap: var(--bento-gap);
     /* Cut the tiles without masking the separate interactive canvas. */
@@ -49,9 +49,9 @@
     padding-block-start: clamp(1.3rem, 3.8cqi, 2.7rem);
   }
   .bento-build h2 { font: 400 clamp(1.65rem, 4.7cqi, 3.3125rem)/1.04 var(--ff-hero-display); }
-  .bento-intro { grid-area: intro; align-content: space-between; }
+  .bento-intro { grid-area: intro; grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; }
   .bento-intro .bento-brand { font-weight: var(--fw-bold); margin-block-end: .75rem; }
-  .bento-intro img { display: block; inline-size: min(100%, 13.3125rem); block-size: auto; margin-inline: auto; }
+  .bento-intro img { display: block; inline-size: min(100%, 13.3125rem); block-size: 100%; min-block-size: 0; object-fit: contain; margin-inline: auto; }
   .bento-shapes, .bento-delivery { place-content: center; justify-items: center; text-align: center; }
   .bento-shapes { grid-area: shapes; background-color: var(--clr-surface-recessed); }
   .bento-shapes strong { font: 400 clamp(2.4rem, 5cqi, 3.625rem)/1 var(--ff-hero-display); }

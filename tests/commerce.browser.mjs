@@ -559,6 +559,26 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.equal(await evaluate('!window.beforeHeroCanvas || window.beforeHeroCanvas===document.querySelector(".hero-object canvas")'),true);
       await absent('header .nav a[href="/"]');
       await exists('main .benefits .home-bento');
+      for (const width of [1440,1076,768,390]) {
+        await viewport(width);
+        await evaluate('document.fonts.ready.then(()=>true)');
+        const layout = await evaluate('(' + (() => {
+          const grid=document.querySelector('.home-bento-grid'), die=document.querySelector('.bento-die');
+          const top=grid.querySelector('.bento-build').getBoundingClientRect();
+          const bottom=grid.querySelector('.bento-fillers').getBoundingClientRect();
+          const opening=die.getBoundingClientRect();
+          return { seam: Math.abs((top.bottom+bottom.top)/2-(opening.top+opening.bottom)/2),
+            contained:[...grid.children].every(tile=>{
+              const r=tile.getBoundingClientRect();
+              return [...tile.querySelectorAll('h2,h3,p,strong')].every(e=>{
+                const q=e.getBoundingClientRect();
+                return q.left>=r.left-.5&&q.right<=r.right+.5&&q.top>=r.top-.5&&q.bottom<=r.bottom+.5;
+              });
+            }) };
+        }).toString() + ')()');
+        assert.ok(layout.contained && layout.seam < 10, JSON.stringify({width,...layout}));
+      }
+      await viewport(1440);
       assert.ok(await evaluate('!!document.querySelector(".about-logo[src$=\\"abrax-lockup-on-dark.svg\\"]")'));
       assert.equal(await evaluate('getComputedStyle(document.querySelector("#about figure img")).objectFit'),'cover');
       await until('document.querySelector("#about figure figcaption")?.textContent?.trim()==="Фото 1 из 3"');
