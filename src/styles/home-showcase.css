@@ -123,11 +123,13 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "photo photo" "copy action";
-    align-items: end;
+    grid-template-rows: auto 1fr;
+    align-items: start;
     gap: .5rem;
     --surface-radius: 1.125rem;
   }
-  .product-compact .product-media { grid-area: photo; }
+  .product-compact .product-media { grid-area: photo; align-self: start; min-inline-size: 0; }
+  .product-compact :is(.product-copy, .product-actions) { align-self: end; }
   .product-compact .product-visual { --frame-ratio: 196 / 153; }
   .product-compact .product-copy { grid-area: copy; --stack-space: .35rem; padding: 0 0 var(--card-content-inset) var(--card-content-inset); }
   .product-compact .product-copy h3 { font-size: clamp(.9rem, 1.4vi, 1.15rem); }

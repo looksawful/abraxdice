@@ -494,6 +494,27 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.equal(await evaluate('document.querySelectorAll(".product-grid-compact img").length'),7);
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".product-grid-compact")).gridTemplateColumns.split(" ").length'),4);
       assert.ok(await evaluate('!!document.querySelector(".product-compact .product-add")'));
+      for (const width of [1440, 1076, 768, 390, 320]) {
+        await viewport(width);
+        await evaluate('document.fonts.ready.then(()=>true)');
+        const cards = await evaluate('(' + (() => {
+          return [...document.querySelectorAll('.product-grid-compact .product-compact')].map(card => {
+            const photo = card.querySelector('.product-visual');
+            const img = photo.querySelector('img');
+            const c = card.getBoundingClientRect(), p = photo.getBoundingClientRect(), i = img.getBoundingClientRect();
+            return { title: card.querySelector('h3').textContent, top: p.top-c.top,
+              left: p.left-c.left, right: c.right-p.right, ratio: p.width/p.height,
+              filled: Math.abs(i.width-p.width)<1 && Math.abs(i.height-p.height)<1 &&
+                Math.abs(i.top-p.top)<1 && Math.abs(i.left-p.left)<1 &&
+                getComputedStyle(img).objectFit==='cover' };
+          });
+        }).toString() + ')()');
+        assert.equal(cards.length,7);
+        for (const card of cards) {
+          assert.ok(Math.abs(card.top-1)<1 && Math.abs(card.left-1)<1 && Math.abs(card.right-1)<1 &&
+            Math.abs(card.ratio-196/153)<.02 && card.filled, JSON.stringify({width,...card}));
+        }
+      }
       await absent('.product-scroller');
       await reset(1440);
       for(const path of ['catalog/']){

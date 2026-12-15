@@ -236,7 +236,7 @@
   }
   .product-media { position: relative; }
   .product-visual { position: relative; display: block; --surface-radius: 0; --surface-fill: var(--clr-preview); --frame-ratio: 1.3; }
-  .product-visual img { object-fit: cover; }
+  .product-visual > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
   .product-open {
     position: absolute;
     inset: 0;
