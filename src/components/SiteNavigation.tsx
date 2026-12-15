@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { createContext, type Ref } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, CubeIcon, EnvelopeIcon, HomeIcon,
   InformationCircleIcon, ShoppingBagIcon, Squares2X2Icon } from '@heroicons/react/24/outline';
-import { navigationCopy, topbarCopy } from '@/content/common';
+import { footerCopy, navigationCopy, topbarCopy } from '@/content/common';
+import { utilityNavigationGroups } from '@/content/footerNavigation';
 import { about } from '@/content/home';
 import { contactsCopy, contactsTitle, orderTelegram } from '@/content/contacts';
 import OrderContact from './OrderContact';
@@ -88,6 +89,15 @@ export function MobileDrawerPanel({ path, onClose }: { path: string; onClose: ()
       <h2>{navigationCopy.menu}</h2>
       <nav className="topbar-menu-list home-drawer-links" aria-label={navigationCopy.mainLabel}>
         <NavigationLinks path={path} onNavigate={onClose} />
+      </nav>
+      <nav className="drawer-utility" aria-label={footerCopy.label}>
+        {utilityNavigationGroups.map(group => <section key={group.title} className="drawer-utility-group">
+          <h3>{group.title}</h3>
+          <ul>{group.links.map(({ href, label }) => <li key={href}>
+            {href.startsWith('/') ? <Link href={href} onClick={onClose} aria-current={path === href ? 'page' : undefined}>{label}</Link>
+              : <a href={href} onClick={onClose}>{label}</a>}
+          </li>)}</ul>
+        </section>)}
       </nav>
     </div>
   </div>;

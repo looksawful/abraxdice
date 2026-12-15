@@ -1,9 +1,14 @@
 @layer components {
   .footer {
+    display: none;
     container: site-footer / inline-size;
     --wrapper-gutter: var(--page-panel-inset, var(--gutter));
     --wrapper-max: 84rem;
     padding-block: var(--space-2);
+  }
+
+  @media (min-width: 58rem) and (min-height: 34rem) {
+    .footer { display: block; }
   }
 
   .footer-panel {
