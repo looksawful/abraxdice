@@ -1,5 +1,5 @@
-:HL["/abraxdice/_next/static/chunks/08kfj7_db0gu0.css","style"]
+:HL["/abraxdice/_next/static/chunks/2-hjv9wa2gljb.css","style"]
 :HC["/",""]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"configure","h":96,"c":"$Q2"}]]
-0:{"b":"fgcOq7q9XCwsiLVEsf28J","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"1OSy93y6m9U-I7J2V8KCf","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

@@ -1,7 +1,7 @@
-:HL["/abraxdice/_next/static/chunks/08kfj7_db0gu0.css","style"]
+:HL["/abraxdice/_next/static/chunks/2-hjv9wa2gljb.css","style"]
 :HC["/",""]
 :HL["/abraxdice/_next/static/chunks/1rb9eb7wkdp7o.css","style"]
 :HL["/abraxdice/_next/static/chunks/124x1jwvt7afz.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"product","h":96,"c":"$Q2"}]]
-0:{"b":"fgcOq7q9XCwsiLVEsf28J","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"1OSy93y6m9U-I7J2V8KCf","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
