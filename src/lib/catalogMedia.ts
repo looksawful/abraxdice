@@ -1,6 +1,6 @@
 import { launchSetHoverPhotos, type LaunchSetHoverPhoto } from '../content/launchSets.ts';
 import {
-  sampleMedia, sampleSeries, type AttributeEvidence, type SampleId, type SampleMedia, type SampleSeries, type SamplePhoto, type SampleVideo,
+  launchDieSampleMedia, sampleMedia, sampleSeries, type AttributeEvidence, type SampleId, type SampleMedia, type SampleSeries, type SamplePhoto, type SampleVideo,
 } from '../content/diceSamples.ts';
 import {
   availableBodyColors, availableFillers, bodyColors, createSetDraft, diceTypes, fillerPreviewImage,
@@ -26,7 +26,7 @@ type DiceSampleMedia = SampleMedia & { subject: DiceSubject };
 type LinkedSample = Readonly<{ asset: DiceSampleMedia; sampleId: SampleId; series: SampleSeries }>;
 export type EvidenceMedia = LinkedSample & Readonly<{ evidence: EvidenceMatch }>;
 
-const diceSampleMedia: readonly LinkedSample[] = sampleMedia.flatMap(asset => {
+const diceSampleMedia: readonly LinkedSample[] = [...sampleMedia, ...launchDieSampleMedia].flatMap(asset => {
   if (asset.subject.kind !== 'dice') return [];
   const subject = asset.subject;
   return [{ asset: { ...asset, subject }, sampleId: subject.sampleId, series: sampleSeries[subject.sampleId] }];
@@ -174,6 +174,8 @@ export function mediaForSet(target: MediaTarget, diceType?: DiceType): SetMedia 
   }
   if (diceType && 'id' in target && !target.dice.includes(diceType)) return { photos: [], videos: [] };
   const related = diceSampleMedia.flatMap(item => {
+    // A close-up of a different catalogue set is not part of this product gallery.
+    if ('id' in target && item.series.identity.kind === 'verified-set' && item.series.identity.setId !== target.id) return [];
     if (diceType && !item.asset.subject.dice.some(die =>
       die.diceType === diceType && die.shape === configuration.forms[diceType])) return [];
     const relation = relationForSet(target, item.series, diceType !== undefined);
@@ -196,7 +198,7 @@ export function relatedSetCards(sampleId: SampleId, products: readonly ReadyMade
 
 /** Inverse links for the archive, including context-only packaging photographs. */
 export function cardsForMedia(mediaId: string) {
-  const asset = sampleMedia.find(item => item.id === mediaId);
+  const asset = sampleMedia.find(item => item.id === mediaId) ?? launchDieSampleMedia.find(item => item.id === mediaId);
   if (!asset) return [];
   if (asset.subject.kind === 'dice') {
     const { sampleId } = asset.subject;

@@ -1,5 +1,6 @@
 import type { BodyColor, Dice, Filler, Material, NumeralColor, NumeralFont } from '../lib/setPrototype.ts';
 import type { DiceType } from '../lib/catalog.ts';
+import { launchDiePhotos } from './launchDiePhotos.ts';
 
 /** Evidence about a photographed physical sample, not an order configuration. */
 export type AttributeEvidence<T> =
@@ -37,7 +38,30 @@ function series(title: string, grouping: SampleSeries['grouping'], style: Omit<S
 // The maker confirmed epoxy resin for the product; the recipe of each photographed piece has not
 // been independently verified. Fonts are identified visually against the supplied TTF/GLB files.
 // Grouping is by visible appearance, never a claim of common stock, batch, SKU or identical recipe.
+const launchSetSeries = {
+  red: 'launch-red',
+  green: 'launch-green',
+  amber: 'launch-amber',
+  black: 'launch-black',
+  blue: 'launch-blue',
+  'red-white': 'launch-red-white',
+} as const;
+function launchSeries(title: string, setId: keyof typeof launchSetSeries, bodyColor: BodyColor): SampleSeries {
+  return {
+    title: 'Отдельные кубики · ' + title, grouping: 'detail-series',
+    style: { material: reported('resin'), bodyColor: observed(bodyColor), numeralFont: unknown, numeralColor: unknown, filler: unknown },
+    identity: { kind: 'verified-set', setId },
+    note: 'Фотографии по цвету и форме из съёмки ABRAX. Не подтверждают остатки или рецепт.',
+  };
+}
+
 export const sampleSeries = {
+  'launch-red': launchSeries('Красный', 'red', 'red'),
+  'launch-green': launchSeries('Зелёный', 'green', 'green'),
+  'launch-amber': launchSeries('Янтарный', 'amber', 'amber'),
+  'launch-black': launchSeries('Чёрный', 'black', 'black'),
+  'launch-blue': launchSeries('Синий', 'blue', 'blue'),
+  'launch-red-white': launchSeries('Красно-белый', 'red-white', 'red'),
   'blue-nova-white': series('Синие кубики с белыми цифрами', 'seven-dice-visible', {
     bodyColor: observed('blue'), numeralFont: observed('nova-flat'), numeralColor: observed('white'), filler: unknown,
   }, 'Синий просвет сквозь плотный корпус. Белая краска по виду; точный состав и наличие наполнителя не подтверждены.'),
@@ -164,3 +188,16 @@ export const sampleMedia: readonly SampleMedia[] = [
 ];
 export const samplePhotos = sampleMedia.filter((asset): asset is SamplePhoto => asset.kind === 'photo');
 export const sampleVideos = sampleMedia.filter((asset): asset is SampleVideo => asset.kind === 'video');
+
+// Keep this product shoot separate from the original reference album.
+export const launchDieSampleMedia: readonly SamplePhoto[] = launchDiePhotos.flatMap(entry => {
+  if (entry.setId === 'red-green') return []; // No separately identified photos for the mixed set.
+  const sampleId = launchSetSeries[entry.setId];
+  const die = entry.diceType;
+  return [{ kind: 'photo', id: 'launch-die-' + entry.setId + '-' + die + '-' + entry.view,
+    src: entry.src, width: entry.width, height: entry.height,
+    alt: sampleSeries[sampleId].title + ' · ' + die.toUpperCase() + ' · ракурс ' + entry.view,
+    source: { kind: 'client-telegram', names: [entry.source.name], sha256: entry.source.sha256 },
+    subject: detail(sampleId, one(die)),
+  }];
+});
