@@ -15,12 +15,13 @@ export const navigationCopy = {
   "closeMenu": "Закрыть меню",
   "collapseSidebar": "Свернуть меню",
   "expandSidebar": "Развернуть меню",
-  "legal": "Юридическая информация",
   "breadcrumbs": "Хлебные крошки"
 };
 
 export const footerCopy = {
   label: 'Навигация в подвале',
+  order: 'Заказ',
+  preview: 'Прототип для согласования',
   telegram: 'Telegram',
   legal: 'Правовое',
   terms: 'Условия использования',

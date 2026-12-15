@@ -3,11 +3,10 @@
 import Link from 'next/link';
 import { createContext, type Ref } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, CubeIcon, EnvelopeIcon, HomeIcon,
-  InformationCircleIcon, ShoppingBagIcon, Squares2X2Icon, TruckIcon } from '@heroicons/react/24/outline';
+  InformationCircleIcon, ShoppingBagIcon, Squares2X2Icon } from '@heroicons/react/24/outline';
 import { navigationCopy, topbarCopy } from '@/content/common';
 import { about } from '@/content/home';
-import { contactsTitle } from '@/content/contacts';
-import { deliveryTitle } from '@/content/delivery';
+import { contactsCopy, contactsTitle, orderTelegram } from '@/content/contacts';
 import { constructorCopy } from '@/content/constructor';
 import { mediaUrl } from '@/lib/catalogMedia';
 import { SET_DRAFT_KEY, type BodyColor } from '@/lib/setPrototype';
@@ -21,7 +20,6 @@ const links = [
   { href: '/constructor', label: navigationCopy.configure, Icon: CubeIcon },
   { href: '/#about', label: about.title, Icon: InformationCircleIcon },
   { href: '/contacts', label: contactsTitle, Icon: EnvelopeIcon },
-  { href: '/delivery', label: deliveryTitle, Icon: TruckIcon },
 ] as const;
 const dockLinks = [links[0], { href: '/cart', label: topbarCopy.cart, Icon: ShoppingBagIcon }, links[2], links[4]] as const;
 
@@ -52,9 +50,8 @@ export function DesktopSidebar({ path, collapsed, onToggle, actionRef }: {
     <nav id="home-sidebar-links" className="home-sidebar-links" aria-label={navigationCopy.mainLabel}>
       <NavigationLinks path={path} />
     </nav>
-    <nav className="home-sidebar-legal" aria-label={navigationCopy.legal}>
-      <Link href="/#legal">{navigationCopy.legal}</Link>
-    </nav>
+    {!collapsed && <a className="home-sidebar-contact" href={orderTelegram.href}
+      aria-label={contactsCopy.action + ': ' + orderTelegram.handle}>{orderTelegram.handle}</a>}
     {actionRef ? <div ref={actionRef} className="sidebar-actions" /> : <Link href="/constructor?random=1" className="sidebar-random" aria-label={constructorCopy.randomSet} title={constructorCopy.randomSet}
       onClick={() => { try { sessionStorage.removeItem(SET_DRAFT_KEY + ':random'); } catch {} }}>
       <CubeIcon className="icon" aria-hidden="true" /><span>{constructorCopy.randomSet}</span>

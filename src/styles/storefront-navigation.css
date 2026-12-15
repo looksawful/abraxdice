@@ -202,7 +202,7 @@
     .home-sidebar-brand img { inline-size: 3rem; block-size: auto; }
     .sidebar-toggle { padding: 0; background: transparent; border: 0; color: var(--clr-white); }
     .sidebar-toggle .icon { --icon-size: 1rem; }
-    .home-sidebar-links, .home-sidebar-legal { display: grid; gap: .125rem; }
+    .home-sidebar-links { display: grid; gap: .125rem; }
     .home-sidebar-links a, .sidebar-random {
       display: flex;
       align-items: center;
@@ -216,8 +216,20 @@
     }
     .home-sidebar-links .icon, .sidebar-random .icon { flex: none; --icon-size: 1.125rem; color: var(--clr-white); }
     .home-sidebar-links a[aria-current], .home-sidebar-links a:hover { background: var(--clr-surface-overlay); color: var(--clr-white); }
-    .home-sidebar-legal { padding: 0 .75rem; margin-block: 1.75rem .75rem; font-size: .6875rem; color: var(--clr-text-muted); }
-    .home-sidebar-legal a { min-block-size: 1.75rem; display: flex; align-items: center; }
+    .home-sidebar-contact {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 1.75rem;
+      max-inline-size: 100%;
+      padding-inline: var(--space-1);
+      margin-block: var(--space-2);
+      color: var(--clr-text-muted);
+      font-size: var(--fs-small);
+      overflow-wrap: anywhere;
+      text-underline-offset: .2em;
+    }
+    .home-sidebar-contact:hover { color: var(--clr-text); text-decoration: underline; }
     .sidebar-random {
       margin-block-start: auto;
       justify-content: center;
@@ -231,7 +243,7 @@
     .storefront-shell[data-sidebar-collapsed] .home-sidebar { padding-inline: .875rem; }
     .storefront-shell[data-sidebar-collapsed] .home-sidebar-head { flex-direction: column; }
     .storefront-shell[data-sidebar-collapsed] .home-sidebar-brand img { inline-size: 2rem; }
-    .storefront-shell[data-sidebar-collapsed] :is(.home-sidebar-links span, .home-sidebar-legal, .sidebar-random span) { display: none; }
+    .storefront-shell[data-sidebar-collapsed] :is(.home-sidebar-links span, .sidebar-random span) { display: none; }
     .storefront-shell[data-sidebar-collapsed] :is(.home-sidebar-links a, .sidebar-random) { padding-inline: 0; justify-content: center; }
     .storefront-shell .ready-made-sets-heading { --wrapper-gutter: clamp(.5rem, 3cqi, 3rem); }
   }

@@ -1,11 +1,15 @@
 import Link from 'next/link';
 import { footerCopy } from '@/content/common';
 import { abraxChannel } from '@/content/contacts';
+import { deliveryTitle } from '@/content/delivery';
 import { cookiesCopy } from '@/content/legal/cookies';
 import { consentCopy } from '@/content/legal/consent';
 import { mediaUrl } from '@/lib/catalogMedia';
 
 const groups = [
+  { title: footerCopy.order, links: [
+    { href: '/delivery', label: deliveryTitle },
+  ] },
   { title: footerCopy.telegram, links: [
     { href: abraxChannel.href, label: abraxChannel.label },
   ] },
@@ -29,6 +33,7 @@ export default function SiteFooter() {
       </nav>
       <div className="footer-brand">
         <img src={mediaUrl('/brand/packaging/abrax-wordmark-white.svg')} alt="ABRAX" width={126} height={40} loading="lazy" />
+        {process.env.NEXT_PUBLIC_BASE_PATH && <p className="footer-preview">{footerCopy.preview}</p>}
       </div>
     </div>
   </footer>;

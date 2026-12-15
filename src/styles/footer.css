@@ -23,6 +23,7 @@
   }
 
   .footer-brand img { display: block; block-size: auto; }
+  .footer .footer-preview { margin-block-start: var(--space-1); color: var(--clr-text-muted); font-size: var(--fs-small); }
 
   .footer-columns {
     grid-area: links;
