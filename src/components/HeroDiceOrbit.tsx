@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, poseAt } from '@/lib/diceMotion';
 import { bodyColors, getEngravedSetModel, getSetModel, setThumbnail, type SetConfiguration } from '@/lib/setPrototype';
 import DiceLoader from './DiceLoader';
+import { createAtmosphereClock } from '@/lib/grainient';
 import styles from './HeroDiceOrbit.module.css';
 
 const order = ['d4', 'd6', 'd8', 'd12', 'd10', 'd20', 'd%'] as const;
@@ -45,6 +46,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         ]);
         if (disposed) return;
         const motion = createDiceMotion(path, progress => progress);
+        const publishAtmosphere = createAtmosphereClock(host.closest(".hero-split") ?? host);
         const scene = new three.Scene();
         const fov = 2 * Math.atan(CAMERA_HALF_SPAN / CAMERA_DISTANCE) * 180 / Math.PI;
         const camera = new three.PerspectiveCamera(fov, 1, .1, 10);
@@ -72,6 +74,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
             pivot.quaternion.fromArray(quaternion);
           });
           renderer.render(scene, camera);
+          publishAtmosphere(motion.phase, 0, reduced.matches);
         };
         const updateMaterials = () => {
           const { bodyColor, numeralColor } = appearance.current;

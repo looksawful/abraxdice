@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { GRAINIENT_FPS, grainientColor, grainientPalette, grainientSize, type RGB } from '@/lib/grainient';
+import { GRAINIENT_FPS, atmosphereTime, grainientColor, grainientPalette, grainientSize, type RGB } from '@/lib/grainient';
 import { grainientFragment } from '@/lib/grainientFragment';
 
 const vertexSource = `#version 300 es
@@ -60,7 +60,7 @@ export default function GrainientAtmosphere() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const desktop = window.matchMedia('(min-width: 58rem) and (min-height: 34rem)');
     const interval = 1000 / GRAINIENT_FPS;
-    let visible = false, disposed = false, lost = false, raf = 0, last = 0, elapsed = 0;
+    let visible = false, disposed = false, lost = false, raf = 0, last = 0;
     let palette: [RGB, RGB, RGB] | undefined;
     let target: [RGB, RGB, RGB] | undefined;
     const readTheme = () => {
@@ -77,7 +77,7 @@ export default function GrainientAtmosphere() {
       const weight = reduced.matches ? 1 : Math.min(1, delta / 420);
       palette = palette.map((rgb, i) => rgb.map((value, j) => value + (target![i][j] - value) * weight) as unknown as RGB) as [RGB, RGB, RGB];
       gl.uniform2f(uniforms.iResolution, canvas.width, canvas.height);
-      gl.uniform1f(uniforms.iTime, elapsed);
+      gl.uniform1f(uniforms.iTime, atmosphereTime(host));
       gl.uniform1f(uniforms.uBlendAngle, desktop.matches ? 180 : -90);
       gl.uniform2f(uniforms.uCenterOffset, 0, desktop.matches ? 0 : .12);
       palette.forEach((rgb, i) => gl.uniform3f(uniforms['uColor' + (i + 1)], ...rgb));
@@ -91,7 +91,7 @@ export default function GrainientAtmosphere() {
       if (!last || now - last >= interval - 1) {
         const delta = last ? Math.min(now - last, 100) : interval;
         last = now;
-        elapsed += delta / 1000;
+        // The dice scene owns the signed animation clock.
         draw(delta);
       }
       raf = requestAnimationFrame(tick);

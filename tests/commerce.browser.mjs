@@ -162,6 +162,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       }
       await viewport(1440);
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+      await until('document.querySelector(".hero-object [data-hero-orbit]")?.dataset.state==="ready"');
       await delay(400);const before=await inspect();await delay(800);const after=await inspect();
       assert.ok(after.time>before.time&&Math.abs(after.signature-before.signature)>100);
       assert.ok(after.darkShare>=.60&&after.accentShare<=.35);
@@ -174,6 +175,12 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       }
       await evaluate('document.documentElement.dataset.setColor="blue"; true');
       await delay(150);await check();
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+      await until('["cast","partial"].includes(document.querySelector(".constructor-scene")?.dataset.graphics)');
+      await delay(500);const orbitBefore=await inspect();await delay(900);const orbitAfter=await inspect();
+      assert.ok(Math.abs(orbitAfter.time-orbitBefore.time)>.05&&Math.abs(orbitAfter.signature-orbitBefore.signature)>100);
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      await delay(150);const stopped=(await inspect()).time;await delay(300);assert.equal((await inspect()).time,stopped);
     });
     await t.test('Bento specimens match the approved design and fit every breakpoint',async()=>{
       await reset(1440);

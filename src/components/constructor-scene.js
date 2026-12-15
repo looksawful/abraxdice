@@ -20,6 +20,7 @@ import { gsap } from 'gsap';
  * @param {(config: import('@/lib/setPrototype').SetConfiguration, stage: number) => void} onState
  * @param {(diceType: import('@/lib/catalog').DiceType | null, mediaFirst: boolean) => void} onInspect
  */
+import { createAtmosphereClock } from "@/lib/grainient";
 export function mountConstructor(host, assetBase, getConfiguration, initialStage, onState, onInspect) {
  const abort=new AbortController(),onDispose=[],observers=new Set(),frames=new Set(),timers=new Set(),timelines=new Set();
  const rendererControls={};
@@ -1040,6 +1041,8 @@ if(renderer){
  let studioMap=null,lastStudio=post.studio;
  let lost=false,activeShell=preview.selected[3],paintedShell=activeShell,paint=null,frame=0,last=0,loaded=false;
  const flow=createDiceMotion(preview.path,gsap.parseEase("sine.inOut"),{cyclePaths:true});
+ const publishAtmosphere=createAtmosphereClock(screen);
+ let previousNumeralTime=0;
  let numeralTime=0,faceTime=0,swap=null,fontRevision=0,fillerOffset=null,shapeOffset=null,manualFace=null,inspectedShape=null;
  // Inspection is local to the same scene. A seekable GSAP clock is advanced by the render loop.
  const INSPECT={enter:900,exchange:700,exit:900,brake:500,dim:.18,idle:1200,faceTurn:700},GRAB={enter:260,exit:320,dim:.28,scale:1.16};
@@ -1305,6 +1308,10 @@ rendererControls.endGrab=()=>{
   const p=focal?.lastPose,focus=p?CAMERA_DISTANCE-p.z:CAMERA_DISTANCE;
   const range=Math.max(state.stage==='filler'?.34:.13,(p?.radius??.16)*1.3);
   post.render(focus,range,motion.matches,frameMs,Boolean(inspection));
+  const numeralWeight=state.numeralTransition*(1-state.fillerTransition);
+  const numeralArc=(numeralTime-previousNumeralTime)*2*Math.PI/32000;
+  previousNumeralTime=numeralTime;
+  publishAtmosphere(flow.phase,inspection?0:numeralArc*numeralWeight,motion.matches||!loaded);
   host.dataset.renderPipeline=post.supported&&post.settings.enabled?'cinematic':'original';
   for(const die of dice)if(die.cast&&die.el.dataset.loadState!=='ready')preview.setDieState(die,'ready');
  };

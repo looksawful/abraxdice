@@ -334,6 +334,7 @@ export function createDiceMotion(initial: DicePathId, ease: Ease, {cyclePaths=fa
     }
   }
   return {
+    get phase(){return phase},
     get direction(){return direction},
     get velocity(){return velocity},
     stepGroup,
