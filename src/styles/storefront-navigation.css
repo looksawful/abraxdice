@@ -238,10 +238,14 @@
 }
 
 @layer components {
-  .how-to-buy-home {
+  .how-to-buy {
     --order-marker: clamp(4.5rem, 11cqi, 6.75rem);
-    --stack-space: clamp(2rem, 4.5cqi, 4rem);
+    --order-gap: var(--space-3);
+    --order-connector-color: color-mix(in srgb, var(--atmosphere-pigment) 54%, var(--clr-white));
     container: order / inline-size;
+  }
+  .how-to-buy-home {
+    --stack-space: clamp(2rem, 4.5cqi, 4rem);
     justify-content: center;
   }
   .how-to-buy-home .how-to-buy-intro {
@@ -254,9 +258,8 @@
     text-wrap: balance;
   }
   .order-route { position: relative; }
-  .order-route-line { display: none; }
-  .how-to-buy-home .how-to-buy-steps { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-  .how-to-buy-home .how-to-buy-step {
+  .how-to-buy .how-to-buy-steps { grid-template-columns: minmax(0, 1fr); gap: var(--order-gap); }
+  .how-to-buy .how-to-buy-step {
     min-block-size: auto;
     padding: 0;
     display: grid;
@@ -264,10 +267,10 @@
     gap: clamp(.85rem, 2cqi, 1.5rem);
     align-items: start;
   }
-  .how-to-buy-home .how-to-buy-step .prose { --prose-space: .4rem; }
-  .how-to-buy-home .how-to-buy-step h3 { font-size: clamp(1.05rem, 1.8cqi, 1.25rem); }
-  .how-to-buy-home .how-to-buy-step p { font-size: var(--fs-small); }
-  .how-to-buy-home .order-step-marker {
+  .how-to-buy .how-to-buy-step .prose { --prose-space: .4rem; }
+  .how-to-buy .how-to-buy-step h3 { font-size: clamp(1.05rem, 1.8cqi, 1.25rem); }
+  .how-to-buy .how-to-buy-step p { font-size: var(--fs-small); }
+  .how-to-buy .order-step-marker {
     position: relative;
     z-index: 1;
     display: grid;
@@ -278,8 +281,8 @@
     background: var(--atmosphere-pigment);
     color: var(--clr-white);
   }
-  .how-to-buy-home .order-step-marker .icon { --icon-size: clamp(1.5rem, 3.6cqi, 2.25rem); }
-  .how-to-buy-home .order-step-marker .step-number {
+  .how-to-buy .order-step-marker .icon { --icon-size: clamp(1.5rem, 3.6cqi, 2.25rem); }
+  .how-to-buy .order-step-marker .step-number {
     position: absolute;
     inset: .5rem .5rem auto auto;
     inline-size: 1.5rem;
@@ -289,37 +292,35 @@
     background: var(--clr-page-depth);
     font-size: .75rem;
   }
-  .how-to-buy-home .how-to-buy-step:not(:last-child)::after {
-    content: "";
-    inset: calc(var(--order-marker) / 2) auto -1.25rem calc(var(--order-marker) / 2);
-    border: 0;
-    border-inline-start: 1px dashed var(--clr-text-muted);
+  .order-connector {
+    position: absolute;
+    inset: calc(var(--order-marker) / 2) auto calc(-1 * var(--order-gap) - var(--order-marker) / 2) 0;
+    inline-size: var(--order-marker);
+    pointer-events: none;
+    color: var(--order-connector-color);
   }
+  .order-connector svg { display: block; inline-size: 100%; block-size: 100%; }
+  .order-connector path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-dasharray: 2.5 4;
+    stroke-linecap: round;
+  }
+  .order-connector .order-connector-across { display: none; }
   @container order (width >= 34rem) {
-    .how-to-buy-home .how-to-buy-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
-    .how-to-buy-home .how-to-buy-step { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
-    .how-to-buy-home .how-to-buy-step:not(:last-child)::after { content: none; }
-    .how-to-buy-home .how-to-buy-step:nth-child(odd)::after {
-      content: '';
-      inset: calc(var(--order-marker) / 2) calc(-50% - 2rem) auto 50%;
-      border: 0;
-      border-block-start: 1px dashed var(--clr-text-muted);
-    }
+    .how-to-buy .how-to-buy-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); --order-gap: var(--space-4); }
+    .how-to-buy .how-to-buy-step { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+    .order-connector { inset: 0 auto auto 50%; inline-size: calc(100% + var(--order-gap)); block-size: var(--order-marker); }
+    .order-connector .order-connector-across { display: block; }
+    .order-connector .order-connector-down, .how-to-buy-step:nth-child(even) .order-connector { display: none; }
   }
   @container order (width >= 55rem) {
-    .how-to-buy-home .how-to-buy-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; }
-    .how-to-buy-home .how-to-buy-step:nth-child(odd)::after { content: none; }
-    .order-route-line {
-      display: block;
-      position: absolute;
-      inset: 0 12.5% auto;
-      inline-size: 75%;
-      block-size: var(--order-marker);
-      color: color-mix(in srgb, var(--atmosphere-pigment) 54%, var(--clr-white));
-    }
-    .order-route-line path { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 2.5 4; stroke-linecap: round; }
+    .how-to-buy .how-to-buy-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .how-to-buy-step:nth-child(even) .order-connector { display: block; transform: scaleY(-1); }
   }
 }
+
 
 @property --hero-pigment {
   syntax: "<color>";

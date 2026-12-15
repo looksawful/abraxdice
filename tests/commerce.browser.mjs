@@ -1021,6 +1021,20 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await step(Number(new URLSearchParams(query.split('#')[0]).get('step'))===4?5:2);
       }
     });
+    await t.test('order steps use dotted curved connectors on home and delivery', async () => {
+      for (const route of ['', 'delivery/']) {
+        await reset(1440);
+        await open(route);
+        await exists('.how-to-buy-step:nth-child(4)');
+        for (const [width, across, down] of [[1440,3,0],[768,2,0],[390,0,3]]) {
+          await viewport(width);
+          await until('(() => {const count = selector => [...document.querySelectorAll(selector)].filter(node => node.getBoundingClientRect().width > 0).length; return count(".order-connector-across") === ' + across + ' && count(".order-connector-down") === ' + down + ';})()');
+          assert.equal(await evaluate('getComputedStyle(document.querySelector(".how-to-buy-step"),"::after").content'), 'none');
+          assert.ok(await evaluate('[...document.querySelectorAll(".order-connector path")].every(path => /[QC]/.test(path.getAttribute("d")) && getComputedStyle(path).strokeDasharray !== "none")'));
+          assert.ok(await fits());
+        }
+      }
+    });
     await t.test('delivery route and legacy link',async()=>{
       await reset(390);
       await open('delivery/');
