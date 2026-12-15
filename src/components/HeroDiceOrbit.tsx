@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, poseAt } from '@/lib/diceMotion';
-import { getSetModel, setModelUrl, setThumbnail, type SetConfiguration } from '@/lib/setPrototype';
+import { bodyColors, getEngravedSetModel, getSetModel, setThumbnail, type SetConfiguration } from '@/lib/setPrototype';
 import DiceLoader from './DiceLoader';
 import styles from './HeroDiceOrbit.module.css';
 
@@ -15,7 +15,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
   const root = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'fallback'>('loading');
   const models = order.map(type => getSetModel(type, configuration)).join(' ');
-  const { numeralColor, bodyColor } = configuration.style;
+  const { numeralColor, bodyColor, numeralFont } = configuration.style;
   const appearance = useRef({ color, bodyColor, numeralColor });
   const repaint = useRef<(() => void) | null>(null);
   useEffect(() => {
@@ -39,8 +39,9 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
     const timeout = window.setTimeout(fail, 15000);
     void (async () => {
       try {
-        const [three, { GLTFLoader }, { frameSetModel, numeralPaint }] = await Promise.all([
-          import('three'), import('three/addons/loaders/GLTFLoader.js'), import('@/lib/setPreview'),
+        const [three, { HDRLoader }, { frameSetModel }, { loadCastDie }, { createStudioEnvironment }, { colorRimLight }] = await Promise.all([
+          import('three'), import('three/addons/loaders/HDRLoader.js'), import('@/lib/setPreview'),
+          import('@/lib/castDice'), import('@/lib/studioEnvironment'), import('@/lib/rimLight'),
         ]);
         if (disposed) return;
         const motion = createDiceMotion(path, progress => progress);
@@ -51,16 +52,15 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         const renderer = new three.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         renderer.toneMapping = three.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.2;
+        renderer.toneMappingExposure = .76;
         renderer.domElement.setAttribute('aria-hidden', 'true');
         host.append(renderer.domElement);
-        const body = new three.MeshPhysicalMaterial();
-        const paint = new three.MeshStandardMaterial({ metalness: .35, roughness: .42 });
-        scene.add(new three.HemisphereLight(0xffffff, 0x77727c, 2));
-        const key = new three.DirectionalLight(0xffffff, 2.4); key.position.set(3, 5, 7); scene.add(key);
-        const rim = new three.DirectionalLight(0xd8e5ff, 2.4); rim.position.set(-5, 2, -2); scene.add(rim);
+        scene.add(new three.HemisphereLight(0xffffff, 0xb9b2ad, .95));
         const pivots: InstanceType<typeof three.Group>[] = [];
-        const geometries = new Set<InstanceType<typeof three.BufferGeometry>>();
+        const casts: Awaited<ReturnType<typeof loadCastDie>>[] = [];
+        let environment: InstanceType<typeof three.DataTexture> | null = null;
+        let studio: InstanceType<typeof three.DataTexture> | null = null;
+        let paintedShell: string | null = null;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
         let frame = 0, last = 0, ready = false, inView = true;
         const render = () => {
@@ -74,10 +74,15 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           renderer.render(scene, camera);
         };
         const updateMaterials = () => {
-          const { color, bodyColor, numeralColor } = appearance.current;
-          body.color.set(color);
-          body.roughness = bodyColor === 'clear' ? .3 : .42;
-          paint.color.set(numeralPaint[numeralColor][bodyColor === 'clear' ? 'clear' : 'standard']);
+          const { bodyColor, numeralColor } = appearance.current;
+          const shell = bodyColors.find(choice => choice.id === bodyColor)!.shell;
+          casts.forEach(cast => { cast.setShell(shell); cast.setInk(numeralColor); });
+          if (studio && paintedShell !== shell) {
+            const previous = scene.environment;
+            scene.environment = colorRimLight(studio, shell);
+            previous?.dispose();
+            paintedShell = shell;
+          }
           render();
         };
         repaint.current = updateMaterials;
@@ -115,24 +120,33 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           reduced.removeEventListener('change', schedule);
           document.removeEventListener('visibilitychange', schedule);
           renderer.domElement.removeEventListener('webglcontextlost', lost);
-          geometries.forEach(geometry => geometry.dispose());
-          body.dispose(); paint.dispose(); renderer.dispose(); renderer.domElement.remove();
+          casts.forEach(cast => cast.dispose());
+          scene.environment?.dispose(); studio?.dispose(); environment?.dispose();
+          renderer.dispose(); renderer.domElement.remove();
         };
-        const loader = new GLTFLoader();
+        const hdr = await new HDRLoader().loadAsync(base + '/environments/catalog-rim.hdr');
+        if (disposed) { hdr.dispose(); return; }
+        environment = hdr;
+        studio = createStudioEnvironment(hdr);
+        updateMaterials();
         await Promise.all(models.split(' ').map(async (model, index) => {
-          const asset = await loader.loadAsync(setModelUrl(model, base));
-          const materials = new Set<InstanceType<typeof three.Material>>();
-          asset.scene.traverse(node => {
-            if (!(node instanceof three.Mesh)) return;
-            if (disposed) node.geometry.dispose(); else geometries.add(node.geometry);
-            const parts = Array.isArray(node.material) ? node.material : [node.material];
-            parts.forEach(part => materials.add(part));
-            if (!disposed) node.material = parts[0].name.startsWith('Engraving') ? paint : body;
-          });
-          materials.forEach(material => material.dispose());
-          if (disposed) return;
+          const shape = order[index];
+          const shapeModel = shape === 'd4' ? (model === 'd4-3' ? 'd4-3' : 'd4-1') : undefined;
+          const engraved = getEngravedSetModel(shape, configuration.forms[shape], numeralFont);
+          const shell = bodyColors.find(choice => choice.id === appearance.current.bodyColor)!.shell;
+          const config = { shape, shell, font: numeralFont };
+          let cast;
+          try { cast = await loadCastDie(config, base, undefined, false, shapeModel, engraved); }
+          catch (error) {
+            if (disposed || !engraved) throw error;
+            cast = await loadCastDie(config, base, undefined, false, shapeModel, null);
+          }
+          if (disposed) { cast.dispose(); return; }
+          casts.push(cast);
+          cast.setShell(bodyColors.find(choice => choice.id === appearance.current.bodyColor)!.shell);
+          cast.setInk(appearance.current.numeralColor);
           const pivot = new three.Group();
-          pivot.add(frameSetModel(asset.scene));
+          pivot.add(frameSetModel(cast.scene));
           pivots[index] = pivot;
           scene.add(pivot);
         }));
@@ -144,7 +158,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
       }
     })();
     return () => { window.clearTimeout(timeout); if (!disposed) { disposed = true; cleanup(); } };
-  }, [models]);
+  }, [models, numeralFont]);
 
   return <div ref={root} className={styles.orbit} data-dice-viewer="" data-hero-orbit={path}
     data-model={getSetModel('d20', configuration)} data-state={state} aria-busy={state === 'loading'}>

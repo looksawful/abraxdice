@@ -144,7 +144,7 @@ function engravedFaceFrames(planes: number[][], engravings: Set<Mesh>, count: nu
   });
 }
 
-export async function loadCastDie(config: Omit<DiceConfig,'shell'> & {shell: CastShell}, basePath: string, onAssetReady?: () => void, animated = false, shapeModel?: CastShapeModel, engravedModel?: string | null) {
+export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {shell: CastShell; font: DiceConfig['font'] | 'gothica'}, basePath: string, onAssetReady?: () => void, animated = false, shapeModel?: CastShapeModel, engravedModel?: string | null) {
   const report = <T,>(asset: Promise<T>) => asset.then(result => {
     onAssetReady?.();
     return result;
