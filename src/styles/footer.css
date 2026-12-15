@@ -36,7 +36,7 @@
   .footer-columns {
     grid-area: links;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     min-inline-size: 0;
   }
@@ -63,7 +63,14 @@
 
   .footer-column a:hover { color: var(--clr-text); text-decoration: underline; }
 
+  @container site-footer (min-width: 22rem) {
+    .footer-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .footer-column#legal { grid-column: 1 / -1; }
+  }
+
   @container site-footer (min-width: 62rem) {
+    .footer-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .footer-column#legal { grid-column: auto; }
     .footer-panel {
       grid-template-areas: "brand links";
       grid-template-columns: minmax(8rem, 1fr) minmax(0, 4fr);
