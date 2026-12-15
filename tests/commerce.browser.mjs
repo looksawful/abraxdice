@@ -117,6 +117,47 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
     const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
 
     const heading = title => until('document.querySelector("h1")?.textContent.trim()==='+JSON.stringify(title));
+
+    await t.test('Grainient uses theme colors and stays within the render budget', async()=>{
+      await reset(1440);
+      const ready = () => until('document.querySelector(".grainient-atmosphere")?.dataset.state==="ready"');
+      const inspect = () => evaluate('('+(()=>{
+        const canvas=document.querySelector('.grainient-atmosphere'),host=canvas.parentElement;
+        const gl=canvas.getContext('webgl2'),program=gl.getParameter(gl.CURRENT_PROGRAM);
+        const uniform=name=>gl.getUniform(program,gl.getUniformLocation(program,name));
+        const hex=getComputedStyle(host).getPropertyValue('--atmosphere-pigment').trim().slice(1);
+        const expected=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+        const actual=Array.from(uniform('uColor1'));
+        const r=canvas.getBoundingClientRect(),p=host.getBoundingClientRect();
+        return {width:canvas.width,height:canvas.height,theme:host.dataset.setColor,
+          palette:actual,themeMatches:expected.every((v,i)=>Math.abs(v-actual[i])<.001),
+          covers:Math.abs(r.width-p.width)<2&&Math.abs(r.height-p.height)<2,
+          time:uniform('iTime'),opacity:getComputedStyle(canvas).opacity};
+      }).toString()+')()');
+      const check=async()=>{await ready();const a=await inspect();assert.ok(a.themeMatches&&a.covers&&a.width*a.height<=360000&&a.opacity==='1',JSON.stringify(a));return a;};
+      await check();
+      await evaluate('window.originalAtmosphere=document.querySelector(".grainient-atmosphere"); true');
+      for(const color of ['Зелёный','Синий','Фиолетовый','Красный']){
+        await press(color); await delay(150); await check();
+        assert.equal(await evaluate('window.originalAtmosphere===document.querySelector(".grainient-atmosphere")'),true);
+      }
+      for(const width of [1440,390]){
+        await viewport(width,900);await delay(200);const a=await check();
+        console.log('hero',width,JSON.stringify(a));
+      }
+      await viewport(1440);
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+      await delay(400);const before=(await inspect()).time;await delay(400);assert.ok((await inspect()).time>before);
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      await delay(100);const frozen=(await inspect()).time;await delay(300);assert.equal((await inspect()).time,frozen);
+      await open('constructor/');
+      await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
+      for(const width of [1440,390]){
+        await viewport(width,900);await delay(250);console.log('constructor',width,JSON.stringify(await check()));
+      }
+      await evaluate('document.documentElement.dataset.setColor="blue"; true');
+      await delay(150);await check();
+    });
     await t.test('Bento specimens match the approved design and fit every breakpoint',async()=>{
       await reset(1440);
       await exists('.bento-fonts .bento-ink-samples');

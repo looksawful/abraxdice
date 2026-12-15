@@ -6,6 +6,7 @@ import { hero } from '@/content/home';
 import { mediaUrl } from '@/lib/catalogMedia';
 import { availableBodyColors, createSetDraft, readSetAccent, SET_ACCENT_KEY, setBodyColor, type BodyColor } from '@/lib/setPrototype';
 import HeroDiceOrbit from './HeroDiceOrbit';
+import GrainientAtmosphere from './GrainientAtmosphere';
 import { HomeColorContext } from './SiteNavigation';
 
 const colors = ['red', 'green', 'blue', 'purple'] as const satisfies readonly BodyColor[];
@@ -52,6 +53,7 @@ export default function HomeHero() {
 
   return <section className="hero hero-split" aria-labelledby="hero-title" data-set-color={config.style.bodyColor}
     data-multiple-slides={mediaSlides.length > 1 ? '' : undefined}>
+    <GrainientAtmosphere />
     <img className="hero-wordmark" src={mediaUrl('/brand/packaging/abrax-wordmark-white.svg')}
       width={1108} height={364} alt={hero.brand} fetchPriority="high" />
     <div className="hero-object" role="region" aria-label={slide.label} data-slide={slide.id}>

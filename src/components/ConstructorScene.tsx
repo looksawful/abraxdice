@@ -1,5 +1,6 @@
 'use client';
 import type { Ref, ReactNode } from 'react';
+import GrainientAtmosphere from './GrainientAtmosphere';
 import type { DiceType } from '@/lib/catalog';
 import { getDiceShapes, type SetConfiguration } from '@/lib/setPrototype';
 import { inspectDetails } from '@/content/constructor';
@@ -19,6 +20,7 @@ export default function ConstructorScene({ rootRef, inspectedDie, configuration,
 <div className="constructor-scroll"><div className="scroll-track">
 <div className="scroll-stop" aria-hidden="true"></div><div className="scroll-stop" aria-hidden="true"></div><div className="scroll-stop" id="numerals" aria-hidden="true"></div><div className="scroll-stop" id="ink" aria-hidden="true"></div><div className="scroll-stop" id="filler" aria-hidden="true"></div>
 <div className="screen constructor-atmosphere" data-body="red" data-stage="color" aria-label={copy.screen}>
+<GrainientAtmosphere />
 <svg width="0" height="0" aria-hidden="true" style={{"position":"absolute"}}><defs>
 <filter id="source-opacity" x="-150%" y="-150%" width="400%" height="400%" colorInterpolationFilters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="4.3" /></feComponentTransfer></filter>
 
