@@ -1,5 +1,18 @@
 export const deliveryTitle = 'Доставка';
 
+export const deliveryMethods = {
+  pickup: { city: 'Москва', metro: 'Ломоносовский проспект', exit: 4 },
+  courier: { name: 'Яндекс Доставка' },
+} as const;
+
+const { pickup, courier } = deliveryMethods;
+const pickupLocation = `метро «${pickup.metro}», выход № ${pickup.exit}`;
+const pickupAddress = `${pickup.city}, ${pickupLocation}`;
+const shortMethods = `Самовывоз в Москве или ${courier.name}.`;
+const detailedMethods = `Самовывоз: ${pickupAddress}. Или ${courier.name}.`;
+const timingNote = 'Срок получения согласуем при заказе.';
+const costNote = 'Стоимость доставки рассчитывается отдельно.';
+
 // Exit 4, not a seller address. Position checked against Moscow open-data exit map.
 export const pickupMap = {
   latitude: 55.706812,
@@ -24,15 +37,21 @@ export const deliveryCopy = {
   "wait": "Дождитесь готовности",
   "waitText": "Готовые наборы не нужно изготавливать. Срок для индивидуального заказа согласуем отдельно.",
   "pickup": "Заберите заказ",
-  "pickupText": "Самовывоз у метро «Ломоносовский проспект», выход № 4, или Яндекс Доставка.",
+  "pickupText": detailedMethods,
+  "shortMethods": shortMethods,
+  "checkoutNote": shortMethods + ' Стоимость и срок уточним при заказе.',
+  "costNote": costNote,
+  "timingNote": timingNote,
+  "faqCost": "Цена готового набора указана в каталоге. Стоимость индивидуального заказа и доставки уточняем в Telegram.",
+  "totalWithoutDelivery": "Итого без доставки",
   "infoTitle": "Самовывоз и доставка",
   "addressTitle": "Самовывоз",
-  "address": "Москва, метро «Ломоносовский проспект», выход № 4. Время и точку встречи согласуем в Telegram.",
-  "mapCaption": "Ломоносовский проспект · выход № 4",
+  "address": pickupAddress + ". Время и точку встречи согласуем в Telegram.",
+  "mapCaption": `${pickup.metro} · выход № ${pickup.exit}`,
   "openMap": "Открыть на карте",
   "conditionsTitle": "Условия доставки",
-  "conditions": "Отправляем Яндекс Доставкой. Стоимость и срок уточним при заказе.",
-  "mapLabel": "Карта выхода № 4. Для управления нажмите Enter или коснитесь карты",
-  "mapTitle": "Метро «Ломоносовский проспект», выход № 4",
+  "conditions": courier.name + ". Стоимость и срок уточним при заказе.",
+  "mapLabel": `Карта выхода № ${pickup.exit}. Для управления нажмите Enter или коснитесь карты`,
+  "mapTitle": pickupLocation,
   "legacyLink": "Перейти к доставке"
 };

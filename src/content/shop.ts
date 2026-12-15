@@ -1,3 +1,5 @@
+import { deliveryCopy } from './delivery.ts';
+
 export const catalogCopy = {
   "title": "Наборы кубиков",
   "intro": "Семь дизайнов с фотографиями готовых наборов. Наличие уточняется.",
@@ -37,7 +39,7 @@ export const productCopy = {
   "pouch": "Фирменный мешочек в комплекте",
   "pouchColors": "Мешочки бывают белыми, чёрными и коричневыми.",
   "modelApproximation": " · цвет и гравировка условные",
-  "arrival": "Получение — от трёх дней.",
+  "arrival": deliveryCopy.timingNote,
   "available": "В наличии",
   "unavailable": "Нет в наличии",
   "unknownAvailability": "Наличие уточняется",
@@ -93,10 +95,10 @@ export const cartCopy = {
   "email": "Почта",
   "phone": "Телефон",
   "address": "Город и адрес получения",
-  "arrival": "Способ и стоимость доставки уточняются отдельно.",
+  "arrival": deliveryCopy.checkoutNote,
   "consent": "Даю согласие на обработку персональных данных",
-  "total": "Итого без доставки",
-  "deliverySeparate": "Доставка рассчитывается отдельно.",
+  "total": deliveryCopy.totalWithoutDelivery,
+  "deliverySeparate": deliveryCopy.costNote,
   "preview": "Демонстрация сценария",
   "submit": "Отправить заявку",
   "backToCatalog": "Вернуться в каталог",

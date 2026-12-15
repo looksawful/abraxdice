@@ -1,6 +1,7 @@
 import { diceTypes, numeralFonts } from '@/lib/setPrototype';
 import { samplePhotos } from './diceSamples';
 import { launchPackagingPhoto } from './launchSets';
+import { deliveryTitle, deliveryCopy } from './delivery';
 
 export const hero = {
   "region": "3D-превью набора кубиков",
@@ -19,8 +20,8 @@ export const bentoCopy = {
   intro: 'Игральные кубики для настольных ролевых игр.',
   shapesCount: String(diceTypes.length).padStart(2, '0'),
   shapesLabel: 'форм в наборе',
-  deliveryTitle: 'Доставка',
-  delivery: 'Самовывоз в Москве или Яндекс Доставка.',
+  deliveryTitle,
+  delivery: deliveryCopy.shortMethods,
   fillersTitle: 'Наполнители',
   fillers: 'Поталь, люминофор или чистая смола.',
   colorsTitle: 'Цвета',
@@ -39,9 +40,9 @@ export const faq = [
   { question: 'Можно изменить цвет?', answer: 'Да. Цвет корпуса и цвет цифр выбираются отдельно. Для цифр доступны белый, чёрный, золотой и серебряный цвета.' },
   { question: 'Что с материалами?', answer: 'Кубики отливаем из эпоксидной смолы, затем шлифуем и полируем вручную. Для декоративных включений используем в том числе поталь. Доступные варианты наполнителей показаны в конструкторе.' },
   { question: 'Можно заказать свой вариант?', answer: 'Да. Соберите собственный набор в конструкторе. Если нужного сочетания нет среди доступных вариантов, обсудите индивидуальный заказ с нами.' },
-  { question: 'Как узнать стоимость?', answer: 'Цена готового набора указана в каталоге. Стоимость индивидуального заказа и доставки уточняем в Telegram.', orderLink: true },
+  { question: 'Как узнать стоимость?', answer: deliveryCopy.faqCost, orderLink: true },
   { question: 'Когда будет готов заказ?', answer: 'Готовый набор не нужно изготавливать. Срок индивидуального заказа уточняем отдельно.', orderLink: true },
-  { question: 'Как получить кубики?', answer: 'Самовывоз у метро «Ломоносовский проспект», выход № 4, или Яндекс Доставка.' },
+  { question: 'Как получить кубики?', answer: deliveryCopy.pickupText },
   { question: 'Как заказать набор?', answer: 'Пришлите ссылку на набор или опишите, какой хотите.', orderLink: true },
   { question: 'В чём приедет набор?', answer: 'В фирменном мешочке. Мешочки бывают белыми, чёрными и коричневыми.' },
 ];
