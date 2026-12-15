@@ -2,6 +2,7 @@
 
 import { deliveryCopy, pickupMap } from '@/content/delivery';
 import { contactsCopy, orderTelegram } from '@/content/contacts';
+import OrderContact from './OrderContact';
 import { useState } from 'react';
 
 export default function DeliveryInfo() {
@@ -16,7 +17,7 @@ export default function DeliveryInfo() {
       <div className="prose">
         <h3>{deliveryCopy.conditionsTitle}</h3>
         <p>{deliveryCopy.conditions}</p>
-        <p><a href={orderTelegram.href}>{contactsCopy.action}: {orderTelegram.handle}</a></p>
+        <p><OrderContact>{contactsCopy.action}: {orderTelegram.handle}</OrderContact></p>
       </div>
     </div>
     <div className="delivery-map">

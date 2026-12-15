@@ -1,5 +1,6 @@
 import { deliveryTitle, deliveryCopy } from '@/content/delivery';
 import { orderTelegram } from '@/content/contacts';
+import OrderContact from './OrderContact';
 import Link from 'next/link';
 import { CubeIcon, PaperAirplaneIcon, ClockIcon, TruckIcon } from '@heroicons/react/24/outline';
 import Breadcrumbs from './Breadcrumbs';
@@ -8,7 +9,7 @@ const steps = [
   { title: deliveryCopy.choose, Icon: CubeIcon,
     text: <>{deliveryCopy.chooseStart}<Link href="/catalog">{deliveryCopy.catalogLink}</Link>{deliveryCopy.chooseOr}<Link href="/constructor">{deliveryCopy.constructorLink}</Link>{deliveryCopy.chooseEnd}</> },
   { title: deliveryCopy.order, Icon: PaperAirplaneIcon,
-    text: <>{deliveryCopy.orderStart}<a href={orderTelegram.href}>{orderTelegram.handle}</a>{deliveryCopy.orderEnd}</> },
+    text: <>{deliveryCopy.orderStart}<OrderContact>{orderTelegram.handle}</OrderContact>{deliveryCopy.orderEnd}</> },
   { title: deliveryCopy.wait, Icon: ClockIcon, text: deliveryCopy.waitText },
   { title: deliveryCopy.pickup, Icon: TruckIcon,
     text: deliveryCopy.pickupText },

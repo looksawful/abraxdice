@@ -3,6 +3,7 @@
 import { faqTitle, faq, about, aboutPhotos } from '@/content/home';
 import { mediaUrl } from '@/lib/catalogMedia';
 import { contactsTitle, orderTelegram } from '@/content/contacts';
+import OrderContact from './OrderContact';
 import { useState } from 'react';
 import { ChevronLeftIcon as ChevronLeft, ChevronRightIcon as ChevronRight } from '@heroicons/react/24/outline';
 import HomeHero from './HomeHero';
@@ -30,7 +31,7 @@ export default function Storefront() {
         <div className="faq-list">
           {faq.map(({ question, answer, orderLink }) => <details key={question}>
             <summary>{question}</summary>
-            {answer && <p>{answer}{orderLink && <> <a href={orderTelegram.href}>{orderTelegram.handle}</a></>}</p>}
+            {answer && <p>{answer}{orderLink && <> <OrderContact>{orderTelegram.handle}</OrderContact></>}</p>}
           </details>)}
         </div>
       </section>

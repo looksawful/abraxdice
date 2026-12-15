@@ -154,4 +154,6 @@
     letter-spacing: .07em;
     text-transform: uppercase;
   }
+  .checkout-demo-link { font-size: var(--fs-small); text-decoration: underline; text-underline-offset: .2em; }
+  [data-review-contact] { cursor: default; }
 }

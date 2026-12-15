@@ -7,6 +7,7 @@ import { ChevronLeftIcon, ChevronRightIcon, CubeIcon, EnvelopeIcon, HomeIcon,
 import { navigationCopy, topbarCopy } from '@/content/common';
 import { about } from '@/content/home';
 import { contactsCopy, contactsTitle, orderTelegram } from '@/content/contacts';
+import OrderContact from './OrderContact';
 import { constructorCopy } from '@/content/constructor';
 import { mediaUrl } from '@/lib/catalogMedia';
 import { SET_DRAFT_KEY, type BodyColor } from '@/lib/setPrototype';
@@ -50,8 +51,8 @@ export function DesktopSidebar({ path, collapsed, onToggle, actionRef }: {
     <nav id="home-sidebar-links" className="home-sidebar-links" aria-label={navigationCopy.mainLabel}>
       <NavigationLinks path={path} />
     </nav>
-    {!collapsed && <a className="home-sidebar-contact" href={orderTelegram.href}
-      aria-label={contactsCopy.action + ': ' + orderTelegram.handle}>{orderTelegram.handle}</a>}
+    {!collapsed && <OrderContact className="home-sidebar-contact"
+      label={contactsCopy.action + ': ' + orderTelegram.handle}>{orderTelegram.handle}</OrderContact>}
     {actionRef ? <div ref={actionRef} className="sidebar-actions" /> : <Link href="/constructor?random=1" className="sidebar-random" aria-label={constructorCopy.randomSet} title={constructorCopy.randomSet}
       onClick={() => { try { sessionStorage.removeItem(SET_DRAFT_KEY + ':random'); } catch {} }}>
       <CubeIcon className="icon" aria-hidden="true" /><span>{constructorCopy.randomSet}</span>

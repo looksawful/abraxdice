@@ -130,7 +130,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
         data-sidebar-collapsed={sidebarCollapsed ? '' : undefined}>
         <DesktopSidebar path={path} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(value => !value)}
           actionRef={isConstructor ? setConstructorAction : undefined} />
-        {!isHome && !isConstructor && path !== '/cart' && <div className="site-aurora" aria-hidden="true" />}
+        {!isHome && !isConstructor && !['/cart', '/checkout', '/payment'].includes(path) && <div className="site-aurora" aria-hidden="true" />}
         <header className="topbar topbar-surface topbar-home">
           <div className="topbar-inner">
             <Link href="/cart" className="cart-shortcut topbar-cart" aria-label={topbarCopy.cartCountPrefix + count}

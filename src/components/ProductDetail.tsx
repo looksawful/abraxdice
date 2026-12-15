@@ -3,6 +3,7 @@
 import { cartCopy, productCopy } from '@/content/shop';
 import { deliveryTitle } from '@/content/delivery';
 import { orderTelegram } from '@/content/contacts';
+import OrderContact from './OrderContact';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ShoppingBagIcon as ShoppingBag } from '@heroicons/react/24/outline';
@@ -38,7 +39,7 @@ export default function ProductDetail() {
         <p className="eyebrow">{product.dice.length === 6 ? productCopy.setSix : productCopy.setTitle}</p>
         <h1 className="page-title">{product.title}</h1>
         <p>{product.dice.map(type => type.toUpperCase()).join(', ')}</p>
-        <p>{productCopy.previewPurchase} <a href={orderTelegram.href}>{orderTelegram.handle}</a></p>
+        <p>{productCopy.previewPurchase} <OrderContact>{orderTelegram.handle}</OrderContact></p>
         <p>{productCopy.makerMaterial}</p>
         <details>
           <summary>{productCopy.pouch}</summary>

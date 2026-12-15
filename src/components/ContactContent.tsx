@@ -1,4 +1,5 @@
 import { contactsCopy, orderTelegram } from '@/content/contacts';
+import OrderContact from './OrderContact';
 
 export default function ContactContent() {
   return <div className="contact-content">
@@ -7,7 +8,7 @@ export default function ContactContent() {
         <h3>{contactsCopy.title}</h3>
         <p>{contactsCopy.intro}</p>
       </div>
-      <a className="button button-black" href={orderTelegram.href}>{orderTelegram.handle}</a>
+      <OrderContact className="button button-black">{orderTelegram.handle}</OrderContact>
     </div>
   </div>;
 }

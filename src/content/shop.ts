@@ -111,6 +111,28 @@ export const cartCopy = {
   "clear": "Очистить корзину"
 };
 
+export const checkoutDemoCopy = {
+  notice: 'Это прототип. Данные не принимаются, заказ и оплата недоступны.',
+  disabledCart: 'Это демонстрационная корзина. Наборы не резервируются.',
+  seeCheckout: 'Посмотреть оформление',
+  seePayment: 'Посмотреть оплату',
+  payment: 'Оплата заказа',
+  method: 'Способ оплаты',
+  card: 'Банковская карта',
+  paymentNote: 'Это макет экрана оплаты. Ввод данных карты недоступен.',
+  summary: 'Итоги заказа',
+  noCharge: 'Никаких списаний. Сумма не выставляется.',
+  pay: 'Оплатить',
+  statesTitle: 'Сценарии оформления',
+  states: [
+    { id: 'loading', label: 'Загрузка' },
+    { id: 'sending', label: 'Отправка' },
+    { id: 'success', label: 'Успех' },
+    { id: 'failure', label: 'Ошибка' },
+    { id: 'validation', label: 'Проверка полей' },
+  ],
+} as const;
+
 export const checkoutFeedback = {
   loading: { label: 'Корзина', title: 'Загружаем корзину', description: 'Это займёт несколько секунд.' },
   sending: { label: 'Оформление', title: 'Отправляем заявку', description: 'Не закрывайте страницу, пока отправка не завершится.' },
