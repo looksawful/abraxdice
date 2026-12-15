@@ -492,6 +492,21 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await reset(1440);
       await until('document.querySelectorAll(".product-grid-compact .product-compact").length===7');
       assert.equal(await evaluate('document.querySelectorAll(".product-grid-compact .product-visual > img:not(.product-hover-photo)").length'),7);
+      await evaluate('document.querySelector(".product-grid-compact").scrollIntoView({block:"center",behavior:"instant"})');
+      await until('[...document.querySelectorAll(".product-grid-compact .product-hover-photo")].length===7 && [...document.querySelectorAll(".product-grid-compact .product-hover-photo")].every(x=>x.complete&&x.naturalWidth>0&&x.dataset.loaded==="true")');
+      const registered = await evaluate('(' + (() => {
+        return [...document.querySelectorAll('.product-grid-compact .product-hover-photo')].every(hover => {
+          const base = hover.parentElement.querySelector('img:not(.product-hover-photo)');
+          const a = base.getBoundingClientRect(), b = hover.getBoundingClientRect();
+          return hover.getAttribute('src').includes('/hover/aligned/') &&
+            base.naturalWidth === hover.naturalWidth && base.naturalHeight === hover.naturalHeight &&
+            Math.abs(a.x-b.x)<.5 && Math.abs(a.y-b.y)<.5 &&
+            Math.abs(a.width-b.width)<.5 && Math.abs(a.height-b.height)<.5 &&
+            getComputedStyle(base).objectFit === getComputedStyle(hover).objectFit &&
+            getComputedStyle(base).objectPosition === getComputedStyle(hover).objectPosition;
+        });
+      }).toString() + ')()');
+      assert.ok(registered, 'Hover artwork must share the exact original photo canvas and crop');
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".product-grid-compact")).gridTemplateColumns.split(" ").length'),4);
       assert.ok(await evaluate('!!document.querySelector(".product-compact .product-add")'));
       for (const width of [1440, 1076, 768, 390, 320]) {

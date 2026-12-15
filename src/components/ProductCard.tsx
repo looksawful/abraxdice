@@ -20,7 +20,7 @@ export default function ProductCard({ product, duplicate = false, presentation =
   const [unavailableCover, setUnavailableCover] = useState<string | null>(null);
   const cover = mediaForSet(product).photos[0];
   const showingPhoto = cover !== undefined && cover.asset.id !== unavailableCover;
-  const hoverPhoto = showingPhoto ? hoverPhotoForSet(product.id) : undefined;
+  const hoverPhoto = showingPhoto ? hoverPhotoForSet(product.id)?.registered : undefined;
   const [loadedHoverSrc, setLoadedHoverSrc] = useState<string | null>(null);
   const hoverImage = hoverPhoto && <SampleImage className="product-hover-photo" src={mediaUrl(hoverPhoto.src)}
     alt="" aria-hidden="true" width={hoverPhoto.width} height={hoverPhoto.height} loading="lazy" decoding="async"

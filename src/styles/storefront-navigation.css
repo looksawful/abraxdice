@@ -343,7 +343,7 @@
     display: block;
     inline-size: 100%;
     block-size: 100%;
-    object-fit: contain;
+    object-fit: cover;
     background: var(--clr-white);
     opacity: 0;
     pointer-events: none;

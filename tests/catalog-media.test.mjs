@@ -210,3 +210,15 @@ test('white-background card hover prefers a complete single-die series, otherwis
   assert.deepEqual(selectSetHoverPhotos(readyMadeSets, [...single.slice(1), group[0]]), []);
   assert.deepEqual(selectSetHoverPhotos(readyMadeSets, []), []);
 });
+
+test('hover artwork is registered to the original photo canvas without replacing its source', () => {
+  for (const product of readyMadeSets) {
+    const photo = hoverPhotoForSet(product.id);
+    assert.ok(photo?.registered, product.id);
+    const aligned = photo.registered;
+    assert.equal(aligned.width, product.photo.width, product.id);
+    assert.equal(aligned.height, product.photo.height, product.id);
+    assert.notEqual(aligned.src, photo.src);
+    assert.equal(createHash('sha256').update(readFileSync(new URL('../public' + aligned.src, import.meta.url))).digest('hex'), aligned.sha256);
+  }
+});
