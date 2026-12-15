@@ -60,18 +60,24 @@
 
   .footer-column a:hover { color: var(--clr-text); text-decoration: underline; }
 
+  /* Match the shell's sidebar mode. In that column, links wrap instead of scrolling. */
+  @media (min-width: 58rem) and (min-height: 34rem) {
+    .footer-columns {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+      gap: var(--space-2);
+      padding: 0;
+      overflow: visible;
+      overscroll-behavior-inline: auto;
+      scroll-snap-type: none;
+    }
+  }
+
   @container site-footer (min-width: 62rem) {
     .footer-panel {
       grid-template-areas: "brand links";
       grid-template-columns: minmax(7rem, 1fr) minmax(0, 5fr);
       align-items: start;
-    }
-
-    .footer-columns {
-      grid-auto-flow: row;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      padding: 0;
-      overflow: visible;
     }
   }
 }

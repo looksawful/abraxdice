@@ -32,7 +32,7 @@ const groups = [
 ] as const;
 
 export default function SiteFooter() {
-  return <footer className="footer wrapper">
+  return <footer id="footer" className="footer wrapper">
     <div className="footer-panel">
       <nav className="footer-columns" aria-label={footerCopy.label} tabIndex={0}>
         {groups.map(group => <div className="footer-column" id={'id' in group ? group.id : undefined} key={group.title}>
