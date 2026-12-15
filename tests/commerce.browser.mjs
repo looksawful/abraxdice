@@ -559,7 +559,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.equal(await evaluate('!window.beforeHeroCanvas || window.beforeHeroCanvas===document.querySelector(".hero-object canvas")'),true);
       await absent('header .nav a[href="/"]');
       await exists('main .benefits .home-bento');
-      for (const width of [1440,1076,768,390]) {
+      for (const width of [1920,1440,1076,768,600,390,320]) {
         await viewport(width);
         await evaluate('document.fonts.ready.then(()=>true)');
         const layout = await evaluate('(' + (() => {
@@ -567,7 +567,15 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
           const top=grid.querySelector('.bento-build').getBoundingClientRect();
           const bottom=grid.querySelector('.bento-fillers').getBoundingClientRect();
           const opening=die.getBoundingClientRect();
-          return { seam: Math.abs((top.bottom+bottom.top)/2-(opening.top+opening.bottom)/2),
+          const g=grid.getBoundingClientRect();
+          const desktop=g.width>=1024;
+          const tablet=g.width>=600&&!desktop;
+          return { width:g.width, desktop, tablet,
+            columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+            noOverflow: grid.scrollWidth<=grid.clientWidth+1 && opening.left>=g.left && opening.right<=g.right &&
+              g.left>=0 && g.right<=document.documentElement.clientWidth+1,
+            tiles: grid.querySelectorAll('.bento-tile').length,
+            seam: Math.abs((top.bottom+bottom.top)/2-(opening.top+opening.bottom)/2),
             contained:[...grid.children].every(tile=>{
               const r=tile.getBoundingClientRect();
               return [...tile.querySelectorAll('h2,h3,p,strong')].every(e=>{
@@ -576,7 +584,8 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
               });
             }) };
         }).toString() + ')()');
-        assert.ok(layout.contained && layout.seam < 10, JSON.stringify({width,...layout}));
+        assert.ok(layout.contained && layout.noOverflow && layout.tiles===7 &&
+          layout.columns===(layout.desktop?4:2) && layout.seam<1, JSON.stringify({width,...layout}));
       }
       await viewport(1440);
       assert.ok(await evaluate('!!document.querySelector(".about-logo[src$=\\"abrax-lockup-on-dark.svg\\"]")'));
