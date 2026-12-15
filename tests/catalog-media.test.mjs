@@ -70,29 +70,26 @@ test('local client media, if installed, has exactly the captured bytes and video
 import { mediaForSet, dieRepresentation, relatedSetCards, cardsForMedia, catalogOptionsWithMedia } from '../src/lib/catalogMedia.ts';
 import { bodyColors, numeralColors, numeralFonts, fillers, readyMadeSets, createSetDraft, setForm } from '../src/lib/setPrototype.ts';
 
-test('a card receives only the explicitly related sample series, not adjacent stock photos', () => {
-  const blue = readyMadeSets.find(set => set.id === 'demo-4');
-  const gallery = mediaForSet(blue);
-  assert.deepEqual(gallery.photos.map(item => item.asset.id).sort(), ['photo-01', 'photo-19', 'photo-20']);
-  assert.deepEqual(gallery.videos.map(item => item.asset.id), ['video-04']);
-  assert.equal(gallery.photos[0].asset.id, 'photo-01');
-  assert.equal(gallery.photos[0].relation.kind, 'style-reference');
-  assert.ok(gallery.photos[0].relation.matching.includes('bodyColor'));
-  assert.ok(gallery.photos[0].relation.different.includes('numeralFont'));
-  assert.ok(gallery.photos[0].relation.different.includes('numeralColor'));
-  assert.ok(gallery.photos.every(item => item.relation.kind !== 'verified-set'));
-  assert.deepEqual(relatedSetCards('blue-nova-white').map(item => item.product.id), ['demo-4']);
-  assert.ok(cardsForMedia('photo-11').some(item => item.product.id === 'demo-4' && item.context === 'packaging'));
-  for (const asset of sampleMedia) assert.ok(cardsForMedia(asset.id).length > 0, asset.id);
+
+test('seven photographed products have distinct verified covers and declared compositions and prices', () => {
+  assert.equal(readyMadeSets.length, 7);
+  assert.equal(new Set(readyMadeSets.map(product => product.photo.src)).size, 7);
   for (const product of readyMadeSets) {
-    assert.ok(mediaForSet(product).photos.length > 0, product.id);
-    // All nine are still demonstrations, and no reference can certify stock or price.
+    const media = mediaForSet(product);
+    assert.equal(media.photos.length, 1);
+    assert.equal(media.photos[0].relation.kind, 'verified-set');
+    assert.equal(media.photos[0].asset.src, product.photo.src);
+    assert.equal(createHash('sha256').update(readFileSync(new URL('../public' + product.photo.src, import.meta.url))).digest('hex'), product.photo.source.sha256);
     assert.equal(product.stockQuantity, null);
+    assert.equal(product.priceKopecks, product.id === 'red-white' ? 120000 : 140000);
+    assert.equal(product.dice.includes('d%'), product.id !== 'red-white');
+    assert.equal(product.dice.length, product.id === 'red-white' ? 6 : 7);
   }
+  assert.deepEqual(mediaForSet(readyMadeSets.find(set => set.id === 'red-white'), 'd%'), { photos: [], videos: [] });
 });
 
 test('viewing a die within a set keeps the exact form and identifies other-color shape references', () => {
-  const green = readyMadeSets.find(set => set.id === 'demo-2');
+  const green = readyMadeSets.find(set => set.id === 'green');
   const crystal = mediaForSet(green, 'd4');
   assert.ok(crystal.photos.some(item => item.asset.id === 'photo-03' && item.relation.kind === 'shape-reference'));
   assert.ok(!crystal.photos.some(item => item.asset.id === 'photo-16'));

@@ -1,3 +1,4 @@
+import { launchSets } from '../content/launchSets.ts';
 import { diceTypes, type DiceType } from './catalog.ts';
 
 // Physical choices and provisional on-screen optics share stable IDs.
@@ -271,28 +272,23 @@ export function describeSet(configuration: SetConfiguration): string {
     ...diceTypes.filter(diceType => getDiceShapes(diceType).length > 1).map(diceType => diceType.toUpperCase() + ': ' + getDiceShapes(diceType).find(shape => shape.id === configuration.forms[diceType])?.name)].join(' · ');
 }
 export const formatSetPrice = (kopecks: number) => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(kopecks / 100);
-export type ReadyMadeSet = Readonly<{ id: string; title: string; config: Readonly<{ schemaVersion: typeof SET_CONFIGURATION_VERSION; forms: Readonly<DiceForms>; style: Readonly<SetStyle> }>; stockQuantity: number | null }>;
-// Demonstration catalogue, not verified physical inventory. null = unconfirmed.
-function demoReadyMadeSet(number: number, bodyColor: BodyColor, numeralFont: NumeralFont): ReadyMadeSet {
-  const config = Object.freeze({
+export type ReadyMadeSet = Readonly<{ id: string; title: string; config: Readonly<{ schemaVersion: typeof SET_CONFIGURATION_VERSION; forms: Readonly<DiceForms>; style: Readonly<SetStyle> }>; stockQuantity: number | null; priceKopecks: number; dice: readonly DiceType[]; photo: (typeof launchSets)[number]['photo'] }>;
+
+/** The 3D configuration is a visual reference, not the maker's recipe. */
+export const readyMadeSets: readonly ReadyMadeSet[] = launchSets.map(set => ({
+  id: set.id,
+  title: set.title,
+  priceKopecks: set.priceKopecks,
+  dice: diceTypes.filter(type => set.hasPercentile || type !== 'd%'),
+  stockQuantity: null,
+  photo: set.photo,
+  config: Object.freeze({
     schemaVersion: SET_CONFIGURATION_VERSION,
     forms: Object.freeze({ ...originalSetForms }),
-    style: Object.freeze({ material: 'resin' as const, bodyColor, numeralFont, numeralColor: 'gold' as const, filler: 'none' as const }),
-  });
-  return Object.freeze({ id: 'demo-' + number, title: 'Набор ' + String(number).padStart(2, '0'), config, stockQuantity: null });
-}
-// Explicit snapshots: changing catalog order or constructor defaults cannot change a manufactured set.
-export const readyMadeSets: readonly ReadyMadeSet[] = [
-  demoReadyMadeSet(1, 'black', 'nova-flat'),
-  demoReadyMadeSet(2, 'green', 'avqest'),
-  demoReadyMadeSet(3, 'red', 'renata-cat'),
-  demoReadyMadeSet(4, 'blue', 'gothica'),
-  demoReadyMadeSet(5, 'purple', 'nova-flat'),
-  demoReadyMadeSet(6, 'amber', 'avqest'),
-  demoReadyMadeSet(7, 'black', 'renata-cat'),
-  demoReadyMadeSet(8, 'green', 'gothica'),
-  demoReadyMadeSet(9, 'red', 'nova-flat'),
-];
+    style: Object.freeze({ material: 'resin', bodyColor: set.accent, numeralFont: 'nova-flat', numeralColor: 'gold', filler: 'none' } as const),
+  }),
+}));
+
 export function getReadyMadeSetAvailability(readyMadeSet: ReadyMadeSet): 'available' | 'unavailable' | 'unknown' {
   return readyMadeSet.stockQuantity === null ? 'unknown' : readyMadeSet.stockQuantity > 0 ? 'available' : 'unavailable';
 }

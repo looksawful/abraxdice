@@ -1,14 +1,17 @@
 export const contactsTitle = 'Контакты';
 
+export const orderTelegram = {
+  handle: '@abrax_mgmt',
+  href: 'https://t.me/abrax_mgmt',
+} as const;
+
+export const abraxChannel = {
+  label: 'Канал ABRAX',
+  href: 'https://t.me/abraxdice',
+} as const;
+
 export const contactsCopy = {
-  "title": "Связаться с нами",
-  "intro": "Подтверждённые контакты появятся здесь перед запуском.",
-  "formTitle": "Написать нам",
-  "formNote": "Это демонстрационная форма. Сообщения не отправляются и не сохраняются.",
-  "name": "Имя",
-  "reply": "Электронная почта",
-  "message": "Сообщение",
-  "submit": "Отправить сообщение",
-  "invalid": "Проверьте обязательные поля и адрес электронной почты.",
-  "submitted": "Форма проверена. Это прототип: сообщение не отправлено."
+  title: 'Связаться с нами',
+  intro: 'Напишите в Telegram, чтобы заказать готовый набор или обсудить свой.',
+  action: 'Написать в Telegram',
 };

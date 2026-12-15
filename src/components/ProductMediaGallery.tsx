@@ -10,10 +10,10 @@ import { productCopy, lightboxLabels } from '@/content/shop';
 import type { AttributeEvidence } from '@/content/diceSamples';
 import type { DiceType } from '@/lib/catalog';
 import {
-  bodyColors, diceTypes, fillers, materials, numeralColors, numeralFonts, getDiceShapes, type ReadyMadeSet,
+  bodyColors, fillers, materials, numeralColors, numeralFonts, getDiceShapes, type ReadyMadeSet,
 } from '@/lib/setPrototype';
 import {
-  dieRepresentation, mediaForSet, mediaUrl, relatedSetCards, type RelatedMedia, type SetMedia,
+  dieRepresentation, mediaForSet, mediaUrl, relatedSetCards, type RelatedPhoto, type RelatedVideo, type SetMedia,
 } from '@/lib/catalogMedia';
 import PrototypeDie from './PrototypeDie';
 import SampleImage from './SampleImage';
@@ -37,7 +37,8 @@ function evidenceText<T extends string>(fact: AttributeEvidence<T>, options: rea
   }
 }
 
-function ReferenceDetails({ entry, product }: { entry: RelatedMedia; product: ReadyMadeSet }) {
+function ReferenceDetails({ entry, product }: { entry: RelatedPhoto | RelatedVideo; product: ReadyMadeSet }) {
+  if (!('series' in entry)) return <p className={styles.caption} data-media-relation="verified-set">{productCopy.verifiedSetMedia}</p>;
   const { asset, series, relation } = entry;
   const { style } = series;
   const facts = [
@@ -50,8 +51,7 @@ function ReferenceDetails({ entry, product }: { entry: RelatedMedia; product: Re
       getDiceShapes(die.diceType).find(shape => shape.id === die.shape)!.name).join('; ')],
   ];
   const otherCards = relatedSetCards(entry.sampleId).filter(item => item.product.id !== product.id);
-  const label = relation.kind === 'verified-set'
-    ? productCopy.verifiedSetMedia : relation.kind === 'shape-reference'
+  const label = relation.kind === 'shape-reference'
       ? productCopy.shapeReference : productCopy.styleReference;
   return <div className={styles.reference} data-media-relation={relation.kind}>
     <p className={styles.caption}>{label} · {series.title}</p>
@@ -77,7 +77,7 @@ export default function ProductMediaGallery({ product }: { product: ReadyMadeSet
   const [unavailable, setUnavailable] = useState<readonly string[]>([]);
   const markUnavailable = (id: string) => setUnavailable(previous => previous.includes(id) ? previous : [...previous, id]);
   const related = useMemo(() => scope ? mediaForSet(product, scope) : allMedia, [product, scope, allMedia]);
-  const representations = useMemo(() => diceTypes.map(diceType => ({
+  const representations = useMemo(() => product.dice.map(diceType => ({
     preview: dieRepresentation(diceType, product.config), related: mediaForSet(product, diceType),
   })), [product]);
   const modelType = scope ?? 'd20';
@@ -123,6 +123,7 @@ export default function ProductMediaGallery({ product }: { product: ReadyMadeSet
       <p className={styles.caption} aria-live="polite" data-media-relation="render">
         {selection.kind !== 'model' && productCopy.localMediaUnavailable + ' · '}
         {representation.kind === 'model' ? productCopy.modelSketch : productCopy.modelUnavailable} {modelType.toUpperCase()} · {representation.shapeName}
+        {productCopy.modelApproximation}
         {representation.engraving === 'shape-only' && ' · ' + productCopy.shapeOnlyModel}
         {representation.posterFidelity === 'approximation' && ' · ' + productCopy.approximatePoster}
       </p>}
@@ -158,7 +159,7 @@ export default function ProductMediaGallery({ product }: { product: ReadyMadeSet
       </button>
     </div>
 
-    {!related.videos.length && <p className={styles.caption}>{productCopy.noVideoForStyle}</p>}
+    {scope && !related.videos.length && <p className={styles.caption}>{productCopy.noVideoForStyle}</p>}
     <section className={styles.diceSection} aria-label={productCopy.diceInSet}>
       <div className={styles.diceHeading}>
         <h2>{productCopy.diceInSet}</h2>

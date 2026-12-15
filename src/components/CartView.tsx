@@ -8,8 +8,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MinusIcon as Minus, PlusIcon as Plus, ShoppingBagIcon as ShoppingBag, XMarkIcon as X, PencilIcon as Pencil } from '@heroicons/react/24/outline';
 import { useCart } from './CartState';
 import Breadcrumbs from './Breadcrumbs';
-import { describeSet, priceForSet, formatSetPrice, setThumbnail } from '@/lib/setPrototype';
-import { setCartTotal } from '@/lib/setCart';
+import { describeSet, formatSetPrice, setThumbnail } from '@/lib/setPrototype';
+import { cartReadySet, cartSetPrice, setCartTotal } from '@/lib/setCart';
+import { mediaUrl } from '@/lib/catalogMedia';
 
 const previewStates = ['loading', 'sending', 'success', 'failure', 'validation'] as const;
 type CheckoutPreview = (typeof previewStates)[number];
@@ -95,14 +96,17 @@ export default function CartView() {
           <label><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)} />{cartCopy.consent}</label>
           <Link className="checkout-note" href="/consent">{consentCopy.shortTitle}</Link>
         </div>
-      </form> : <div className="cart-lines stack">{items.map(item => <article className="cart-entry" key={item.id} data-cart-id={item.id}>
-        <div className="cart-entry-media"><img src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + setThumbnail('d20', item.config)} alt={productCopy.d20Alt} width={160} height={160} /></div>
-        <div className="stack cart-entry-copy"><div className="cart-entry-title"><h2>{productCopy.setTitle}</h2><Link className="cart-icon" href={'/constructor?edit=' + encodeURIComponent(item.id)} aria-label={cartCopy.editPrefix + describeSet(item.config)}><Pencil className="icon" aria-hidden="true" /></Link></div><p>{describeSet(item.config)}</p><p className="cart-price">{formatSetPrice(priceForSet(item.config))}{cartCopy.perSet}</p></div>
+      </form> : <div className="cart-lines stack">{items.map(item => {
+        const product = cartReadySet(item);
+        const description = product?.title ?? describeSet(item.config);
+        return <article className="cart-entry" key={item.id} data-cart-id={item.id}>
+        <div className="cart-entry-media"><img src={mediaUrl(product?.photo.src ?? setThumbnail('d20', item.config))} alt={product?.title ?? productCopy.d20Alt} width={160} height={160} /></div>
+        <div className="stack cart-entry-copy"><div className="cart-entry-title"><h2>{product?.title ?? productCopy.setTitle}</h2>{!product && <Link className="cart-icon" href={'/constructor?edit=' + encodeURIComponent(item.id)} aria-label={cartCopy.editPrefix + describeSet(item.config)}><Pencil className="icon" aria-hidden="true" /></Link>}</div><p>{product ? (product.dice.length === 6 ? productCopy.setSix : productCopy.setTitle) : description}</p><p className="cart-price">{formatSetPrice(cartSetPrice(item))}{cartCopy.perSet}</p></div>
         <div className="cart-entry-actions">
-          <div className="quantity cluster" aria-label={cartCopy.quantityPrefix + describeSet(item.config)}><button type="button" aria-label={cartCopy.decrease} onClick={() => change(item.id, -1)}><Minus className="icon" aria-hidden="true" /></button><span aria-live="polite">{item.quantity}</span><button type="button" aria-label={cartCopy.increase} disabled={item.quantity >= 99} onClick={() => change(item.id, 1)}><Plus className="icon" aria-hidden="true" /></button></div>
-          <button type="button" className="cart-icon" aria-label={cartCopy.removePrefix + describeSet(item.config)} onClick={() => remove(item.id)}><X className="icon" aria-hidden="true" /></button>
+          <div className="quantity cluster" aria-label={cartCopy.quantityPrefix + description}><button type="button" aria-label={cartCopy.decrease} onClick={() => change(item.id, -1)}><Minus className="icon" aria-hidden="true" /></button><span aria-live="polite">{item.quantity}</span><button type="button" aria-label={cartCopy.increase} disabled={item.quantity >= 99} onClick={() => change(item.id, 1)}><Plus className="icon" aria-hidden="true" /></button></div>
+          <button type="button" className="cart-icon" aria-label={cartCopy.removePrefix + description} onClick={() => remove(item.id)}><X className="icon" aria-hidden="true" /></button>
         </div>
-      </article>)}</div>}
+      </article>; })}</div>}
       <aside className="cart-summary stack" aria-labelledby="cart-total-heading">
         <div className="cart-pricing stack">
           <h2 id="cart-total-heading">{cartCopy.total}</h2>

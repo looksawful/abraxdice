@@ -1,6 +1,7 @@
 'use client';
 
-import { deliveryCopy } from '@/content/delivery';
+import { deliveryCopy, pickupMap } from '@/content/delivery';
+import { contactsCopy, orderTelegram } from '@/content/contacts';
 import { useState } from 'react';
 
 export default function DeliveryInfo() {
@@ -10,11 +11,12 @@ export default function DeliveryInfo() {
       <div className="prose">
         <h2 id="delivery-title" className="section-title">{deliveryCopy.infoTitle}</h2>
         <h3>{deliveryCopy.addressTitle}</h3>
-        <p>{deliveryCopy.addressPending}</p>
+        <p>{deliveryCopy.address}</p>
       </div>
       <div className="prose">
         <h3>{deliveryCopy.conditionsTitle}</h3>
         <p>{deliveryCopy.conditions}</p>
+        <p><a href={orderTelegram.href}>{contactsCopy.action}: {orderTelegram.handle}</a></p>
       </div>
     </div>
     <div className="delivery-map" onBlurCapture={event => {
@@ -35,11 +37,11 @@ export default function DeliveryInfo() {
         }}
         >
         <iframe title={deliveryCopy.mapTitle}
-          src="https://www.openstreetmap.org/export/embed.html?bbox=37.3%2C55.5%2C37.9%2C55.9&layer=mapnik"
+          src={pickupMap.embed} className="delivery-map-dark"
           loading="lazy" tabIndex={mapActive ? 0 : -1} referrerPolicy="strict-origin-when-cross-origin" />
       </div>
       <div className="delivery-map-caption">
-        <span>{deliveryCopy.mapCaption}</span>
+        <span>{deliveryCopy.mapCaption}</span>{' · '}<a href={pickupMap.directions}>{deliveryCopy.openMap}</a>
       </div>
     </div>
   </section>;

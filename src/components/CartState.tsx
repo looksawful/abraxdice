@@ -4,7 +4,7 @@ import { SET_CART_KEY, addSetItem, editSetItem, readSetCart, type SetCartItem } 
 import type { SetConfiguration } from '@/lib/setPrototype';
 type CartPersistence = 'local' | 'session' | 'memory';
 const TEMPORARY_CART_KEY = 'abraxdice:set-cart:temporary:v1';
-type CartValue = { items: SetCartItem[]; count: number; ready: boolean; persistence: CartPersistence; add: (config: SetConfiguration) => void; edit: (id: string, config: SetConfiguration) => boolean; change: (id: string, delta: number) => void; remove: (id: string) => void; clear: () => void };
+type CartValue = { items: SetCartItem[]; count: number; ready: boolean; persistence: CartPersistence; add: (config: SetConfiguration, readySetId?: string) => void; edit: (id: string, config: SetConfiguration) => boolean; change: (id: string, delta: number) => void; remove: (id: string) => void; clear: () => void };
 const CartContext = createContext<CartValue | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<SetCartItem[]>([]);
@@ -50,8 +50,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setReady(true);
   }, []);
   return <CartContext.Provider value={{ items, ready, persistence, count: items.reduce((sum, item) => sum + item.quantity, 0),
-    add(config) { commit(addSetItem(current.current, config, crypto.randomUUID())); },
-    edit(id, config) { if (!current.current.some(item => item.id === id)) return false; commit(editSetItem(current.current, id, config)); return true; },
+    add(config, readySetId) { commit(addSetItem(current.current, config, crypto.randomUUID(), readySetId)); },
+    edit(id, config) { if (!current.current.some(item => item.id === id && !item.readySetId)) return false; commit(editSetItem(current.current, id, config)); return true; },
     change(id, delta) { if (!Number.isInteger(delta)) return; commit(current.current.flatMap(item => item.id !== id ? [item] : item.quantity + delta <= 0 ? [] : [{ ...item, quantity: Math.min(99, item.quantity + delta) }])); },
     remove(id) { commit(current.current.filter(item => item.id !== id)); }, clear() { commit([]); },
   }}>{children}</CartContext.Provider>;

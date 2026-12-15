@@ -1,4 +1,5 @@
 import { deliveryTitle, deliveryCopy } from '@/content/delivery';
+import { orderTelegram } from '@/content/contacts';
 import Link from 'next/link';
 import { CubeIcon, PaperAirplaneIcon, ClockIcon, TruckIcon } from '@heroicons/react/24/outline';
 import Breadcrumbs from './Breadcrumbs';
@@ -7,10 +8,10 @@ const steps = [
   { title: deliveryCopy.choose, Icon: CubeIcon,
     text: <>{deliveryCopy.chooseStart}<Link href="/catalog">{deliveryCopy.catalogLink}</Link>{deliveryCopy.chooseOr}<Link href="/constructor">{deliveryCopy.constructorLink}</Link>{deliveryCopy.chooseEnd}</> },
   { title: deliveryCopy.order, Icon: PaperAirplaneIcon,
-    text: <>{deliveryCopy.orderStart}<Link href="/contacts#contact-form">{deliveryCopy.contactLink}</Link>{deliveryCopy.orderEnd}</> },
+    text: <>{deliveryCopy.orderStart}<a href={orderTelegram.href}>{orderTelegram.handle}</a>{deliveryCopy.orderEnd}</> },
   { title: deliveryCopy.wait, Icon: ClockIcon, text: deliveryCopy.waitText },
   { title: deliveryCopy.pickup, Icon: TruckIcon,
-    text: <>{deliveryCopy.pickupStart}<Link href="/contacts#delivery">{deliveryCopy.addressLink}</Link>{deliveryCopy.pickupEnd}</> },
+    text: deliveryCopy.pickupText },
 ];
 
 export default function HowToBuy({ onHome = false }: { onHome?: boolean }) {

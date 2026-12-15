@@ -273,3 +273,19 @@ test('all nine local product photographs are valid WebP files', () => {
     assert.equal(bytes.toString('ascii',8,12),'WEBP');
   }
 });
+
+
+test('a ready-set purchase keeps its identity and price instead of merging with a custom set', async () => {
+  const { addSetItem, cartReadySet, setCartTotal, readSetCart } = await import('../src/lib/setCart.ts');
+  const { readyMadeSets } = await import('../src/lib/setPrototype.ts');
+  const six = readyMadeSets.find(set => set.id === 'red-white');
+  assert.ok(six);
+  let items = addSetItem([], six.config, 'custom');
+  items = addSetItem(items, six.config, 'ready', six.id);
+  items = addSetItem(items, six.config, 'duplicate-ready', six.id);
+  const restored = readSetCart(JSON.stringify(items));
+  assert.equal(restored.length, 2);
+  assert.equal(restored[1].quantity, 2);
+  assert.equal(cartReadySet(restored[1]).dice.length, 6);
+  assert.equal(setCartTotal(restored), 310000);
+});

@@ -2,7 +2,7 @@
 
 import { faqTitle, faq, about, aboutPhotos } from '@/content/home';
 import { mediaUrl } from '@/lib/catalogMedia';
-import { contactsTitle } from '@/content/contacts';
+import { contactsTitle, orderTelegram } from '@/content/contacts';
 import { useState } from 'react';
 import { ChevronLeftIcon as ChevronLeft, ChevronRightIcon as ChevronRight } from '@heroicons/react/24/outline';
 import HomeHero from './HomeHero';
@@ -28,9 +28,9 @@ export default function Storefront() {
       <section className="wrapper section stack" id="faq">
         <h2 className="section-title">{faqTitle}</h2>
         <div className="faq-list">
-          {faq.map(({ question, answer }) => <details key={question}>
+          {faq.map(({ question, answer, orderLink }) => <details key={question}>
             <summary>{question}</summary>
-            {answer && <p>{answer}</p>}
+            {answer && <p>{answer}{orderLink && <> <a href={orderTelegram.href}>{orderTelegram.handle}</a></>}</p>}
           </details>)}
         </div>
       </section>

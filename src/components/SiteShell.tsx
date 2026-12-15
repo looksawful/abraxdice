@@ -2,7 +2,7 @@
 
 import { topbarCopy, navigationCopy, footerCopy } from '@/content/common';
 import { about } from '@/content/home';
-import { contactsTitle } from '@/content/contacts';
+import { abraxChannel, contactsTitle, orderTelegram } from '@/content/contacts';
 import { deliveryTitle } from '@/content/delivery';
 import { constructorCopy } from '@/content/constructor';
 import { termsCopy } from '@/content/legal/terms';
@@ -140,7 +140,8 @@ function SiteChrome({ children }: { children: ReactNode }) {
         </nav>
         <div className="stack">
           <h2>{contactsTitle}</h2>
-          <Link href={"/contacts"}>{footerCopy.contact}</Link>
+          <a href={orderTelegram.href}>{orderTelegram.handle}</a>
+          <a href={abraxChannel.href}>{abraxChannel.label}</a>
         </div>
       </div>
       <div className="wrapper footer-details prose" id="legal">

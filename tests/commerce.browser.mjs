@@ -139,7 +139,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
           const c = card.getBoundingClientRect(), i = image?.getBoundingClientRect();
           return Boolean(i && i.left - c.left <= 2 && i.top - c.top <= 2 && c.right - i.right <= 2);
         }).toString() + ')()'), true);
-        await open('product/?item=demo-1'); await heading('Набор 01');
+        await open('product/?item=red'); await heading('Красный');
         await exists('main [aria-label="Формат просмотра"]');
         await until('document.querySelector(".product-detail-main[data-view=photo] img")?.naturalWidth > 0');
         const delta = await evaluate('(' + (() => {
@@ -204,19 +204,17 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         palette.remove();return result;
       }).toString()+')('+JSON.stringify(selectors)+')');
       const check=async selectors=>{for(const r of await surfaces(selectors)){assert.ok(!r.missing&&r.fill&&r.square&&r.border&&r.shadow&&r.blur&&r.image,JSON.stringify(r))}};
-      const checkField=async selector=>{
-        const metrics=await evaluate('('+((selector)=>{const e=document.querySelector(selector),c=getComputedStyle(e);return [c.backgroundColor,c.borderRadius,c.borderBottomWidth,e.offsetHeight,!!e.labels?.length];}).toString()+')('+JSON.stringify(selector)+')');
-        assert.deepEqual(metrics.slice(0,3),['rgb(16, 16, 16)','8px','0px']);
-        assert.ok(metrics[3]>=(selector.includes('textarea')?128:48)&&metrics[4]);
-      };
+
       await check([['.topbar-surface','--clr-surface-flat'],['.delivery-map','--clr-surface-raised']]);
-      await checkField('.contact-form textarea');
+      await exists('footer a[href="https://t.me/abraxdice"]');
+      await exists('#faq a[href="https://t.me/abrax_mgmt"]');
       await dismissNotice();await absent(notice);
       await open('contacts/');
-      await checkField('.contact-form input');
-      await send('Emulation.setFocusEmulationEnabled',{enabled:true});
-      await evaluate('document.querySelector(".contact-form input").focus()');
-      assert.equal(await evaluate('getComputedStyle(document.activeElement).outlineStyle'),'solid');
+      await exists('main a[href="https://t.me/abrax_mgmt"]');
+      await absent('#contact-form');
+      await open('delivery/');
+      await exists('main a[href="https://t.me/abrax_mgmt"]');
+      await exists('iframe.delivery-map-dark[src*="marker=55.706812"]');
       await viewport(390,844);
       await open('constructor/');
       await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
@@ -490,10 +488,10 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await open('');await absent(notice);
       }
     });
-    await t.test('home showcases eight photographed sets and catalog cards keep themed white controls',async()=>{
+    await t.test('home showcases seven photographed sets and catalog cards keep themed white controls',async()=>{
       await reset(1440);
-      await until('document.querySelectorAll(".product-grid-compact .product-compact").length===8');
-      assert.equal(await evaluate('document.querySelectorAll(".product-grid-compact img").length'),8);
+      await until('document.querySelectorAll(".product-grid-compact .product-compact").length===7');
+      assert.equal(await evaluate('document.querySelectorAll(".product-grid-compact img").length'),7);
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".product-grid-compact")).gridTemplateColumns.split(" ").length'),4);
       assert.ok(await evaluate('!!document.querySelector(".product-compact .product-add")'));
       await absent('.product-scroller');
@@ -771,7 +769,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       }
     });
     await t.test('public routes and real model assets load',async()=>{
-      for(const route of ['', 'catalog/', 'constructor/', 'configure/', 'cart/', 'contacts/', 'delivery/', 'production/', 'product/?item=demo-2', 'terms/', 'cookies/', 'consent/']) {
+      for(const route of ['', 'catalog/', 'constructor/', 'configure/', 'cart/', 'contacts/', 'delivery/', 'production/', 'product/?item=green', 'terms/', 'cookies/', 'consent/']) {
         const response=await fetch(new URL(route,base));
         assert.equal(response.status,200,route);
         assert.ok((await response.text()).includes('<html'),route);
@@ -976,7 +974,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
     });
     await t.test('legacy constructor links preserve step, preset, edit and fragment',async()=>{
       await reset(390);
-      for(const query of ['?step=2&preset=demo-2#preview','?step=4&edit=missing-id']) {
+      for(const query of ['?step=2&preset=green#preview','?step=4&edit=missing-id']) {
         await send('Page.navigate',{url:new URL('configure/'+query,base).href});
         await until('location.pathname.endsWith("/constructor/") && location.search+location.hash==='+JSON.stringify(query));
         await step(Number(new URLSearchParams(query.split('#')[0]).get('step'))===4?5:2);
@@ -999,45 +997,41 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await exists('a[href$="/delivery/"]');
       assert.equal(await evaluate('Array.from(document.querySelectorAll("a[href]")).some(a=>new URL(a.href).pathname.endsWith("/production/"))'),false);
     });
-    await t.test('client sample media stays linked to the card and selected die, with honest missing-file fallback', async()=>{
+
+    await t.test('verified catalog photos keep exact product identity and the six-die exception', async()=>{
       await reset(390); await viewport(390,844);
       await open('catalog/');
-      await until('!!document.querySelector(".product-grid [data-media-relation=style-reference]")');
-      assert.equal(await evaluate('document.querySelector(".product-grid .product-visual[data-media-relation=style-reference]").textContent.trim()'),'');
-      const cover = await evaluate('(()=>{const link=document.querySelector(".product-grid a[href*=demo-4]");return link?.closest("article").querySelector("img").getAttribute("src")})()');
-      assert.ok(cover.endsWith('/photos/about-review/1.jpg'));
-      await open('product/?item=demo-4');
-      await until('document.querySelector(".product-detail-main")?.dataset.mediaId==="photo-01"');
-      await until('document.querySelector(".product-detail-content button.button-black")?.disabled===false');
-      await press('Фото 2'); await until('document.querySelector(".product-detail-main")?.dataset.mediaId==="photo-19"');
-      await press('Видео 1'); await until('document.querySelector("video[data-sample-video=video-04]")?.readyState>=1');
-      await press('D6 · Куб.',true); await until('document.querySelector("[data-model]")?.dataset.model==="d6-gothica"');
-      await press('D% · Пятиугольный трапецоэдр.',true);
-      await until('document.querySelector("[data-model]")?.dataset.model==="d00-gothica"');
+      await until('document.querySelectorAll(".product-grid [data-media-relation=verified-set]").length===7');
+      assert.ok(await evaluate('[...document.querySelectorAll(".product-grid [data-media-relation=verified-set] img")].every(i=>i.src.includes("/photos/launch-2026/"))'));
+      await open('product/?item=blue'); await heading('Синий');
+      await until('document.querySelector(".product-detail-main")?.dataset.mediaId==="launch-blue"');
       assert.ok(await fits());
       await send('Network.enable'); await send('Network.setCacheDisabled',{cacheDisabled:true});
       try {
-        await send('Network.setBlockedURLs',{urls:['*/photos/about-review/*.jpg']});
-        await open('product/?item=demo-4');
+        await send('Network.setBlockedURLs',{urls:['*/photos/launch-2026/*.jpg']});
+        await open('product/?item=blue');
         await until('document.querySelector(".product-detail-gallery [data-media-relation=render]")?.textContent.includes("недоступно")');
-        assert.equal(await evaluate('document.querySelectorAll("[data-dice-type]").length'),7);
       } finally {
         await send('Network.setBlockedURLs',{urls:[]});
         await send('Network.setCacheDisabled',{cacheDisabled:false});
       }
+      await open('product/?item=red-white'); await heading('Красно-белый');
+      assert.equal(await evaluate('document.querySelectorAll("[data-dice-type]").length'),6);
+      await press('В корзину'); await atCart(); await count(1);
+      assert.match(await cartLine(),/Красно-белый.*6 кубиков без D%/s);
+      assert.equal(await total(),1200);
     });
     await t.test('catalog, product, quantity, reload, and honest checkout',async()=>{
       await reset(); await open('catalog/');
-      await until('Array.from(document.querySelectorAll("a")).some(e=>e.getAttribute("aria-label")==="Открыть товар: Набор 02" && e.href.includes("item=demo-2"))');
-      await press('Открыть товар: Набор 02'); await heading('Набор 02');
-      await press('Фото 2'); await exists('button[aria-label="Фото 2"][aria-pressed=true]');
+      await until('Array.from(document.querySelectorAll("a")).some(e=>e.getAttribute("aria-label")==="Открыть товар: Зелёный" && e.href.includes("item=green"))');
+      await press('Открыть товар: Зелёный'); await heading('Зелёный');
       await press('В корзину'); await atCart(); await count(1);
       assert.match(await cartLine(),/Набор из 7 кубиков/);
-      assert.equal(await total(),700);
+      assert.equal(await total(),1400);
       await press('Увеличить количество наборов'); await count(2);
-      assert.equal(await total(),1400);
+      assert.equal(await total(),2800);
       await send('Page.reload'); await atCart(); await count(2);
-      assert.equal(await total(),1400);
+      assert.equal(await total(),2800);
       await press('Оформить заказ'); await heading('Оформление заказа');
       await exists('form#set-checkout');
       await until('document.activeElement?.textContent === "Оформление заказа"');
@@ -1057,7 +1051,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await press('Вернуться в корзину'); await heading('Корзина');
       await press('Оформить заказ'); await heading('Оформление заказа');
       assert.equal(await evaluate('document.querySelector("#set-checkout [name=name]").value'), 'Тест');
-      assert.equal(await total(),1400);
+      assert.equal(await total(),2800);
       await press('Вернуться в корзину'); await heading('Корзина');
       await press('Уменьшить количество наборов'); await count(1);
       await press('Уменьшить количество наборов'); await count(0); await heading('Корзина');
@@ -1119,14 +1113,13 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await until('document.body.innerText.includes("Пока ничего нет")');
     });
     await t.test('preset draft is session-scoped, survives reload and leaves the ready-made product unchanged',async()=>{
-      await reset(390); await open('product/?item=demo-2'); await heading('Набор 02');
+      await reset(390); await open('product/?item=green'); await heading('Зелёный');
       assert.match(await evaluate('document.body.innerText'),/Наличие уточняется/);
-      await press('Создать похожий набор'); await step(1); await accent('green','gold');
+      await open('constructor/?preset=green'); await step(1); await accent('green','gold');
       await sceneSelect('color','blue'); await accent('blue','gold');
       await send('Page.reload'); await step(1); await accent('blue','gold');
-      await open('product/?item=demo-2'); await heading('Набор 02');
-      assert.match(await evaluate('document.querySelector(".product-specs").innerText'),/Зелёный/);
-      assert.match(await evaluate('document.querySelector(".product-specs").innerText'),/Кристалл/);
+      await open('product/?item=green'); await heading('Зелёный');
+      await until('document.querySelector(".product-detail-main")?.dataset.mediaId==="launch-green"');
       await open('constructor/'); await step(1); await accent('red','gold');
       assert.equal(await evaluate('Object.keys(localStorage).some(key=>key.startsWith("abraxdice:set-draft"))'),false);
       assert.ok(await evaluate('Object.keys(sessionStorage).some(key=>key.startsWith("abraxdice:set-draft"))'));
@@ -1212,7 +1205,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument',{source:`for (const method of ['getItem','setItem','removeItem','clear']) { const original = Storage.prototype[method]; Storage.prototype[method] = function(...args) { if (this === window.${storage}) throw new DOMException('Storage denied', 'SecurityError'); return original.apply(this,args) } }`});
         try {
           if (storage === 'localStorage') {
-            await open('product/?item=demo-2'); await heading('Набор 02');
+            await open('product/?item=green'); await heading('Зелёный');
             await exists(notice); await dismissNotice(); await absent(notice);
           } else {
             await open('constructor/'); await step(1);
@@ -1223,11 +1216,12 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
             await press('Далее'); await step(5);
           }
           await press('В корзину'); await atCart(); await count(1);
-          assert.equal(await total(),700);
+          const expected = storage === 'localStorage' ? 1400 : 700;
+          assert.equal(await total(),expected);
           await press('Увеличить количество наборов'); await count(2);
-          assert.equal(await total(),1400);
+          assert.equal(await total(),2*expected);
           await reloadDocument();
-          await atCart(); await count(2); assert.equal(await total(),1400);
+          await atCart(); await count(2); assert.equal(await total(),2*expected);
           if (storage === 'localStorage') {
             await until('document.querySelector("main [role=status]")?.textContent.includes("временная")');
           }
@@ -1248,14 +1242,14 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await open('cart/'); await heading('Корзина'); await headingEmptyCart();
         assert.equal(await evaluate('window.readProtectedCart()'),raw);
         await until('document.querySelector("main [role=status]")?.textContent.includes("временная")');
-        await open('product/?item=demo-2'); await heading('Набор 02');
+        await open('product/?item=green'); await heading('Зелёный');
         await absent(notice);
         await press('В корзину'); await atCart(); await count(1);
-        assert.equal(await total(),700);
+        assert.equal(await total(),1400);
         assert.equal(await evaluate('window.readProtectedCart()'),raw);
       } finally { await send('Page.removeScriptToEvaluateOnNewDocument',{identifier}); }
       // Recover normal access in the same tab: do not merge over the saved cart.
-      await reloadDocument(); await atCart(); await count(1); assert.equal(await total(),700);
+      await reloadDocument(); await atCart(); await count(1); assert.equal(await total(),1400);
       assert.equal(await evaluate('localStorage.getItem("abraxdice:set-cart:v1")'),raw);
       // A new tab session restores the untouched persistent cart.
       await evaluate('sessionStorage.removeItem("abraxdice:set-cart:temporary:v1")');
@@ -1288,7 +1282,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
     await t.test('all public pages share the same sidebar, mobile drawer and docked cookies', async()=>{
       for (const [width,height] of [[1440,900],[390,844]]) {
         await fresh(width);await viewport(width,height);
-        for (const route of ['catalog/','product/?item=demo-1','cart/','contacts/','delivery/','cookies/']) {
+        for (const route of ['catalog/','product/?item=red','cart/','contacts/','delivery/','cookies/']) {
           await open(route);await exists('.cookie-notice');
           const areas=await evaluate('(()=>{const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect();const scroll=r(".storefront-scroll"), notice=r(".cookie-notice");return {rail:r(".home-sidebar").width, cart:r(".topbar-cart").width, dock:r(".storefront-shell > .mobile-dock").width, notice:[notice.top,notice.bottom],scroll:[scroll.top,scroll.bottom], notices:document.querySelectorAll(".cookie-notice").length, fits:document.documentElement.scrollWidth===innerWidth};})()');
           assert.ok(areas.fits&&areas.notices===1,JSON.stringify({route,width,areas}));

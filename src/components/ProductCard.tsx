@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useCart } from './CartState';
 import SampleImage from './SampleImage';
 import { dieRepresentation, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
-import { bodyColors, sameSet, priceForSet, formatSetPrice, getReadyMadeSetAvailability, type ReadyMadeSet } from '@/lib/setPrototype';
+import { formatSetPrice, getReadyMadeSetAvailability, type ReadyMadeSet } from '@/lib/setPrototype';
 import styles from './ProductMediaGallery.module.css';
 
 export default function ProductCard({ product, duplicate = false, presentation = "catalog" }: {
@@ -22,16 +22,15 @@ export default function ProductCard({ product, duplicate = false, presentation =
   const showingPhoto = cover !== undefined && cover.asset.id !== unavailableCover;
   const render = dieRepresentation('d20', product.config);
   const quantity = items.filter(item =>
-    sameSet(item.config, product.config)
+    item.readySetId === product.id
   ).reduce((sum, item) => sum + item.quantity, 0);
   const detailsUrl = '/product?item=' + encodeURIComponent(product.id);
-  const colorName = bodyColors.find(color => color.id === product.config.style.bodyColor)?.name;
   const availability = getReadyMadeSetAvailability(product);
-  const attributes = productCopy.attributesPrefix + colorName;
+  const attributes = product.dice.length === 6 ? productCopy.setSix : productCopy.setTitle;
 
   const addToCart = () => {
     if (!ready || availability === 'unavailable') return;
-    add(product.config);
+    add(product.config, product.id);
     setAnnouncement(quantity < 99 ? product.title + productCopy.addedSuffix : product.title + productCopy.maximumSuffix);
   };
 
@@ -63,7 +62,7 @@ export default function ProductCard({ product, duplicate = false, presentation =
     <div className="product-copy stack">
       <h3>{product.title}</h3>
       {!compact && <p className="product-attributes">{attributes} · {availability === 'available' ? productCopy.available : availability === 'unavailable' ? productCopy.unavailable : productCopy.unknownAvailability}</p>}
-      <p className="product-price">{formatSetPrice(priceForSet(product.config))}</p>
+      <p className="product-price">{formatSetPrice(product.priceKopecks)}</p>
     </div>
     <Link className="product-open" href={detailsUrl} tabIndex={duplicate ? -1 : undefined}
       aria-label={productCopy.openPrefix + product.title} />

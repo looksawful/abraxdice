@@ -123,7 +123,10 @@ function score(relation: SetMediaRelation): number {
 }
 
 export type RelatedMedia = LinkedSample & Readonly<{ relation: SetMediaRelation }>;
-export type RelatedPhoto = RelatedMedia & { asset: SamplePhoto & { subject: DiceSubject } };
+type LaunchPhoto = Omit<SamplePhoto, 'subject'> & { subject: { kind: 'ready-set'; setId: string } };
+type ReferencePhoto = RelatedMedia & { asset: SamplePhoto & { subject: DiceSubject } };
+export type RelatedPhoto = ReferencePhoto
+  | { asset: LaunchPhoto; relation: SetMediaRelation & { kind: 'verified-set' } };
 export type RelatedVideo = RelatedMedia & { asset: SampleVideo & { subject: DiceSubject } };
 export type SetMedia = Readonly<{ photos: readonly RelatedPhoto[]; videos: readonly RelatedVideo[] }>;
 
@@ -137,8 +140,20 @@ function sortedMedia(related: RelatedMedia[], dieScope: boolean): RelatedMedia[]
  * Set-level references share its body color (possibly); die-level references must show its exact
  * shape and number of faces. They may be another color when there is no matching physical sample.
  */
+export function mediaForSet(target: MediaTarget, diceType: DiceType): Readonly<{ photos: readonly ReferencePhoto[]; videos: readonly RelatedVideo[] }>;
+export function mediaForSet(target: MediaTarget): SetMedia;
 export function mediaForSet(target: MediaTarget, diceType?: DiceType): SetMedia {
   const configuration = targetConfiguration(target);
+  if (!diceType && 'id' in target) {
+    const { photo, id, title } = target;
+    return { photos: [{
+      asset: { id: 'launch-' + id, kind: 'photo', src: photo.src, width: photo.width, height: photo.height,
+        alt: title + ' набор кубиков ABRAX', source: { kind: 'client-telegram', names: [photo.source.name], sha256: photo.source.sha256 },
+        subject: { kind: 'ready-set', setId: id } },
+      relation: { kind: 'verified-set', matching: [], different: [], possible: [], unknown: [] },
+    }], videos: [] };
+  }
+  if (diceType && 'id' in target && !target.dice.includes(diceType)) return { photos: [], videos: [] };
   const related = diceSampleMedia.flatMap(item => {
     if (diceType && !item.asset.subject.dice.some(die =>
       die.diceType === diceType && die.shape === configuration.forms[diceType])) return [];
@@ -147,7 +162,7 @@ export function mediaForSet(target: MediaTarget, diceType?: DiceType): SetMedia 
   });
   const sorted = sortedMedia(related, diceType !== undefined);
   return {
-    photos: sorted.filter((item): item is RelatedPhoto => item.asset.kind === 'photo'),
+    photos: sorted.filter((item): item is ReferencePhoto => item.asset.kind === 'photo'),
     videos: sorted.filter((item): item is RelatedVideo => item.asset.kind === 'video'),
   };
 }

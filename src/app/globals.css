@@ -19,3 +19,6 @@
 @import "../styles/atmosphere.css";
 @import "../styles/constructor-scene.css";
 @import "../styles/motion.css";
+
+/* Dark presentation of the interactive OpenStreetMap tile view. */
+.delivery-map-dark { filter: grayscale(1) invert(0.9) contrast(0.95); }
