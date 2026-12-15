@@ -27,19 +27,13 @@
   .footer-columns {
     grid-area: links;
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: clamp(8.25rem, 34cqi, 10.5rem);
-    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: var(--space-2);
     min-inline-size: 0;
-    padding: .25rem .25rem var(--space-1);
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: .25rem;
-    scrollbar-width: thin;
   }
 
-  .footer-column { min-inline-size: 0; scroll-snap-align: start; }
+  .footer-column { min-inline-size: 0; }
+
   .footer-panel .footer-column h2 { font: var(--fw-bold) var(--fs-small)/var(--lh-small) var(--ff-body); }
   .footer-column ul {
     display: grid;
@@ -59,19 +53,6 @@
   }
 
   .footer-column a:hover { color: var(--clr-text); text-decoration: underline; }
-
-  /* Match the shell's sidebar mode. In that column, links wrap instead of scrolling. */
-  @media (min-width: 58rem) and (min-height: 34rem) {
-    .footer-columns {
-      grid-auto-flow: row;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
-      gap: var(--space-2);
-      padding: 0;
-      overflow: visible;
-      overscroll-behavior-inline: auto;
-      scroll-snap-type: none;
-    }
-  }
 
   @container site-footer (min-width: 62rem) {
     .footer-panel {

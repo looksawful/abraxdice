@@ -9,8 +9,6 @@ import { about } from '@/content/home';
 import { contactsTitle } from '@/content/contacts';
 import { deliveryTitle } from '@/content/delivery';
 import { constructorCopy } from '@/content/constructor';
-import { termsCopy } from '@/content/legal/terms';
-import { consentCopy } from '@/content/legal/consent';
 import { mediaUrl } from '@/lib/catalogMedia';
 import { SET_DRAFT_KEY, type BodyColor } from '@/lib/setPrototype';
 
@@ -24,11 +22,6 @@ const links = [
   { href: '/#about', label: about.title, Icon: InformationCircleIcon },
   { href: '/contacts', label: contactsTitle, Icon: EnvelopeIcon },
   { href: '/delivery', label: deliveryTitle, Icon: TruckIcon },
-] as const;
-const legal = [
-  { href: '/#legal', label: navigationCopy.legal },
-  { href: '/terms', label: termsCopy.title },
-  { href: '/consent', label: consentCopy.shortTitle },
 ] as const;
 const dockLinks = [links[0], { href: '/cart', label: topbarCopy.cart, Icon: ShoppingBagIcon }, links[2], links[4]] as const;
 
@@ -60,7 +53,7 @@ export function DesktopSidebar({ path, collapsed, onToggle, actionRef }: {
       <NavigationLinks path={path} />
     </nav>
     <nav className="home-sidebar-legal" aria-label={navigationCopy.legal}>
-      {legal.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
+      <Link href="/#legal">{navigationCopy.legal}</Link>
     </nav>
     {actionRef ? <div ref={actionRef} className="sidebar-actions" /> : <Link href="/constructor?random=1" className="sidebar-random" aria-label={constructorCopy.randomSet} title={constructorCopy.randomSet}
       onClick={() => { try { sessionStorage.removeItem(SET_DRAFT_KEY + ':random'); } catch {} }}>

@@ -21,12 +21,6 @@ export const navigationCopy = {
 
 export const footerCopy = {
   label: 'Навигация в подвале',
-  dice: 'Кубы',
-  catalog: 'Готовые наборы',
-  constructor: 'Конструктор',
-  order: 'Заказ',
-  howToOrder: 'Как оформить заказ',
-  workshop: 'Мастерская',
   telegram: 'Telegram',
   legal: 'Правовое',
   terms: 'Условия использования',
