@@ -24,7 +24,7 @@ export default function ProductCard({ product, duplicate = false, presentation =
   const [loadedHoverSrc, setLoadedHoverSrc] = useState<string | null>(null);
   const hoverImage = hoverPhoto && <SampleImage className="product-hover-photo" src={mediaUrl(hoverPhoto.src)}
     alt="" aria-hidden="true" width={hoverPhoto.width} height={hoverPhoto.height} loading="lazy" decoding="async"
-    data-loaded={loadedHoverSrc === hoverPhoto.src} onLoad={() => setLoadedHoverSrc(hoverPhoto.src)}
+    data-loaded={loadedHoverSrc === hoverPhoto.src} onAvailable={() => setLoadedHoverSrc(hoverPhoto.src)}
     onUnavailable={() => setLoadedHoverSrc(null)} />;
   const render = dieRepresentation('d20', product.config);
   const quantity = items.filter(item =>
