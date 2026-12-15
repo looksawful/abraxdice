@@ -182,3 +182,30 @@ test('photo and video observations link directly to matching authored geometry a
     if (link.modelSrc) assert.ok(existsSync(new URL('../public' + link.modelSrc, import.meta.url)), asset.id);
   }
 });
+
+import { selectSetHoverPhotos, hoverPhotoForSet } from '../src/lib/catalogMedia.ts';
+import { launchSetHoverPhotos } from '../src/content/launchSets.ts';
+
+test('hover photos are distinct real files and the catalog enables only a complete series', () => {
+  for (const photo of launchSetHoverPhotos) {
+    assert.ok(readyMadeSets.some(set => set.id === photo.setId));
+    assert.ok(photo.width > 0 && photo.height > 0);
+    assert.equal(createHash('sha256').update(readFileSync(new URL('../public' + photo.src, import.meta.url))).digest('hex'), photo.source.sha256);
+    assert.ok(!readyMadeSets.some(set => set.photo.source.sha256 === photo.source.sha256));
+  }
+  const enabled = readyMadeSets.flatMap(set => hoverPhotoForSet(set.id) ?? []);
+  assert.ok(enabled.length === 0 || enabled.length === readyMadeSets.length);
+  assert.ok(new Set(enabled.map(photo => photo.format)).size <= 1);
+});
+
+test('white-background card hover prefers a complete single-die series, otherwise a complete group series', () => {
+  const make = format => readyMadeSets.map(set => ({
+    setId: set.id, format, src: '/test-fixture/' + format + '/' + set.id + '.jpg',
+    width: 800, height: 600, source: {name: set.id + '.jpg', sha256: '0'.repeat(64)},
+  }));
+  const single = make('single'), group = make('group');
+  assert.deepEqual(selectSetHoverPhotos(readyMadeSets, [...group, ...single]), single);
+  assert.deepEqual(selectSetHoverPhotos(readyMadeSets, [...single.slice(1), ...group]), group);
+  assert.deepEqual(selectSetHoverPhotos(readyMadeSets, [...single.slice(1), group[0]]), []);
+  assert.deepEqual(selectSetHoverPhotos(readyMadeSets, []), []);
+});

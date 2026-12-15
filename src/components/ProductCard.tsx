@@ -6,7 +6,7 @@ import { PlusIcon as Plus, ShoppingBagIcon as ShoppingBag } from '@heroicons/rea
 import Link from 'next/link';
 import { useCart } from './CartState';
 import SampleImage from './SampleImage';
-import { dieRepresentation, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
+import { dieRepresentation, hoverPhotoForSet, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
 import { formatSetPrice, getReadyMadeSetAvailability, type ReadyMadeSet } from '@/lib/setPrototype';
 import styles from './ProductMediaGallery.module.css';
 
@@ -20,6 +20,12 @@ export default function ProductCard({ product, duplicate = false, presentation =
   const [unavailableCover, setUnavailableCover] = useState<string | null>(null);
   const cover = mediaForSet(product).photos[0];
   const showingPhoto = cover !== undefined && cover.asset.id !== unavailableCover;
+  const hoverPhoto = showingPhoto ? hoverPhotoForSet(product.id) : undefined;
+  const [loadedHoverSrc, setLoadedHoverSrc] = useState<string | null>(null);
+  const hoverImage = hoverPhoto && <SampleImage className="product-hover-photo" src={mediaUrl(hoverPhoto.src)}
+    alt="" aria-hidden="true" width={hoverPhoto.width} height={hoverPhoto.height} loading="lazy" decoding="async"
+    data-loaded={loadedHoverSrc === hoverPhoto.src} onLoad={() => setLoadedHoverSrc(hoverPhoto.src)}
+    onUnavailable={() => setLoadedHoverSrc(null)} />;
   const render = dieRepresentation('d20', product.config);
   const quantity = items.filter(item =>
     item.readySetId === product.id
@@ -37,6 +43,7 @@ export default function ProductCard({ product, duplicate = false, presentation =
   if (presentation === "photo") return <article className="product product-photo" data-set-color={product.config.style.bodyColor}>
     {showingPhoto && <SampleImage src={mediaUrl(cover.asset.src)} alt={cover.asset.alt} width={cover.asset.width}
       height={cover.asset.height} loading="lazy" decoding="async" onUnavailable={() => setUnavailableCover(cover.asset.id)} />}
+    {hoverImage}
     <Link className="product-open" href={detailsUrl} tabIndex={duplicate ? -1 : undefined}
       aria-label={productCopy.openPrefix + product.title} />
   </article>;
@@ -53,6 +60,7 @@ export default function ProductCard({ product, duplicate = false, presentation =
           onUnavailable={() => setUnavailableCover(cover.asset.id)} /> :
           render.kind === 'model' ? <img src={mediaUrl(render.poster)} alt={productCopy.modelSketch + ' D20'} width={1000} height={800}
             loading="lazy" decoding="async" /> : <span className={styles.missingModel}>{productCopy.modelUnavailable}</span>}
+        {hoverImage}
       </div>
       {!compact && (!showingPhoto || cover.relation.kind === 'verified-set') && <span className={styles.cardLabel}>
         {showingPhoto ? productCopy.verifiedSetMedia

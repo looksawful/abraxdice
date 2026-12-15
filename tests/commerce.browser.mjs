@@ -491,7 +491,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
     await t.test('home showcases seven photographed sets and catalog cards keep themed white controls',async()=>{
       await reset(1440);
       await until('document.querySelectorAll(".product-grid-compact .product-compact").length===7');
-      assert.equal(await evaluate('document.querySelectorAll(".product-grid-compact img").length'),7);
+      assert.equal(await evaluate('document.querySelectorAll(".product-grid-compact .product-visual > img:not(.product-hover-photo)").length'),7);
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".product-grid-compact")).gridTemplateColumns.split(" ").length'),4);
       assert.ok(await evaluate('!!document.querySelector(".product-compact .product-add")'));
       for (const width of [1440, 1076, 768, 390, 320]) {

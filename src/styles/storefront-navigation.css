@@ -336,6 +336,24 @@
   }
   .product-photo > img { inline-size: 100%; block-size: 100%; object-fit: cover; }
   .product-photo .product-open:focus-visible { outline-color: var(--clr-white); }
+  :is(.product-visual, .product-photo) > .product-hover-photo {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    background: var(--clr-white);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-300) var(--ease-standard);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .product:hover .product-hover-photo[data-loaded="true"] { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.product-visual, .product-photo) > .product-hover-photo { transition: none; }
+  }
   .product-grid .product {
     --product-edge: linear-gradient(to bottom,
       color-mix(in srgb, var(--atmosphere-pigment) 64%, var(--clr-white)), var(--clr-page-depth) 78%);

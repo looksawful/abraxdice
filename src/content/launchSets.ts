@@ -125,3 +125,15 @@ export const launchPackagingPhoto = {
     "sha256": "8c9c1a5236d076d89a8f18b611fb6c7b1f2d46dd28a8f4f26f2da1ff0e3d9056"
   }
 } as const;
+
+/** Only confirmed white-background photos of the actual launch sets belong here. */
+export type LaunchSetHoverPhoto = Readonly<{
+  setId: (typeof launchSets)[number]['id'];
+  format: 'single' | 'group';
+  src: string;
+  width: number;
+  height: number;
+  source: { name: string; sha256: string };
+}>;
+
+export const launchSetHoverPhotos: readonly LaunchSetHoverPhoto[] = [];

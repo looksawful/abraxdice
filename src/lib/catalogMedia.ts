@@ -1,3 +1,4 @@
+import { launchSetHoverPhotos, type LaunchSetHoverPhoto } from '../content/launchSets.ts';
 import {
   sampleMedia, sampleSeries, type AttributeEvidence, type SampleId, type SampleMedia, type SampleSeries, type SamplePhoto, type SampleVideo,
 } from '../content/diceSamples.ts';
@@ -79,6 +80,24 @@ export function modelLinksForMedia(mediaId: string) {
 
 /** All paths in the catalog are root-relative, independent of deployment base path. */
 export const mediaUrl = (src: string): string => (process.env.NEXT_PUBLIC_BASE_PATH || '') + src;
+
+/** Never mix single dice and groups across the launch catalog. */
+export function selectSetHoverPhotos(
+  sets: readonly Pick<ReadyMadeSet, 'id'>[],
+  photos: readonly LaunchSetHoverPhoto[],
+): readonly LaunchSetHoverPhoto[] {
+  for (const format of ['single', 'group'] as const) {
+    const matches = sets.flatMap(set => {
+      const photo = photos.find(photo => photo.setId === set.id && photo.format === format);
+      return photo ? [photo] : [];
+    });
+    if (matches.length === sets.length && new Set(matches.map(photo => photo.src)).size === sets.length) return matches;
+  }
+  return [];
+}
+
+const setHoverPhotos = selectSetHoverPhotos(readyMadeSets, launchSetHoverPhotos);
+export const hoverPhotoForSet = (setId: string) => setHoverPhotos.find(photo => photo.setId === setId);
 
 type StyleField = keyof SetStyle;
 type Comparison = 'matching' | 'different' | 'possible' | 'unknown';
