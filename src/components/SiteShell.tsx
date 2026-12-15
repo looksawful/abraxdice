@@ -1,13 +1,6 @@
 'use client';
 
-import { topbarCopy, navigationCopy, footerCopy } from '@/content/common';
-import { about } from '@/content/home';
-import { abraxChannel, contactsTitle, orderTelegram } from '@/content/contacts';
-import { deliveryTitle } from '@/content/delivery';
-import { constructorCopy } from '@/content/constructor';
-import { termsCopy } from '@/content/legal/terms';
-import { cookiesCopy } from '@/content/legal/cookies';
-import { consentCopy } from '@/content/legal/consent';
+import { topbarCopy, navigationCopy } from '@/content/common';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ShoppingBagIcon as ShoppingBag } from '@heroicons/react/24/outline';
@@ -17,6 +10,7 @@ import { DEFAULT_SET_COLOR, DEFAULT_SET_INK, SET_ACCENT_KEY, readSetAccent } fro
 import { CartProvider, useCart } from './CartState';
 import CookieBanner from './CookieBanner';
 import ScrollProgress from './ScrollProgress';
+import SiteFooter from './SiteFooter';
 import { ConstructorSidebarAction, DesktopSidebar, HomeColorContext, MobileDock, MobileDrawerPanel } from './SiteNavigation';
 import type { BodyColor } from '@/lib/setPrototype';
 
@@ -126,30 +120,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
   const badgeCount = items.length;
   const content = <>
     <main ref={mainRef}>{children}</main>
-    {!isConstructor && <footer className="footer">
-      <div className="wrapper footer-inner switcher">
-        <nav className="stack" aria-label={footerCopy.label}>
-          <h2>{footerCopy.heading}</h2>
-          <Link href={"/catalog"}>{footerCopy.catalog}</Link>
-          <Link href={"/constructor"}>{constructorCopy.legacyTitle}</Link>
-          <Link href={"/#about"}>{about.title}</Link>
-          <Link href={"/delivery"}>{deliveryTitle}</Link>
-          <Link href="/terms">{termsCopy.title}</Link>
-          <Link href="/cookies">{cookiesCopy.title}</Link>
-          <Link href="/consent">{consentCopy.shortTitle}</Link>
-        </nav>
-        <div className="stack">
-          <h2>{contactsTitle}</h2>
-          <a href={orderTelegram.href}>{orderTelegram.handle}</a>
-          <a href={abraxChannel.href}>{abraxChannel.label}</a>
-        </div>
-      </div>
-      <div className="wrapper footer-details prose" id="legal">
-        <h2>{footerCopy.requisites}</h2>
-        <p>{footerCopy.seller}</p>
-        <p>{footerCopy.details}</p>
-      </div>
-    </footer>}
+    {!isConstructor && <SiteFooter />}
   </>;
 
   return <ConstructorSidebarAction.Provider value={constructorAction}>

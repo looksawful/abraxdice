@@ -20,13 +20,16 @@ export const navigationCopy = {
 };
 
 export const footerCopy = {
-  "label": "Навигация в подвале",
-  "heading": "Навигация",
-  "catalog": "Каталог",
-  "contact": "Связаться",
-  "requisites": "Реквизиты",
-  "seller": "abraxdice. Юридическое имя продавца пока не указано.",
-  "details": "ИНН, ОГРНИП, адрес регистрации и банковские реквизиты: не указаны, ожидают подтверждения."
+  label: 'Навигация в подвале',
+  dice: 'Кубы',
+  catalog: 'Готовые наборы',
+  constructor: 'Конструктор',
+  order: 'Заказ',
+  howToOrder: 'Как оформить заказ',
+  workshop: 'Мастерская',
+  telegram: 'Telegram',
+  legal: 'Правовое',
+  terms: 'Условия использования',
 };
 
 export const cookieBannerCopy = {

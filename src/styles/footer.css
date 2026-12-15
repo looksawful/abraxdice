@@ -1,0 +1,77 @@
+@layer components {
+  .footer {
+    container: site-footer / inline-size;
+    --wrapper-gutter: var(--page-panel-inset, var(--gutter));
+    --wrapper-max: 84rem;
+    padding-block: var(--space-2);
+  }
+
+  .footer-panel {
+    display: grid;
+    grid-template-areas: "links" "brand";
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: clamp(var(--space-2), 3cqi, var(--space-4));
+    border-radius: var(--radius-product-card);
+    background-color: var(--clr-surface-raised);
+    color: var(--clr-text);
+  }
+
+  .footer-brand {
+    grid-area: brand;
+    justify-self: start;
+  }
+
+  .footer-brand img { display: block; block-size: auto; }
+
+  .footer-columns {
+    grid-area: links;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(8.25rem, 34cqi, 10.5rem);
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: .25rem .25rem var(--space-1);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: .25rem;
+    scrollbar-width: thin;
+  }
+
+  .footer-column { min-inline-size: 0; scroll-snap-align: start; }
+  .footer-panel .footer-column h2 { font: var(--fw-bold) var(--fs-small)/var(--lh-small) var(--ff-body); }
+  .footer-column ul {
+    display: grid;
+    gap: var(--space-1);
+    margin-block-start: var(--space-1);
+    padding: 0;
+    list-style: none;
+  }
+
+  .footer-column a {
+    display: inline-block;
+    color: var(--clr-text-muted);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .footer-column a:hover { color: var(--clr-text); text-decoration: underline; }
+
+  @container site-footer (min-width: 62rem) {
+    .footer-panel {
+      grid-template-areas: "brand links";
+      grid-template-columns: minmax(7rem, 1fr) minmax(0, 5fr);
+      align-items: start;
+    }
+
+    .footer-columns {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      padding: 0;
+      overflow: visible;
+    }
+  }
+}
