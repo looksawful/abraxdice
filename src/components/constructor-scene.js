@@ -7,7 +7,7 @@ import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { loadCastDie } from "@/lib/castDice";
 import { colorRimLight } from "@/lib/rimLight";
 import { createDicePostprocessing, mountRenderControls } from "@/lib/dicePostprocessing";
-import { createStudioEnvironment } from "@/lib/studioEnvironment";
+import { createStudioEnvironment, TWIN_STRIPS } from "@/lib/studioEnvironment";
 import { frameSetModel } from "@/lib/setPreview";
 import { gsap } from 'gsap';
 /**
@@ -1388,9 +1388,9 @@ rendererControls.endGrab=()=>{
   lastStudio=post.studio;
   if(lastStudio&&!studioMap)studioMap=createStudioEnvironment(environment);
   const source=lastStudio?studioMap:environment,previous=world.environment;
-  world.environment=colorRimLight(source,shell);previous?.dispose();
-  world.environmentIntensity=lastStudio?1.16:1;
-  ambient.intensity=lastStudio?.60:.95;
+  world.environment=colorRimLight(source,shell,lastStudio);previous?.dispose();
+  world.environmentIntensity=lastStudio?TWIN_STRIPS.environmentIntensity:1;
+  ambient.intensity=lastStudio?TWIN_STRIPS.fill:.95;
  }
  setEnvironment(activeShell);
  function resize(){const box=sceneEl.getBoundingClientRect();post.resize(box.width*1.12,box.height*1.12);render()}

@@ -40,9 +40,9 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
     const timeout = window.setTimeout(fail, 15000);
     void (async () => {
       try {
-        const [three, { HDRLoader }, { frameSetModel }, { loadCastDie }, { createStudioEnvironment }, { colorRimLight }] = await Promise.all([
+        const [three, { HDRLoader }, { frameSetModel }, { loadCastDie }, { createStudioEnvironment, TWIN_STRIPS }, { colorRimLight }, { createDicePostprocessing }] = await Promise.all([
           import('three'), import('three/addons/loaders/HDRLoader.js'), import('@/lib/setPreview'),
-          import('@/lib/castDice'), import('@/lib/studioEnvironment'), import('@/lib/rimLight'),
+          import('@/lib/castDice'), import('@/lib/studioEnvironment'), import('@/lib/rimLight'), import('@/lib/dicePostprocessing'),
         ]);
         if (disposed) return;
         const motion = createDiceMotion(path, progress => progress);
@@ -55,9 +55,13 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         renderer.toneMapping = three.ACESFilmicToneMapping;
         renderer.toneMappingExposure = .76;
+        // Intentional 30 Hz orbit; adapt against its own frame budget.
+        const post = createDicePostprocessing(renderer, scene, camera, .76, 1000/30);
+        post.settings.distance = false;
         renderer.domElement.setAttribute('aria-hidden', 'true');
         host.append(renderer.domElement);
-        scene.add(new three.HemisphereLight(0xffffff, 0xb9b2ad, .95));
+        scene.add(new three.HemisphereLight(0xffffff, 0xb9b2ad, TWIN_STRIPS.fill));
+        scene.environmentIntensity = TWIN_STRIPS.environmentIntensity;
         const pivots: InstanceType<typeof three.Group>[] = [];
         const casts: Awaited<ReturnType<typeof loadCastDie>>[] = [];
         let environment: InstanceType<typeof three.DataTexture> | null = null;
@@ -65,15 +69,17 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         let paintedShell: string | null = null;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
         let frame = 0, last = 0, ready = false, inView = true;
-        const render = () => {
+        const render = (dt = 0) => {
           if (!ready) return;
+          let focalDepth = CAMERA_DISTANCE, focalRange = .2, largest = -1;
           pivots.forEach((pivot, index) => {
             const { pose, quaternion } = motion.sample(index, initialPhase);
             pivot.position.set(pose.x, pose.y, pose.z);
             pivot.scale.setScalar(pose.radius);
             pivot.quaternion.fromArray(quaternion);
+            if(pose.screenRadius>largest){largest=pose.screenRadius;focalDepth=CAMERA_DISTANCE-pose.z;focalRange=Math.max(.13,pose.radius*1.3);}
           });
-          renderer.render(scene, camera);
+          post.render(focalDepth, focalRange, reduced.matches, dt);
           publishAtmosphere(motion.phase, 0, reduced.matches);
         };
         const updateMaterials = () => {
@@ -92,7 +98,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         updateMaterials();
         const resize = () => {
           const side = Math.max(1, renderer.domElement.clientWidth);
-          renderer.setSize(side, side, false);
+          post.resize(side, side);
           render();
         };
         const stop = () => { cancelAnimationFrame(frame); frame = 0; last = 0; };
@@ -100,9 +106,10 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           frame = 0;
           if (disposed || reduced.matches || document.hidden || !inView) return;
           if (!last || now - last >= 1000 / 30 - 2) {
-            if (last) motion.advance(Math.min(now - last, 80));
+            const dt=last?Math.min(now-last,80):0;
+            if(dt) motion.advance(dt);
             last = now;
-            render();
+            render(dt);
           }
           frame = requestAnimationFrame(tick);
         };
@@ -125,7 +132,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           renderer.domElement.removeEventListener('webglcontextlost', lost);
           casts.forEach(cast => cast.dispose());
           scene.environment?.dispose(); studio?.dispose(); environment?.dispose();
-          renderer.dispose(); renderer.domElement.remove();
+          post.dispose(); renderer.dispose(); renderer.domElement.remove();
         };
         const hdr = await new HDRLoader().loadAsync(base + '/environments/catalog-rim.hdr');
         if (disposed) { hdr.dispose(); return; }
