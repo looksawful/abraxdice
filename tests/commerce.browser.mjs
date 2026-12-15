@@ -1100,6 +1100,15 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.match(await cartLine(),/Красно-белый.*6 кубиков без D%/s);
       assert.equal(await total(),1200);
     });
+    await t.test('cart uses a quiet top-aligned layout without redundant breadcrumbs', async()=>{
+      for(const width of [1440,768,390]){
+        await reset(width); await open('cart/');
+        await headingEmptyCart();
+        assert.equal(await evaluate('!!document.querySelector(".cart-page .breadcrumbs, .cart-back, .site-aurora")'), false);
+        assert.ok(await evaluate('(()=>{const h=document.querySelector(".cart-page h1"),p=document.querySelector(".cart-page .empty-state");const top=h.getBoundingClientRect(),box=p.getBoundingClientRect();return Math.abs(top.left-box.left)<2&&box.top>=top.bottom&&box.top-top.bottom<40&&parseFloat(getComputedStyle(p.querySelector("h2")).fontSize)<parseFloat(getComputedStyle(h).fontSize)&&parseFloat(getComputedStyle(p).borderTopWidth)===0})()'));
+        assert.ok(await fits());
+      }
+    });
     await t.test('catalog, product, quantity, reload, and honest checkout',async()=>{
       await reset(); await open('catalog/');
       await until('Array.from(document.querySelectorAll("a")).some(e=>e.getAttribute("aria-label")==="Открыть товар: Зелёный" && e.href.includes("item=green"))');

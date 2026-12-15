@@ -5,9 +5,8 @@ import { topbarCopy } from '@/content/common';
 import { deliveryTitle } from '@/content/delivery';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { MinusIcon as Minus, PlusIcon as Plus, ShoppingBagIcon as ShoppingBag, XMarkIcon as X, PencilIcon as Pencil } from '@heroicons/react/24/outline';
+import { MinusIcon as Minus, PlusIcon as Plus, ShoppingBagIcon as ShoppingBag, ChevronLeftIcon as ChevronLeft, XMarkIcon as X, PencilIcon as Pencil } from '@heroicons/react/24/outline';
 import { useCart } from './CartState';
-import Breadcrumbs from './Breadcrumbs';
 import { describeSet, formatSetPrice, setThumbnail } from '@/lib/setPrototype';
 import { cartReadySet, cartSetPrice, setCartTotal } from '@/lib/setCart';
 import { mediaUrl } from '@/lib/catalogMedia';
@@ -69,9 +68,9 @@ export default function CartView() {
     setPreviewDismissed(true);
     setCheckout(next);
   }
-  const title = showingCheckout ? cartCopy.checkout : topbarCopy.cart;
-  return <section className="wrapper section page-section cart-page stack">
-    <Breadcrumbs current={title} />
+  const title = showingCheckout || (previewState && previewState !== 'loading') ? cartCopy.checkout : topbarCopy.cart;
+  return <section className="wrapper cart-page stack">
+    {showingCheckout && !previewState && <button className="cart-back" type="button" onClick={() => goToCheckout(false)}><ChevronLeft className="icon" aria-hidden="true" />{cartCopy.back}</button>}
     <h1 className="page-title" ref={headingRef} tabIndex={-1}>{title}</h1>
     {ready && persistence !== 'local' && <p className="checkout-note" role="status">{persistence === 'session' ? cartCopy.session : cartCopy.memory}</p>}
     {previewState ? <CheckoutStatus state={previewState} preview onBack={goToCheckout} /> :
@@ -118,7 +117,6 @@ export default function CartView() {
           {showingCheckout ? <>
             <p className="checkout-note" role="status">{cartCopy.notOpen}</p>
             <button type="submit" form="set-checkout" className="button button-black" disabled>{cartCopy.submit}</button>
-            <button type="button" className="button button-outline" onClick={() => goToCheckout(false)}>{cartCopy.back}</button>
           </> : <>
             <button type="button" className="button button-black" onClick={() => goToCheckout(true)}>{cartCopy.order}</button>
             <button type="button" className="text-action" onClick={clear}>{cartCopy.clear}</button>
