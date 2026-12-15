@@ -1,0 +1,42 @@
+@layer components {
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-block: var(--space-2);
+  }
+
+  .controls button {
+    min-block-size: var(--size-hit-area);
+    padding-inline: var(--space-2);
+    border: var(--border-control);
+    border-radius: var(--radius-control);
+    color: var(--clr-text);
+    background-color: var(--clr-surface-control);
+    font-size: var(--fs-small);
+    cursor: pointer;
+  }
+
+  .controls button[aria-pressed='true'] {
+    border-color: var(--clr-text);
+  }
+
+  .controls button:focus-visible {
+    outline: var(--stroke-strong) solid var(--clr-focus);
+    outline-offset: 2px;
+  }
+
+  .photo[data-photo-background='white'],
+  .white { background: white; }
+
+  .photo[data-photo-background='black'],
+  .black { background: black; }
+
+  .photo[data-photo-background='transparent'],
+  .transparent {
+    --checker-size: 1rem;
+    --checker-tone: var(--clr-surface-control, #383838);
+    background: repeating-conic-gradient(var(--checker-tone) 0% 25%, var(--clr-surface-media, #222) 0% 50%)
+      0 0 / var(--checker-size) var(--checker-size);
+  }
+}

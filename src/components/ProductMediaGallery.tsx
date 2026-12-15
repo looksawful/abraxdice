@@ -4,7 +4,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { Orbit } from 'lucide-react';
 import { PlayIcon as Play } from '@heroicons/react/24/outline';
-import Lightbox from 'yet-another-react-lightbox';
+import Lightbox, { ImageSlide, isImageSlide } from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
 import { productCopy, lightboxLabels } from '@/content/shop';
 import type { AttributeEvidence } from '@/content/diceSamples';
@@ -17,6 +17,9 @@ import {
 } from '@/lib/catalogMedia';
 import PrototypeDie from './PrototypeDie';
 import SampleImage from './SampleImage';
+import { diePhotoSource, hasDiePhotoCutout, type DiePhotoBackground } from '@/lib/diePhotoBackground';
+import DiePhotoBackgrounds from './DiePhotoBackgrounds';
+import photoStyles from './DiePhotoBackgrounds.module.css';
 import styles from './ProductMediaGallery.module.css';
 
 type Selection =
@@ -72,6 +75,10 @@ function ReferenceDetails({ entry, product }: { entry: RelatedPhoto | RelatedVid
 export default function ProductMediaGallery({ product }: { product: ReadyMadeSet }) {
   const allMedia = useMemo(() => mediaForSet(product), [product]);
   const [scope, setScope] = useState<DiceType | null>(null);
+  const [background, setBackground] = useState<DiePhotoBackground>('original');
+  const [failedCutouts, setFailedCutouts] = useState<readonly string[]>([]);
+  const resolvePhoto = (src: string) => diePhotoSource(src, failedCutouts.includes(src) ? 'original' : background);
+  const failCutout = (src: string) => setFailedCutouts(previous => previous.includes(src) ? previous : [...previous, src]);
   const [selection, setSelection] = useState<Selection>(() => initialSelection(allMedia));
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [unavailable, setUnavailable] = useState<readonly string[]>([]);
@@ -86,6 +93,7 @@ export default function ProductMediaGallery({ product }: { product: ReadyMadeSet
     ? related.photos.find(item => item.asset.id === selection.id) : undefined;
   const activeVideo = selection.kind === 'video' && !unavailable.includes(selection.id)
     ? related.videos.find(item => item.asset.id === selection.id) : undefined;
+  const activePhotograph = activePhoto ? resolvePhoto(activePhoto.asset.src) : null;
   const activeMedia = activePhoto || activeVideo;
   const showingModel = !activeMedia;
   const lightboxPhotos = related.photos.filter(item => !unavailable.includes(item.asset.id));
@@ -103,10 +111,11 @@ export default function ProductMediaGallery({ product }: { product: ReadyMadeSet
   return <div className="product-detail-gallery">
     <div className={'product-detail-main ' + styles.stage} data-view={activePhoto ? 'photo' : undefined}
       style={photoStyle} data-media-id={activeMedia?.asset.id ?? representation.modelId ?? modelType}>
-      {activePhoto ? <button className="product-detail-photo-trigger" type="button"
+      {activePhoto && activePhotograph ? <button className="product-detail-photo-trigger" type="button"
         onClick={() => setLightboxOpen(true)} aria-label={productCopy.zoomPrefix + activePhoto.asset.alt}>
-        <SampleImage src={mediaUrl(activePhoto.asset.src)} alt={activePhoto.asset.alt} width={activePhoto.asset.width}
-          height={activePhoto.asset.height} onUnavailable={() => markUnavailable(activePhoto.asset.id)} />
+        <SampleImage src={mediaUrl(activePhotograph.src)} alt={activePhoto.asset.alt} width={activePhoto.asset.width}
+          height={activePhoto.asset.height} className={photoStyles.photo} data-photo-background={activePhotograph.background}
+          onUnavailable={() => activePhotograph.background === 'original' ? markUnavailable(activePhoto.asset.id) : failCutout(activePhoto.asset.src)} />
       </button> : activeVideo ? <video key={activeVideo.asset.id} data-sample-video={activeVideo.asset.id}
         className={styles.video} src={mediaUrl(activeVideo.asset.src)} poster={mediaUrl(activeVideo.asset.poster)}
         controls playsInline preload="metadata" aria-label={activeVideo.asset.alt}
@@ -127,6 +136,9 @@ export default function ProductMediaGallery({ product }: { product: ReadyMadeSet
         {representation.engraving === 'shape-only' && ' · ' + productCopy.shapeOnlyModel}
         {representation.posterFidelity === 'approximation' && ' · ' + productCopy.approximatePoster}
       </p>}
+
+    {activePhoto && hasDiePhotoCutout(activePhoto.asset.src) && !failedCutouts.includes(activePhoto.asset.src) &&
+      <DiePhotoBackgrounds value={background} onChange={setBackground} />}
 
     <div className={styles.mediaModes} role="group" aria-label={productCopy.mediaModes}>
       {firstPhoto && <button type="button" aria-pressed={Boolean(activePhoto)}
@@ -183,7 +195,11 @@ export default function ProductMediaGallery({ product }: { product: ReadyMadeSet
 
     <Lightbox open={lightboxOpen && lightboxPhotos.length > 0} close={() => setLightboxOpen(false)}
       index={Math.max(0, lightboxIndex)}
-      slides={lightboxPhotos.map(({ asset }) => ({ src: mediaUrl(asset.src), alt: asset.alt, width: asset.width, height: asset.height }))}
+      slides={lightboxPhotos.map(({ asset }) => ({ src: mediaUrl(resolvePhoto(asset.src).src), alt: asset.alt, width: asset.width, height: asset.height }))}
+      render={{ slide: ({ slide, offset, rect }) => {
+        if (background === 'original' || !isImageSlide(slide) || !slide.src.includes('/dice-cutouts/')) return undefined;
+        return <ImageSlide slide={slide} offset={offset} rect={rect} imageProps={{ className: photoStyles[background] }} />;
+      } }}
       carousel={{ finite: true }} labels={lightboxLabels} />
   </div>;
 }
