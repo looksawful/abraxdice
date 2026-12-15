@@ -7,8 +7,6 @@ export const hero = {
   "lead": "Вдохнем в приключение жизнь",
   "colorControls": "Цвет набора",
   "slideControls": "Выбрать слайд",
-  "pause": "Приостановить смену слайдов",
-  "play": "Возобновить смену слайдов",
   "brand": "ABRAX",
   "configure": "Собрать набор"
 };

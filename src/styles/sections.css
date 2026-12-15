@@ -49,8 +49,8 @@
     container-type: inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "scene" "logo" "brand" "action" "dots";
-    grid-template-rows: minmax(var(--hero-scene-min), 1fr) auto auto auto auto;
+    grid-template-areas: "scene" "logo" "brand" "action";
+    grid-template-rows: minmax(var(--hero-scene-min), 1fr) auto auto auto;
     justify-items: center;
     align-items: center;
     gap: clamp(.55rem, 1.6svh, 1.1rem);
@@ -58,12 +58,17 @@
     margin-inline: var(--page-panel-inset);
     margin-block-end: .75rem;
     border-radius: var(--storefront-section-radius);
-    padding: var(--hero-pad) var(--hero-pad) .4rem;
+    padding: var(--hero-pad);
     color: var(--clr-white);
     background-color: var(--hero-pigment);
     background-image: linear-gradient(var(--hero-gradient-direction),
       var(--hero-gradient-shade) var(--hero-gradient-start-stop),
       var(--hero-gradient-middle) var(--hero-gradient-middle-stop), var(--hero-pigment));
+  }
+  .hero-split[data-multiple-slides] {
+    grid-template-areas: "scene" "logo" "brand" "action" "dots";
+    grid-template-rows: minmax(var(--hero-scene-min), 1fr) auto auto auto auto;
+    padding-block-end: .4rem;
   }
   .hero-object { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
   .hero-wordmark {
@@ -93,9 +98,9 @@
     text-align: center;
   }
   .hero-split .hero-action:hover { background: color-mix(in srgb, var(--hero-pigment), var(--clr-white) 10%); }
-  .hero-slider-controls { display: none; }
+  .hero-color-controls { display: none; }
   .hero-pagination { grid-area: dots; display: flex; align-items: center; position: relative; }
-  .hero-dot, .hero-play {
+  .hero-dot {
     display: grid;
     place-items: center;
     padding: 0;
@@ -122,8 +127,6 @@
   @media (prefers-reduced-motion: no-preference) {
     .hero-dot::before { transition: inline-size var(--duration-card) var(--ease-standard), opacity var(--duration-card) var(--ease-standard); }
   }
-  .hero-play { position: absolute; inline-size: 1.5rem; inset-inline-start: calc(100% + .4rem); }
-  .hero-play svg { inline-size: .85rem; }
   @media (width > 36rem) {
     .hero-split {
       --hero-panel-height: clamp(34rem, 78svh, 52rem);
@@ -144,13 +147,17 @@
       --hero-action-height: clamp(3.75rem, 8.5svh, 5.25rem);
       --hero-action-width: 28.5rem;
       grid-template-columns: max-content minmax(0, 1fr);
+      grid-template-areas: "logo logo" "scene scene" "brand brand" "choices action";
+      grid-template-rows: auto minmax(var(--hero-scene-min), 1fr) auto auto;
+      margin-inline: 0;
+    }
+    .hero-split[data-multiple-slides] {
       grid-template-areas: "logo logo" "scene scene" "brand brand" "choices action" "dots dots";
       grid-template-rows: auto minmax(var(--hero-scene-min), 1fr) auto auto auto;
-      margin-inline: 0;
     }
     .hero-wordmark { inline-size: min(34cqi, 22.625rem); }
     .hero-split .hero-action { justify-self: end; inline-size: min(100%, var(--hero-action-width)); }
-    .hero-slider-controls {
+    .hero-color-controls {
       grid-area: choices;
       justify-self: start;
       display: flex;

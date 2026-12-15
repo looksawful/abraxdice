@@ -313,10 +313,25 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         }
       }
     });
+    await t.test('one hero media slide has no pagination or automatic color changes', async()=> {
+      await reset(1440);
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+      await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:10,y:10});
+      assert.equal(await evaluate('document.querySelectorAll(".hero-pagination,.hero-play").length'),0);
+      const initial=await evaluate('document.querySelector(".hero").dataset.setColor');
+      await delay(6500);
+      assert.equal(await evaluate('document.querySelector(".hero").dataset.setColor'),initial);
+      await evaluate('window.beforeHeroCanvas=document.querySelector(".hero-object canvas")');
+      await press('Зелёный');
+      await until('document.querySelector(".hero").dataset.setColor==="green"');
+      assert.equal(await evaluate('document.querySelector(".hero-thumb[aria-pressed=true]").dataset.setColor'),'green');
+      assert.equal(await evaluate('!window.beforeHeroCanvas || window.beforeHeroCanvas===document.querySelector(".hero-object canvas")'),true);
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    });
     await t.test('desktop sidebar expands the same Home canvas and keeps accessible navigation', async()=>{
       await reset(1440);
       await viewport(1440,900);
-      const geometry=()=>evaluate('(()=>{const h=document.querySelector(".hero"); const s=document.querySelector(".home-sidebar"); const p=h.querySelector(".hero-pagination"); const b=h.getBoundingClientRect(), d=p.getBoundingClientRect();return {width:b.width,right:b.right,side:s.getBoundingClientRect().width,inside:d.top>=b.top&&d.bottom<=b.bottom,items:s.querySelectorAll(".home-sidebar-links a").length};})()');
+      const geometry=()=>evaluate('(()=>{const h=document.querySelector(".hero"); const s=document.querySelector(".home-sidebar"); const p=h.querySelector(".hero-action"); const b=h.getBoundingClientRect(), d=p.getBoundingClientRect();return {width:b.width,right:b.right,side:s.getBoundingClientRect().width,inside:d.top>=b.top&&d.bottom<=b.bottom,items:s.querySelectorAll(".home-sidebar-links a").length};})()');
       const expanded=await geometry();
       assert.equal(expanded.items,6);
       assert.equal(expanded.inside,true);
@@ -418,21 +433,18 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await until('innerWidth === '+width+' && innerHeight === '+height);
         const g=await evaluate('('+(()=>{
           const get=s=>document.querySelector(s), box=s=>get(s).getBoundingClientRect();
-          const hero=box('.hero'), stage=box('.hero-object'), title=box('.hero-copy'), action=box('.hero-action'), p=box('.hero-pagination');
-          return {right:hero.right, inside:p.top>=hero.top&&p.bottom<=hero.bottom, clips:getComputedStyle(get('.hero')).overflowX==='clip',
+          const hero=box('.hero'), stage=box('.hero-object'), title=box('.hero-copy'), action=box('.hero-action');
+          return {right:hero.right, inside:action.top>=hero.top&&action.bottom<=hero.bottom, clips:getComputedStyle(get('.hero')).overflowX==='clip',
             scene:stage.width===hero.width&&stage.height===hero.height, titleFits:title.x>=hero.x&&title.right<=hero.right,
             actionFits:action.top>=title.bottom&&action.right<=hero.right, noOverflow:document.documentElement.scrollWidth<=innerWidth,
-            thumbs:getComputedStyle(get('.hero-slider-controls')).display!=='none',
-            marker:Math.max(...['width','height'].map(k=>parseFloat(getComputedStyle(get('.hero-dot[aria-pressed=true]'),'::before')[k]))),
-            dot:getComputedStyle(get('.hero-dot[aria-pressed=false]'),'::before').width,
-            markerColumn:getComputedStyle(get('.hero-pagination')).flexDirection};
+            thumbs:getComputedStyle(get('.hero-color-controls')).display!=='none',
+            pagination:!!get('.hero-pagination'), play:!!get('.hero-play')};
         }).toString()+')()');
         const wide=width>=928&&height>=544;
         assert.ok(g.inside&&g.clips&&g.scene&&g.titleFits&&g.actionFits&&g.noOverflow,JSON.stringify({width,height,g}));
         assert.equal(g.thumbs,wide);
-        assert.equal(g.marker,40);
-        assert.equal(g.markerColumn,'row');
-        assert.equal(g.dot,'12px');
+        assert.equal(g.pagination,false);
+        assert.equal(g.play,false);
         if(wide)assert.ok(Math.abs(g.right-width)<1);
       }
     });
@@ -520,11 +532,11 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       const swatches = await evaluate('Array.from(document.querySelectorAll(".hero-thumb")).map(el=>[el.offsetWidth,el.offsetHeight,getComputedStyle(el).borderRadius,getComputedStyle(el.querySelector("img")).mixBlendMode,el.querySelector("img").getAttribute("src")])');
       assert.deepEqual(swatches.map(x=>x.slice(0,4)),[[66,66,"12px","lighten"],[66,66,"50%","lighten"],[66,66,"50%","lighten"],[66,66,"50%","lighten"]]);
       assert.ok(swatches.every(x=>x[4].includes("/brand/hero/d20-")));
-      assert.equal(await evaluate('document.querySelectorAll(".hero-dot").length'),4);
+      assert.equal(await evaluate('document.querySelectorAll(".hero-dot,.hero-play").length'),0);
       await evaluate('window.beforeHeroCanvas=document.querySelector(".hero-object canvas")');
       await press('Зелёный');
       await until('document.querySelector(".hero").dataset.setColor==="green"');
-      assert.equal(await evaluate('document.querySelector(".hero-dot[aria-pressed=true]").getAttribute("aria-label")'),'Зелёный');
+      assert.equal(await evaluate('document.querySelector(".hero-thumb[aria-pressed=true]").getAttribute("aria-label")'),'Зелёный');
       assert.equal(await evaluate('!window.beforeHeroCanvas || window.beforeHeroCanvas===document.querySelector(".hero-object canvas")'),true);
       await absent('header .nav a[href="/"]');
       await exists('main .benefits .home-bento');
