@@ -1,0 +1,37 @@
+1:"$Sreact.fragment"
+2:"/abraxdice/_next/static/chunks/1mbfhr1crzdof.js"
+3:"/abraxdice/_next/static/chunks/446bv-fl3a8_j.js"
+4:"/abraxdice/_next/static/chunks/1k8ub3imcvo85.js"
+5:I[99214,["$2","$3","$4"],"default"]
+6:I[39756,["$2","$3","$4"],"default"]
+7:I[37457,["$2","$3","$4"],"default"]
+e:I[22016,["$2","$3","$4"],""]
+17:"ViewportBoundary"
+18:I[97367,["$2","$3","$4"],"$17"]
+19:"MetadataBoundary"
+1a:I[97367,["$2","$3","$4"],"$19"]
+1b:"$Sreact.suspense"
+:HL["/abraxdice/_next/static/chunks/01k8v3__5-5b8.css","style"]
+9:X
+c:X
+c:C
+d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","article",null,{"className":"wrapper section page-section stack","children":[["$","nav",null,{"className":"breadcrumbs","aria-label":"Хлебные крошки","children":["$","ol",null,{"className":"cluster","role":"list","children":[["$","li",null,{"children":["$","$Le",null,{"href":"/","children":"Главная"}]}],[],["$","li",null,{"children":[["$","svg",null,{"xmlns":"http://www.w3.org/2000/svg","fill":"none","viewBox":"0 0 24 24","strokeWidth":1.5,"stroke":"currentColor","aria-hidden":"true","data-slot":"icon","className":"icon","children":[null,["$","path",null,{"strokeLinecap":"round","strokeLinejoin":"round","d":"m8.25 4.5 7.5 7.5-7.5 7.5"}]]}],["$","span",null,{"aria-current":"page","children":"Политика использования cookies"}]]}]]}]}],["$","nav",null,{"className":"legal-documents cluster","aria-label":"Юридическая информация","children":[["$","$Le","/terms",{"href":"/terms","children":"Условия"}],["$","$Le","/cookies",{"href":"/cookies","aria-current":"page","children":"Cookies"}],["$","$Le","/consent",{"href":"/consent","children":"Согласие"}]]}],["$","h1",null,{"className":"page-title","children":"Политика использования cookies"}],["$","div",null,{"className":"prose","children":[["$","p",null,{"children":"Проект политики демонстрационного сайта abraxdice. Перед коммерческим запуском документ будет уточнён по фактическим сервисам и реквизитам оператора."}],["$","h2",null,{"children":"Хранение в браузере"}],["$","p",null,{"children":"Корзина, выбранная тема и цветовые акценты сохраняются в локальном хранилище браузера (localStorage) до удаления или изменения. Если локальное хранилище недоступно, отдельная временная корзина сохраняется в хранилище сессии вкладки, если оно доступно. При отказе обоих хранилищ корзина не переживает перезагрузку. Незавершённая конфигурация конструктора хранится в хранилище сессии вкладки (sessionStorage), чтобы восстановить выбор при обновлении страницы. Эти данные не являются файлами cookie. Подтверждение прочтения уведомления также сохраняется в localStorage; оно не включает рекламные или аналитические сервисы."}],"$Lf","$L10","$L11","$L12","$L13","$L14"]}]]}],null,"$L15"]}],"p":"$@16","v":null,"s":"$9"}}]]
+a:[["children",{"s":"cookies","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@b","v":"$c","s":"$9"},"c":"$Qd"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/abraxdice/_next/static/chunks/01k8v3__5-5b8.css","precedence":"next"}],["$","script","script-0",{"src":"/abraxdice/_next/static/chunks/1mbfhr1crzdof.js","async":true}],["$","script","script-1",{"src":"/abraxdice/_next/static/chunks/446bv-fl3a8_j.js","async":true}],["$","script","script-2",{"src":"/abraxdice/_next/static/chunks/1k8ub3imcvo85.js","async":true}]],["$","html",null,{"lang":"ru","data-theme":"dark","data-set-color":"red","data-set-ink":"gold","suppressHydrationWarning":true,"children":[["$","head",null,{"children":["$","script",null,{"dangerouslySetInnerHTML":{"__html":"\n        try {\n          const [color, ink] = localStorage.getItem(\"abraxdice:set-accent:v1\")?.split(':') ?? [];\n          if ([\"black\",\"green\",\"red\",\"blue\",\"purple\",\"amber\",\"clear\",\"water-blue\",\"water-turquoise\",\"yellow\",\"brown\",\"warm-red\"].includes(color)) {\n            const theme = document.documentElement.dataset;\n            const inks = [\"gold\",\"silver\",\"white\",\"black\"];\n            theme.setColor = color;\n            if (inks.includes(ink)) theme.setInk = ink;\n            else theme.setInk = \"gold\";\n          }\n        } catch {}\n      "}}]}],["$","body",null,{"children":["$","$L5",null,{"children":["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}]]}]]}],"p":"$@8","v":null,"s":"$9"},"c":"$Qa"},"h":{"r":["$","$1","h",{"children":[null,["$","$L18",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1b",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Политика использования cookies"}],["$","meta","1",{"name":"robots","content":"noindex, nofollow"}]]}]}],null]}],null]}],"p":"$@1c","v":null,"s":"$9"}},"a":"$@1d","u":"$@1e","b":"tAt64EKckFeDapu21HG5W"}
+1f:I[97367,["$2","$3","$4"],"OutletBoundary"]
+f:["$","h2",null,{"children":"Сторонние сервисы"}]
+10:["$","p",null,{"children":["На сайте встроена карта OpenStreetMap. При её загрузке браузер обращается к стороннему сервису, который может получать технические сведения о запросе. Подробнее: ",["$","a",null,{"href":"https://osmfoundation.org/wiki/Privacy_Policy","children":"политика OpenStreetMap Foundation"}],". Собственные рекламные и аналитические скрипты в текущем прототипе не предусмотрены."]}]
+11:["$","h2",null,{"children":"Управление настройками"}]
+12:["$","p",null,{"children":"Очистить корзину можно на сайте. Удалить локальные данные и управлять cookie можно в настройках браузера. После очистки сохранённые настройки сбрасываются."}]
+13:["$","h2",null,{"children":"Перед запуском"}]
+14:["$","p",null,{"children":"Необходимо проверить фактические cookie хостинга и сторонних сервисов, сроки хранения, основания обработки и механизм выбора необязательных cookie."}]
+15:["$","$L1f",null,{"children":["$","$1b",null,{"name":"Next.MetadataOutlet","children":"$@20"}]}]
+9:300
+20:null
+1e:true
+9:C
+1d:0
+b:"$undefined"
+8:"$undefined"
+1c:"$undefined"
+16:"$undefined"
