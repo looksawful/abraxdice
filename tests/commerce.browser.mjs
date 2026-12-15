@@ -214,7 +214,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await absent('#contact-form');
       await open('delivery/');
       await exists('main a[href="https://t.me/abrax_mgmt"]');
-      await exists('iframe.delivery-map-dark[src*="marker=55.706812"]');
+      await exists('.delivery-map iframe[src^="https://yandex.ru/map-widget/v1/"][src*="pt=37.514546%2C55.706812%2Cpm2rdm4"]');
       await viewport(390,844);
       await open('constructor/');
       await until('document.querySelector("[data-dice-set-constructor]")?.dataset.ready==="true"');
@@ -542,8 +542,8 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.equal(await evaluate('getComputedStyle(document.querySelector("#about figure img")).objectFit'),'cover');
       await until('document.querySelector("#about figure figcaption")?.textContent?.trim()==="Фото 1 из 3"');
       await evaluate('document.querySelector("#about figure").scrollIntoView({block:"center",behavior:"instant"})');
-      for(const [index,number] of [13,15,1].entries()){
-        await until('(()=>{const img=document.querySelector("#about figure img");return img?.complete&&img.naturalWidth>0&&img.getAttribute("src").endsWith("/"+'+number+'+".jpg")})()');
+      for(const [index,path] of ["/launch-2026/pouches.jpg","/15.jpg","/1.jpg"].entries()){
+        await until('(()=>{const img=document.querySelector("#about figure img");return img?.complete&&img.naturalWidth>0&&img.getAttribute("src").endsWith('+JSON.stringify(path)+')})()');
         assert.equal(await evaluate('document.querySelector("#about figure figcaption").textContent.trim()'),'Фото '+(index+1)+' из 3');
         if(index<2)await press('Следующее фото');
       }

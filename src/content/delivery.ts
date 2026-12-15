@@ -4,7 +4,7 @@ export const deliveryTitle = 'Доставка';
 export const pickupMap = {
   latitude: 55.706812,
   longitude: 37.514546,
-  get embed() { return 'https://www.openstreetmap.org/export/embed.html?bbox=37.5105%2C55.7043%2C37.5186%2C55.7093&layer=mapnik&marker=' + this.latitude + '%2C' + this.longitude; },
+  get embed() { return 'https://yandex.ru/map-widget/v1/?ll=' + this.longitude + '%2C' + this.latitude + '&z=18&pt=' + this.longitude + '%2C' + this.latitude + '%2Cpm2rdm4&lang=ru_RU'; },
   get directions() { return 'https://yandex.ru/maps/?l=map&pt=' + this.longitude + '%2C' + this.latitude + '&z=18'; },
 } as const;
 

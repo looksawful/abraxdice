@@ -37,7 +37,7 @@ export default function DeliveryInfo() {
         }}
         >
         <iframe title={deliveryCopy.mapTitle}
-          src={pickupMap.embed} className="delivery-map-dark"
+          src={pickupMap.embed}
           loading="lazy" tabIndex={mapActive ? 0 : -1} referrerPolicy="strict-origin-when-cross-origin" />
       </div>
       <div className="delivery-map-caption">
