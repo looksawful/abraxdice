@@ -108,19 +108,31 @@
       background: linear-gradient(to right, var(--clr-media-backdrop), transparent 33%, transparent 67%, var(--clr-media-backdrop));
     }
     .inspectInfo {
-      inset-block: var(--hero-pad) calc(100% - var(--hero-orbit-block) * 2 + var(--hero-pad));
-      grid-template: "media . copy" 1fr "media . actions" 1fr /
+      inset-block: var(--hero-pad);
+      padding-block-start: clamp(4rem, 10cqb, 7rem);
+      grid-template: "media . copy" minmax(0, 1fr) "build . buy" auto /
         minmax(0, 1fr) var(--inspect-die-clearance) minmax(0, 1fr);
       column-gap: var(--space-2);
       overflow: visible;
       pointer-events: none;
     }
-    .inspectInfo :global(.inspect-thumbs) { align-self: center; pointer-events: auto; }
-    .inspectInfo :global(.inspect-media-copy) { justify-self: start; align-self: end; text-align: start; pointer-events: auto; }
-    .inspectInfo :global(.inspect-media-actions) {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+    .inspectInfo :global(.inspect-thumbs) {
+      justify-self: center;
+      inline-size: min(100%, 26rem, 55cqb);
       pointer-events: auto;
     }
+    .inspectInfo :global(.inspect-thumb) { aspect-ratio: 4 / 3; }
+    .inspectInfo :global(.inspect-media-copy) {
+      justify-self: end; inline-size: min(100%, 24rem); text-align: start;
+      --measure: 36ch; --prose-heading-gap: clamp(1.5rem, 11cqb, 6rem);
+      pointer-events: auto;
+    }
+    .inspectInfo :global(.inspect-media-actions) { display: contents; }
+    .inspectInfo :is(.inspectBuild,.inspectBuy) {
+      inline-size: min(100%, 12rem); pointer-events: auto;
+    }
+    .inspectBuild { grid-area: build; justify-self: start; }
+    .inspectBuy { grid-area: buy; justify-self: end; }
     .inspectInfo :global(.inspect-media-dialog) { pointer-events: auto; }
   }
   .inspectInfo :global(.inspect-media-dialog) { color: var(--clr-text); background: var(--clr-surface-overlay); padding: var(--space-3); max-inline-size: calc(100vw - 2rem); max-block-size: 90dvh; overflow: auto; }

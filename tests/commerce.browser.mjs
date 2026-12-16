@@ -226,7 +226,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
             gradient:getComputedStyle(root,'::before').backgroundImage,overflow:photos.scrollWidth>photos.clientWidth,
             columns:getComputedStyle(photos).gridTemplateColumns.split(' ').length,count:photos.childElementCount,
             noReel:!photos.classList.contains('reel'),
-            desktopSplit:grid.right<=x-clearance&&copy.left>=x+clearance&&grid.top<y&&grid.bottom>y,
+            desktopSplit:grid.right<=x-clearance&&copy.left>=x+clearance&&grid.top<y&&copy.top<y&&build.getBoundingClientRect().top>grid.bottom&&buy.getBoundingClientRect().top>copy.bottom&&Math.abs(build.getBoundingClientRect().top-buy.getBoundingClientRect().top)<2,
             mobileStack:copy.bottom<=grid.top&&copy.top>=y+clearance-1,
             canRotate:document.elementFromPoint(x,y)===canvas,isWide,
             build:build.getAttribute('href'),buy:buy.getAttribute('href'),
