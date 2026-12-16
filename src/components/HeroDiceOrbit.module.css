@@ -25,39 +25,53 @@
     content: "";
     position: absolute;
     inset: auto 0 0;
-    block-size: 59%;
-    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--clr-black) 86%, transparent) 55%, var(--clr-black));
+    block-size: 66%;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--clr-black) 88%, transparent) 47%, var(--clr-black) 82%);
     pointer-events: none;
   }
-  .inspectHeading {
+  .inspectToolbar {
     position: absolute; inset: var(--hero-pad) var(--hero-pad) auto;
-    display: grid; place-items: center;
     min-block-size: 3rem;
-    padding-inline: 3.25rem;
-    text-align: center;
+    pointer-events: auto;
+    touch-action: pan-x pinch-zoom;
   }
-  .inspectHeading h2 { font: 400 clamp(1.25rem, 3.2cqi, 2.75rem)/1.1 var(--ff-hero-display); text-wrap: balance; }
-  .inspectHeading .inspectClose {
-    position: absolute; inset: 0 0 auto auto;
-    display: grid; place-items: center;
-    inline-size: 3rem; block-size: 3rem; min-block-size: 3rem; padding: 0;
+  .inspectToolbar .inspectClose {
+    position: absolute;
+    inset: 0 0 auto auto;
+    display: grid;
+    place-items: center;
+    place-content: center;
+    gap: 0;
+    inline-size: 3rem; block-size: 3rem; padding: 0;
     border: 0; border-radius: 50%;
+    cursor: pointer;
     color: var(--clr-white); background: var(--clr-media-backdrop); pointer-events: auto;
   }
-  .inspectClose svg { inline-size: 1.75rem; block-size: 1.75rem; }
+  .inspectClose svg { display: block; inline-size: 1.75rem; block-size: 1.75rem; }
   .inspectClose:hover { background: var(--clr-surface-overlay); }
   .inspectInfo {
     position: absolute; inset: auto clamp(.5rem, 3cqi, var(--hero-pad)) var(--hero-pad);
-    max-block-size: 50%; overflow: auto; overscroll-behavior: contain;
-    display: grid; grid-template: "media media" auto "build buy" auto / minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--space-2); pointer-events: auto;
-    max-inline-size: 74rem; margin-inline: auto; padding: var(--space-1);
+    max-block-size: 55%; overflow: auto; overscroll-behavior: contain;
+    scrollbar-width: none;
+    display: grid;
+    grid-template: "copy copy" auto "build buy" auto "media media" auto / minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: var(--space-2); column-gap: clamp(.75rem, 3cqi, var(--space-4));
+    pointer-events: auto;
+    margin-inline: auto; padding: var(--space-1);
   }
-  .inspectGallery { grid-area: media; min-inline-size: 0; max-inline-size: 40rem; inline-size: 100%; justify-self: center; }
-  .inspectBuild { grid-area: build; }
-  .inspectBuy { grid-area: buy; }
+  .inspectInfo::-webkit-scrollbar { display: none; }
+  .inspectInfo :global(.inspect-media) { display: contents; }
+  .inspectInfo :global(.inspect-media-copy) {
+    grid-area: copy; justify-self: center; min-inline-size: 0;
+    text-align: center; --measure: 54ch; --prose-heading-gap: var(--space-1);
+  }
+  .inspectInfo h2 { font: 400 clamp(1.25rem, 3.2cqi, 2.75rem)/1.1 var(--ff-hero-display); text-wrap: balance; }
+  .inspectInfo :global(.inspect-media-copy) p { font-size: clamp(.875rem, 1.9cqi, 1.0625rem); }
+  .inspectInfo :global(.inspect-thumbs) { grid-area: media; --reel-fade-size: clamp(1.5rem, 6cqi, 5rem); }
+  .inspectBuild { grid-area: build; justify-self: start; }
+  .inspectBuy { grid-area: buy; justify-self: end; }
   .inspectInfo :is(.inspectBuild,.inspectBuy) {
-    justify-content: center; min-inline-size: 0; min-block-size: 3rem;
+    justify-content: center; min-inline-size: min(100%, 10rem); max-inline-size: 100%; min-block-size: 3rem;
     padding: var(--space-1) var(--space-2); text-align: center; text-wrap: balance;
     border-radius: var(--radius-button); color: var(--clr-white);
     font-size: clamp(.85rem, 1.65cqi, 1.1rem); line-height: 1.15;
@@ -74,7 +88,7 @@
   .inspectInfo .inspectBuy:hover { background: var(--clr-surface-overlay); }
   @container (width >= 58rem) {
     .inspectInfo {
-      grid-template: "build media buy" auto / minmax(10rem, 1fr) minmax(0, 2.7fr) minmax(10rem, 1fr);
+      grid-template: "build copy buy" auto "media media media" auto / minmax(10rem, 1fr) minmax(0, 2.4fr) minmax(10rem, 1fr);
       align-items: end;
     }
   }

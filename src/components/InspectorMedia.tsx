@@ -1,27 +1,46 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PlayIcon as Play } from '@heroicons/react/24/outline';
 import { productCopy } from '@/content/shop';
 import type { DiceType } from '@/lib/catalog';
 import type { SetConfiguration } from '@/lib/setPrototype';
 import { dieRepresentation, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
+import { updateReelEdges } from '@/lib/reelEdges';
 import SampleImage from './SampleImage';
 import styles from './InspectorMedia.module.css';
 
-export default function InspectorMedia({ configuration, diceType, description }: { configuration: SetConfiguration; diceType: DiceType; description: string }) {
+export default function InspectorMedia({ configuration, diceType, description, heading, actions }: {
+  configuration: SetConfiguration; diceType: DiceType; description: string; heading?: string; actions?: ReactNode;
+}) {
   const { photos, videos } = mediaForSet(configuration, diceType);
   const related = [...photos, ...videos];
   const [selected, setSelected] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState<readonly string[]>([]);
   const dialog = useRef<HTMLDialogElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const scroller = strip.current;
+    if (!scroller) return;
+    updateReelEdges(scroller);
+    const resize = new ResizeObserver(() => updateReelEdges(scroller));
+    resize.observe(scroller);
+    return () => resize.disconnect();
+  }, [related.length]);
   const active = related.find(({ asset }) => asset.id === selected);
   const markUnavailable = (id: string) => setUnavailable(previous => previous.includes(id) ? previous : [...previous, id]);
   const open = (id: string) => {
     setSelected(id);
     dialog.current?.showModal();
   };
+  const copy = <div className={styles.copy + ' prose inspect-media-copy'}>
+    {heading && <h2>{heading}</h2>}
+    <p data-inspect-description="">{description}</p>
+  </div>;
   return <div className={styles.media + ' inspect-media'}>
-    {related.length > 0 && <div className={styles.strip + ' inspect-interactive inspect-thumbs'} role="group" aria-label={productCopy.inspectorMedia} tabIndex={0}>
+    {heading && <>{copy}{actions}</>}
+    {related.length > 0 && <div ref={strip} className={styles.strip + ' reel inspect-interactive inspect-thumbs'}
+      role="group" aria-label={productCopy.inspectorMedia} tabIndex={0}
+      data-can-scroll-start="false" data-can-scroll-end="false" onScroll={event => updateReelEdges(event.currentTarget)}>
       {related.map(({ asset, relation, series }) => <button key={asset.id} type="button" className={styles.thumbnail + ' inspect-thumb'} data-media-id={asset.id}
         data-media-relation={relation.kind} disabled={unavailable.includes(asset.id)}
         aria-label={asset.kind === 'video' ? asset.alt : productCopy.photoPrefix + asset.alt}
@@ -31,10 +50,7 @@ export default function InspectorMedia({ configuration, diceType, description }:
         {asset.kind === 'video' && <Play className="icon" aria-hidden="true" />}
       </button>)}
     </div>}
-    <div className={styles.copy}>
-      <p data-inspect-description="">{description}</p>
-      {related.length > 0 && <small>{productCopy.examplesHint}</small>}
-    </div>
+    {!heading && copy}
     <dialog ref={dialog} className="inspect-media-dialog inspect-interactive" aria-label={productCopy.photoView} onClose={() => { if (!dialog.current?.open) setSelected(null); }}
       onKeyDown={event => event.stopPropagation()}>
       <header className="cluster">

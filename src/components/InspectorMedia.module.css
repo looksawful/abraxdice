@@ -1,16 +1,12 @@
 @layer components {
   .media { display: grid; min-inline-size: 0; gap: var(--space-2); touch-action: auto; }
   .strip {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: var(--inspect-thumbnail, clamp(4rem, 21%, 7.5rem));
+    --reel-width: var(--inspect-thumbnail, clamp(4rem, 21%, 7.5rem));
+    --reel-min: var(--reel-width);
+    --reel-gap: var(--space-1);
+    --reel-fade-size: clamp(.75rem, 3cqi, 1.75rem);
     justify-content: start;
-    gap: var(--space-1);
     min-inline-size: 0;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: x proximity;
-    scrollbar-width: thin;
     padding-block: var(--space-1);
   }
   .thumbnail {
@@ -30,7 +26,6 @@
   .thumbnail :global(.icon) { position: absolute; filter: drop-shadow(var(--shadow-media-icon)); }
   .thumbnail:disabled { opacity: var(--opacity-disabled); }
   .thumbnail:focus-visible { outline-offset: -3px; }
-  .copy { display: grid; gap: var(--space-1); min-inline-size: 0; }
-  .copy p { margin: 0; text-wrap: pretty; }
-  .copy small { font-size: var(--fs-small); color: var(--clr-text-muted); }
+  .copy { --prose-heading-gap: var(--space-1); min-inline-size: 0; }
+  .copy p { text-wrap: pretty; }
 }

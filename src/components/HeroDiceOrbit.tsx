@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import Link from 'next/link';
 import { XMarkIcon } from '@heroicons/react/24/outline';
-import { heroInspectionActions } from '@/lib/heroInspection';
+import { heroInspectionActions, isHeroInspectorSwipeDown } from '@/lib/heroInspection';
 import { productCopy } from '@/content/shop';
 import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, poseAt, createInspectTap, inspectNeighbor, inspectionPose, blendDicePose, INSPECT, GRAB, facePreviewOrder, facePreviewAt, type DicePose } from '@/lib/diceMotion';
 import type { Quaternion } from 'three';
@@ -22,6 +22,25 @@ const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
 export default function HeroDiceOrbit({ configuration, color }: { configuration: SetConfiguration; color: string }) {
   const root = useRef<HTMLDivElement>(null);
   const closeInspection = useRef<(() => void) | null>(null);
+  const dismissTouch = useRef<{ id: number; x: number; y: number; area: HTMLElement } | null>(null);
+  const startDismissTouch = (event: TouchEvent<HTMLElement>) => {
+    dismissTouch.current = null;
+    if (event.touches.length !== 1 || event.currentTarget.scrollTop > 1 || (event.target instanceof Element && event.target.closest('dialog[open]'))) return;
+    const touch = event.touches[0];
+    dismissTouch.current = { id: touch.identifier, x: touch.clientX, y: touch.clientY, area: event.currentTarget };
+  };
+  const endDismissTouch = (event: TouchEvent<HTMLElement>) => {
+    const start = dismissTouch.current;
+    dismissTouch.current = null;
+    if (!start || start.area !== event.currentTarget || start.area.scrollTop > 1 || event.touches.length) return;
+    const touch = Array.from(event.changedTouches).find(candidate => candidate.identifier === start.id);
+    if (touch && isHeroInspectorSwipeDown(touch.clientX - start.x, touch.clientY - start.y)) closeInspection.current?.();
+  };
+  const dismissTouchHandlers = {
+    onTouchStart: startDismissTouch,
+    onTouchEnd: endDismissTouch,
+    onTouchCancel: () => { dismissTouch.current = null; },
+  };
   const [inspected, setInspected] = useState<(typeof order)[number] | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'fallback'>('loading');
   const models = order.map(type => getSetModel(type, configuration)).join(' ');
@@ -245,7 +264,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         };
         const abort=new AbortController();
         const listen=(target:EventTarget,type:string,fn:EventListener)=>target.addEventListener(type,fn,{signal:abort.signal});
-        type Pointer={id:number;index:number|null;x:number;y:number;lastX:number;lastY:number;time:number;timer:number;moved:boolean;held:boolean;manual:boolean};
+        type Pointer={id:number;index:number|null;x:number;y:number;lastX:number;lastY:number;time:number;timer:number;moved:boolean;held:boolean;manual:boolean;dismissing:boolean};
         let pointer:Pointer|null=null;
         const end=(e?:PointerEvent)=>{
           const d=pointer;if(!d||(e&&e.pointerId!==d.id))return;
@@ -253,6 +272,10 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id);
           const r=inspection;
           if(d.held&&r?.grab){leg(r.index,true,true);return;}
+          if(d.dismissing){
+            if(e?.type==='pointerup'&&r?.phase==='inspect'&&!r.grab&&isHeroInspectorSwipeDown(e.clientX-d.x,e.clientY-d.y))close();
+            return;
+          }
           if(d.manual&&r){r.manual=false;r.idle=reduced.matches?Infinity:INSPECT.idle;r.faceOrder=nearest(r.index,r.rotation);r.resume=r.rotation.clone();r.faceTime=0;return;}
           if(e?.type!=='pointerup')return;
           const dx=e.clientX-d.x,dy=e.clientY-d.y;
@@ -274,7 +297,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           if(!e.isPrimary){end();return;}
           if(!ready||e.button!==0||pointer||inspection?.phase==='exiting')return;
           const index=hit(e.clientX,e.clientY);
-          const d:Pointer={id:e.pointerId,index,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,time:e.timeStamp,timer:0,moved:false,held:false,manual:false};
+          const d:Pointer={id:e.pointerId,index,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,time:e.timeStamp,timer:0,moved:false,held:false,manual:false,dismissing:false};
           pointer=d;canvas.setPointerCapture(d.id);
           if(!inspection&&index!==null)d.timer=window.setTimeout(()=>{
             if(pointer!==d||d.moved||inspection)return;
@@ -286,7 +309,9 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>7){
             d.moved=true;window.clearTimeout(d.timer);
             const r=inspection;
-            if(r&&!r.grab&&r.phase==='inspect'&&d.index===r.index){
+            if(r&&!r.grab&&r.phase==='inspect'&&e.pointerType==='touch'&&isHeroInspectorSwipeDown(e.clientX-d.x,e.clientY-d.y,8)){
+              d.dismissing=true;
+            }else if(r&&!r.grab&&r.phase==='inspect'&&d.index===r.index){
               d.manual=true;r.manual=true;r.rotation=pivots[r.index].quaternion.clone();r.resume=null;
             }
           }
@@ -378,19 +403,18 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
     data-model={getSetModel('d20', configuration)} data-state={state} aria-busy={state === 'loading'}>
     <DiceLoader active={state === 'loading'} />
     {inspected && actions && <div className={styles.inspector} data-hero-inspector={inspected}>
-      <header className={styles.inspectHeading}>
-        <h2>{inspectDetails[inspected].title}</h2>
-        <button type="button" className={'button ' + styles.inspectClose} aria-label={sceneCopy.inspectClose} onClick={()=>closeInspection.current?.()}>
+      <header className={styles.inspectToolbar} {...dismissTouchHandlers}>
+        <button type="button" className={styles.inspectClose} aria-label={sceneCopy.inspectClose} onClick={()=>closeInspection.current?.()}>
           <XMarkIcon aria-hidden="true" />
         </button>
       </header>
-      <div className={styles.inspectInfo}>
-        <div className={styles.inspectGallery}>
-          <InspectorMedia key={inspected} configuration={configuration} diceType={inspected} description={inspectDetails[inspected].description} />
-        </div>
-        <Link href={actions.build} className={'button ' + styles.inspectBuild} data-inspect-build="">{productCopy.inspectorBuild}</Link>
-        <Link href={actions.readySet ? '/product?item=' + encodeURIComponent(actions.readySet.id) : '/catalog'}
-          className={'button ' + styles.inspectBuy} data-inspect-buy="">{actions.readySet ? productCopy.inspectorBuy : productCopy.inspectorCatalog}</Link>
+      <div className={styles.inspectInfo} {...dismissTouchHandlers}>
+        <InspectorMedia key={inspected} configuration={configuration} diceType={inspected}
+          heading={inspectDetails[inspected].title} description={inspectDetails[inspected].description} actions={<>
+            <Link href={actions.build} className={'button ' + styles.inspectBuild} data-inspect-build="">{productCopy.inspectorBuild}</Link>
+            <Link href={actions.readySet ? '/product?item=' + encodeURIComponent(actions.readySet.id) : '/catalog'}
+              className={'button ' + styles.inspectBuy} data-inspect-buy="">{actions.readySet ? productCopy.inspectorBuy : productCopy.inspectorCatalog}</Link>
+          </>} />
       </div>
     </div>}
     {state === 'fallback' && <div className={styles.still} aria-hidden="true">

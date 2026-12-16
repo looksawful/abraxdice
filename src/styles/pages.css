@@ -152,8 +152,6 @@
   .product-scroller {
     --reel-card-size: clamp(17rem, 25vw, 20rem);
     --reel-fade-size: clamp(1.25rem, 4vw, 4rem);
-    --reel-fade-start: 0px;
-    --reel-fade-end: var(--reel-fade-size);
     grid-auto-columns: var(--reel-card-size);
     inline-size: 100%;
     padding-inline: var(--gutter);
@@ -163,18 +161,12 @@
     scrollbar-width: none;
     -ms-overflow-style: none;
     cursor: grab;
-    -webkit-mask-image: linear-gradient(to right, transparent, var(--clr-black) var(--reel-fade-start), var(--clr-black) calc(100% - var(--reel-fade-end)), transparent);
-    mask-image: linear-gradient(to right, transparent, var(--clr-black) var(--reel-fade-start), var(--clr-black) calc(100% - var(--reel-fade-end)), transparent);
   }
   .product-scroller[data-looping="true"] {
     scroll-snap-type: none;
     scroll-behavior: auto;
-    --reel-fade-start: var(--reel-fade-size);
-    --reel-fade-end: var(--reel-fade-size);
   }
   .product-scroller::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  .product-scroller[data-can-scroll-start="true"] { --reel-fade-start: var(--reel-fade-size); }
-  .product-scroller[data-can-scroll-end="false"] { --reel-fade-end: 0px; }
   .product-scroller.is-dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
   .product-scroller a, .product-scroller img { -webkit-user-drag: none; }
   .product-scroller .product-open { cursor: inherit; }

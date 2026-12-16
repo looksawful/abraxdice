@@ -39,6 +39,14 @@
     scroll-snap-type: x proximity;
   }
   .reel > * { scroll-snap-align: start; }
+  .reel[data-can-scroll-end] {
+    --reel-fade-start: 0px;
+    --reel-fade-end: var(--reel-fade-size);
+    -webkit-mask-image: linear-gradient(to right, transparent, var(--clr-black) var(--reel-fade-start), var(--clr-black) calc(100% - var(--reel-fade-end)), transparent);
+    mask-image: linear-gradient(to right, transparent, var(--clr-black) var(--reel-fade-start), var(--clr-black) calc(100% - var(--reel-fade-end)), transparent);
+  }
+  .reel[data-can-scroll-start="true"] { --reel-fade-start: var(--reel-fade-size); }
+  .reel[data-can-scroll-end="false"] { --reel-fade-end: 0px; }
   .scroller { overflow-x: auto; }
   :is(.reel, .scroller) { scrollbar-width: none; }
   :is(.reel, .scroller)::-webkit-scrollbar { display: none; width: 0; height: 0; }

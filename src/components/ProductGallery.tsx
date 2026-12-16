@@ -4,6 +4,7 @@ import { catalogCopy } from '@/content/shop';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { readyMadeSets } from '@/lib/setPrototype';
 import { mediaForSet } from '@/lib/catalogMedia';
+import { updateReelEdges } from '@/lib/reelEdges';
 import ProductCard from './ProductCard';
 
 const photographedSets = readyMadeSets.filter(product => Boolean(mediaForSet(product).photos.length));
@@ -71,9 +72,7 @@ export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' | 'comp
       frame = 0;
       wrap();
       positionRef.current = looping ? scroller.scrollLeft - cycleWidth : scroller.scrollLeft;
-      const remaining = scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft;
-      scroller.dataset.canScrollStart = String(looping || scroller.scrollLeft > 1);
-      scroller.dataset.canScrollEnd = String(looping || remaining > 1);
+      updateReelEdges(scroller, looping);
       if (!nativeTimeline) {
         const viewportCenter = scroller.getBoundingClientRect().left + scroller.clientWidth / 2;
         const positions = cards.map(card => {

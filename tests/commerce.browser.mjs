@@ -211,10 +211,12 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         await evaluate('document.querySelector(".hero-object canvas").focus()');
         await key('Enter',13);await exists(inspector);
         await until('document.querySelector("[data-hero-inspector] .inspect-thumbs")?.childElementCount>4');
-        const result=await evaluate(`(()=>{const root=document.querySelector('[data-hero-inspector]'),r=root.getBoundingClientRect(),h=root.querySelector('h2').getBoundingClientRect(),x=root.querySelector('header button').getBoundingClientRect(),s=root.querySelector('.inspect-thumbs'),p=root.querySelector('[data-inspect-description]').getBoundingClientRect(),a=root.querySelector('[data-inspect-build]'),b=root.querySelector('[data-inspect-buy]');return {r:[r.left,r.right],heading:(h.left+h.right-r.left-r.right)/2,close:x.width,gradient:getComputedStyle(root,'::before').backgroundImage,overflow:s.scrollWidth>s.clientWidth,mode:getComputedStyle(s).overflowX,copy:p.top>=s.getBoundingClientRect().bottom-.5,build:a.getAttribute('href'),buy:b.getAttribute('href'),order:a.getBoundingClientRect().left<b.getBoundingClientRect().left,details:!!root.querySelector('details')}})()`);
-        assert.ok(Math.abs(result.heading)<2&&result.close>=48,JSON.stringify(result));
+        const result=await evaluate(`(()=>{const root=document.querySelector('[data-hero-inspector]'),r=root.getBoundingClientRect(),h=root.querySelector('h2').getBoundingClientRect(),x=root.querySelector('header button').getBoundingClientRect(),icon=root.querySelector('header button svg').getBoundingClientRect(),s=root.querySelector('.inspect-thumbs'),p=root.querySelector('[data-inspect-description]').getBoundingClientRect(),a=root.querySelector('[data-inspect-build]'),b=root.querySelector('[data-inspect-buy]');return {r:[r.left,r.right],heading:(h.left+h.right-r.left-r.right)/2,close:x.width,glyphCenter:[(icon.left+icon.right-x.left-x.right)/2,(icon.top+icon.bottom-x.top-x.bottom)/2],gradient:getComputedStyle(root,'::before').backgroundImage,overflow:s.scrollWidth>s.clientWidth,mode:getComputedStyle(s).overflowX,bar:getComputedStyle(s).scrollbarWidth,mask:getComputedStyle(s).maskImage,atStart:s.dataset.canScrollStart,atEnd:s.dataset.canScrollEnd,copy:p.bottom<=s.getBoundingClientRect().top+.5&&!root.textContent.includes('Другие расцветки'),build:a.getAttribute('href'),buy:b.getAttribute('href'),order:b.getBoundingClientRect().left-a.getBoundingClientRect().right>6,details:!!root.querySelector('details')}})()`);
+        assert.ok(Math.abs(result.heading)<2&&result.close>=48&&result.glyphCenter.every(value=>Math.abs(value)<1),JSON.stringify(result));
         assert.match(result.gradient,/linear-gradient/);
-        assert.ok(result.overflow&&result.mode==='auto'&&result.copy&&result.order&&!result.details,JSON.stringify(result));
+        assert.ok(result.overflow&&result.mode==='auto'&&result.bar==='none'&&result.copy&&result.order&&!result.details,JSON.stringify(result));
+        assert.match(result.mask,/linear-gradient/);
+        assert.equal(result.atStart,'false');assert.equal(result.atEnd,'true');
         assert.match(result.build,/\/constructor.*heroAccent=/);
         assert.match(result.buy,/\/(product\/?\?item=|catalog)/);
         if(width===1440){
@@ -224,6 +226,24 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
           await exists(inspector);
           await evaluate('document.activeElement?.blur()');
           await key('Escape',27);
+        }else if(width===390||width===768){
+          await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+          const drag=async(selector,dx,dy)=>{
+            const point=await evaluate('(()=>{const r=document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect();return {x:r.x+r.width*.55,y:r.y+r.height*.45}})()');
+            await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+            for(const fraction of [.22,.48,.72,1]){
+              await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:point.x+dx*fraction,y:point.y+dy*fraction}]});
+              await delay(42);
+            }
+            await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+          };
+          if(width===390){
+            await drag('[data-hero-inspector] .inspect-thumbs',-125,4);
+            await until('document.querySelector("[data-hero-inspector] .inspect-thumbs")?.dataset.canScrollStart === "true"');
+            await exists(inspector);
+            await drag('.hero-object canvas',5,98);
+          }else await drag('[data-hero-inspector] header',5,98);
+          await send('Emulation.setTouchEmulationEnabled',{enabled:false});
         }else await press('Закрыть изучение кубика');
         await absent(inspector);
         await until('document.querySelector("[data-hero-orbit]")?.dataset.inspect==="group"');

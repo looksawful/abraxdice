@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { heroInspectionActions, heroInspectionDraft } from '../src/lib/heroInspection.ts';
+import { heroInspectionActions, heroInspectionDraft, isHeroInspectorSwipeDown } from '../src/lib/heroInspection.ts';
 import { createSetDraft, readyMadeSets } from '../src/lib/setPrototype.ts';
 
 test('hero links open a separate draft with the shown pigment and ink', () => {
@@ -24,4 +24,11 @@ test('ready-set links require the physical shape and actual set contents', () =>
   assert.equal(heroInspectionActions(draft, 'd8', [{ ...red, stockQuantity: 0 }]).readySet, undefined);
   const wrongForm = { ...red, config: { ...red.config, forms: { ...red.config.forms, d8: 'unmatched' } } };
   assert.equal(heroInspectionActions(draft, 'd8', [wrongForm]).readySet, undefined);
+});
+
+test('only a deliberate downward pull dismisses the hero inspector', () => {
+  assert.equal(isHeroInspectorSwipeDown(12, 72), true);
+  assert.equal(isHeroInspectorSwipeDown(-8, -110), false);
+  assert.equal(isHeroInspectorSwipeDown(-95, 31), false);
+  assert.equal(isHeroInspectorSwipeDown(8, 40), false);
 });

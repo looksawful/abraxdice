@@ -10,6 +10,11 @@ export function heroInspectionDraft(accent: string | null): SetConfiguration | n
   return canConfigureSet(seeded) ? seeded : null;
 }
 
+/** A deliberate pull down is distinct from turning a die or scrolling the gallery. */
+export function isHeroInspectorSwipeDown(dx: number, dy: number, minDistance = 64): boolean {
+  return dy >= minDistance && dy > Math.abs(dx) * 1.4;
+}
+
 export function heroInspectionActions(configuration: SetConfiguration, die: DiceType, sets: readonly ReadyMadeSet[] = readyMadeSets) {
   const accent = configuration.style.bodyColor + ':' + configuration.style.numeralColor;
   const matching = sets.filter(set => set.dice.includes(die) && set.config.forms[die] === configuration.forms[die]
