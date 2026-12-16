@@ -22,6 +22,10 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
   const caseFilter = process.env.ABRAXDICE_TEST_CASE ? new RegExp(process.env.ABRAXDICE_TEST_CASE) : null;
   const journey = (name, body) => t.test(name, { skip: Boolean(caseFilter && !caseFilter.test(name)) }, body);
   const base = process.env.ABRAXDICE_TEST_URL || await localBase(t);
+  const pagesReview = new URL(base).pathname === '/abraxdice/';
+  // Client originals are deliberately local-only; the export must expose their fallback.
+  const clientMediaAvailable = existsSync(new URL('../public/photos/about-review/', import.meta.url));
+  const orderContact = pagesReview ? '[data-review-contact][aria-disabled="true"]' : 'a[href="https://t.me/abrax_mgmt"]';
   const profile = mkdtempSync(join(tmpdir(), 'abraxdice-navigation-'));
   const browser = spawn(executable, [
     ...(process.env.DISPLAY ? ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] : ['--headless=new', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader']),
@@ -293,13 +297,13 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
 
       await check([['.topbar-surface','--clr-surface-flat'],['.delivery-map','--clr-surface-raised']]);
       await exists('footer a[href="https://t.me/abraxdice"]');
-      await exists('#faq a[href="https://t.me/abrax_mgmt"]');
+      await exists('#faq ' + orderContact);
       await dismissNotice();await absent(notice);
       await open('contacts/');
-      await exists('main a[href="https://t.me/abrax_mgmt"]');
+      await exists('main ' + orderContact);
       await absent('#contact-form');
       await open('delivery/');
-      await exists('main a[href="https://t.me/abrax_mgmt"]');
+      await exists('main ' + orderContact);
       await exists('.delivery-map iframe[src^="https://yandex.ru/map-widget/v1/"][src*="pt=37.514546%2C55.706812%2Cpm2rdm4"]');
       await viewport(390,844);
       await open('constructor/');
@@ -713,7 +717,12 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await until('document.querySelector("#about figure figcaption")?.textContent?.trim()==="Фото 1 из 3"');
       await evaluate('document.querySelector("#about figure").scrollIntoView({block:"center",behavior:"instant"})');
       for(const [index,path] of ["/launch-2026/pouches.jpg","/15.jpg","/1.jpg"].entries()){
-        await until('(()=>{const img=document.querySelector("#about figure img");return img?.complete&&img.naturalWidth>0&&img.getAttribute("src").endsWith('+JSON.stringify(path)+')})()');
+        if(index===0 || clientMediaAvailable) {
+          await until('(()=>{const img=document.querySelector("#about figure img");return img?.complete&&img.naturalWidth>0&&img.getAttribute("src").endsWith('+JSON.stringify(path)+')})()');
+        } else {
+          await until('document.querySelector("#about figure [role=status]")?.textContent==="Фото недоступно"');
+          await absent('#about figure img');
+        }
         assert.equal(await evaluate('document.querySelector("#about figure figcaption").textContent.trim()'),'Фото '+(index+1)+' из 3');
         if(index<2)await press('Следующее фото');
       }
@@ -721,7 +730,8 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 1 из 3"');
       await press('Предыдущее фото');
       await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 3 из 3"');
-      assert.equal(await evaluate('document.querySelector("#about figure img").dataset.mediaId'),"photo-01");
+      if(clientMediaAvailable) assert.equal(await evaluate('document.querySelector("#about figure img").dataset.mediaId'),"photo-01");
+      else await exists('#about figure [role=status]');
       await viewport(390,844);
       assert.ok(await fits());
     });
@@ -752,8 +762,14 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       assert.ok(await evaluate('document.activeElement.matches(".inspect-thumb")'));
       await evaluate('document.querySelector(".inspect-thumb[data-media-id^=video-]").focus()');
       await key('Enter','Enter',13);
-      await until('document.querySelector(".inspect-media-dialog").open&&document.querySelector(".inspect-media-stage video")?.readyState>=1');
-      assert.ok(await evaluate('document.querySelector(".inspect-media-stage video").paused&&!document.querySelector(".inspect-media-stage video").autoplay'));
+      if(clientMediaAvailable) {
+        await until('document.querySelector(".inspect-media-dialog").open&&document.querySelector(".inspect-media-stage video")?.readyState>=1');
+        assert.ok(await evaluate('document.querySelector(".inspect-media-stage video").paused&&!document.querySelector(".inspect-media-stage video").autoplay'));
+      } else {
+        await until('document.querySelector(".inspect-media-dialog").open&&document.querySelector(".inspect-media-stage [role=status]")?.textContent==="Исходное медиа недоступно"');
+        await absent('.inspect-media-stage video');
+        assert.ok(await evaluate('document.querySelector(".inspect-thumb[data-media-id^=video-]").disabled'));
+      }
       await key('Escape','Escape',27);
       await until('!document.querySelector(".inspect-media-dialog").open');
       await evaluate('document.querySelector(".scene").focus()');
@@ -1256,30 +1272,45 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       assert.equal(await total(),2800);
       await send('Page.reload'); await atCart(); await count(2);
       assert.equal(await total(),2800);
-      await exists('.checkout-actions a[href="https://t.me/abrax_mgmt"]');
-      await press('Демо оформления'); await heading('Оформление заказа');
-      await exists('form#set-checkout');
-      await exists('.checkout-actions a[href="https://t.me/abrax_mgmt"]');
-      await until('document.activeElement?.textContent === "Оформление заказа"');
-      for(const field of ['name','email','phone','address']) await exists(`#set-checkout [name=${field}][required]`);
-      await exists('#set-checkout input[type=checkbox][required]');
-      await evaluate('document.querySelector("#set-checkout input[type=checkbox]").focus()');
-      await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
-      await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
-      await until('document.querySelector("#set-checkout input[type=checkbox]").checked');
-      assert.ok(await evaluate('document.querySelector("button[form=set-checkout]").disabled'));
-      assert.match(await evaluate('document.body.innerText'),/Приём заказов на сайте пока не открыт/);
-      await evaluate(`(() => {
-        const input = document.querySelector('#set-checkout [name=name]');
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Тест');
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      })()`);
-      await press('Вернуться в корзину'); await heading('Корзина');
-      await exists('.checkout-actions a[href="https://t.me/abrax_mgmt"]');
-      await press('Демо оформления'); await heading('Оформление заказа');
-      assert.equal(await evaluate('document.querySelector("#set-checkout [name=name]").value'), 'Тест');
-      assert.equal(await total(),2800);
-      await press('Вернуться в корзину'); await heading('Корзина');
+      if(pagesReview) {
+        await absent('.checkout-actions a[href="https://t.me/abrax_mgmt"]');
+        await press('Посмотреть оформление'); await heading('Оформление заказа');
+        await exists('#demo-contact-title');
+        await absent('form');
+        assert.equal(await evaluate('document.querySelectorAll(".checkout-form input:disabled").length'),5);
+        assert.match(await evaluate('document.body.innerText'),/Это прототип\. Данные не принимаются/);
+        await press('Посмотреть оплату'); await heading('Оплата заказа');
+        assert.ok(await evaluate('[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="Оплатить")?.disabled'));
+        await absent('input');
+        await press('Вернуться к оформлению'); await heading('Оформление заказа');
+        await press('Вернуться в корзину'); await heading('Корзина');
+        assert.equal(await total(),2800);
+      } else {
+        await exists('.checkout-actions ' + orderContact);
+        await press('Демо оформления'); await heading('Оформление заказа');
+        await exists('form#set-checkout');
+        await exists('.checkout-actions ' + orderContact);
+        await until('document.activeElement?.textContent === "Оформление заказа"');
+        for(const field of ['name','email','phone','address']) await exists(`#set-checkout [name=${field}][required]`);
+        await exists('#set-checkout input[type=checkbox][required]');
+        await evaluate('document.querySelector("#set-checkout input[type=checkbox]").focus()');
+        await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
+        await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+        await until('document.querySelector("#set-checkout input[type=checkbox]").checked');
+        assert.ok(await evaluate('document.querySelector("button[form=set-checkout]").disabled'));
+        assert.match(await evaluate('document.body.innerText'),/Приём заказов на сайте пока не открыт/);
+        await evaluate(`(() => {
+          const input = document.querySelector('#set-checkout [name=name]');
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Тест');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`);
+        await press('Вернуться в корзину'); await heading('Корзина');
+        await exists('.checkout-actions ' + orderContact);
+        await press('Демо оформления'); await heading('Оформление заказа');
+        assert.equal(await evaluate('document.querySelector("#set-checkout [name=name]").value'), 'Тест');
+        assert.equal(await total(),2800);
+        await press('Вернуться в корзину'); await heading('Корзина');
+      }
       await press('Уменьшить количество наборов'); await count(1);
       await press('Уменьшить количество наборов'); await count(0); await heading('Корзина');
       await until('document.body.innerText.includes("Пока ничего нет")');
@@ -1536,8 +1567,9 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         await press('Добавить в корзину:',true);
         await open('cart/');
         await atCart();
-        await press('Демо оформления');await heading('Оформление заказа');
-        assert.ok(await evaluate('!!document.querySelector(".storefront-scroll #set-checkout")&&!!document.querySelector(".cookie-notice")'));
+        await press(pagesReview ? 'Посмотреть оформление' : 'Демо оформления');await heading('Оформление заказа');
+        await until('!!document.querySelector(".storefront-scroll .checkout-form")&&!!document.querySelector(".cookie-notice")');
+        if(pagesReview) { await absent('form');assert.equal(await evaluate('document.querySelectorAll(".checkout-form input:disabled").length'),5); }
         await press('Вернуться в корзину');await heading('Корзина');
       }
     });
