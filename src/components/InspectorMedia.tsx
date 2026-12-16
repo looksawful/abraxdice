@@ -3,8 +3,9 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PlayIcon as Play, XMarkIcon } from '@heroicons/react/24/outline';
 import { lightboxLabels, productCopy } from '@/content/shop';
 import type { DiceType } from '@/lib/catalog';
-import type { SetConfiguration } from '@/lib/setPrototype';
+import { readyMadeSets, type SetConfiguration } from '@/lib/setPrototype';
 import { dieRepresentation, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
+import { diePhotoSource, hasDiePhotoCutout } from '@/lib/diePhotoBackground';
 import { updateReelEdges } from '@/lib/reelEdges';
 import SampleImage from './SampleImage';
 import styles from './InspectorMedia.module.css';
@@ -12,8 +13,34 @@ import styles from './InspectorMedia.module.css';
 export default function InspectorMedia({ configuration, diceType, description, heading, actions, layout = 'reel' }: {
   configuration: SetConfiguration; diceType: DiceType; description: string; heading?: string; actions?: ReactNode; layout?: 'reel' | 'photo-reel';
 }) {
-  const { photos, videos } = mediaForSet(configuration, diceType);
-  const related = layout === 'photo-reel' ? photos.slice(0, 9) : [...photos, ...videos];
+  const media = mediaForSet(configuration, diceType);
+  const published = ({ asset }: { asset: { src: string } }) => !asset.src.startsWith("/photos/about-review/");
+  const photos = layout === "photo-reel" ? media.photos.filter(published) : media.photos;
+  const videos = layout === "photo-reel" ? media.videos.filter(published) : media.videos;
+  // The storefront shows a brief editorial selection; the constructor retains its full reference reel.
+  const first = photos[0];
+  const white = photos.find(({ asset, relation }) =>
+    relation.kind === first?.relation.kind && asset.subject.view === 'detail' && hasDiePhotoCutout(asset.src));
+  const angles = [...new Map([first, white, ...photos.filter(({ series }) => series === (white ?? first)?.series)]
+    .flatMap(item => item ? [[item.asset.id, item] as const] : [])).values()].slice(0, 2);
+  const family = (white ?? first)?.series;
+  const set = family?.identity.kind === 'verified-set'
+    ? readyMadeSets.find(product => family.identity.kind === 'verified-set' && product.id === family.identity.setId)
+    : undefined;
+  const cover = set && mediaForSet(set).photos[0];
+  const group = photos.find(({ asset, series }) => series === family && asset.subject.view === 'group');
+  const video = videos.find(({ series }) => series === family)
+    ?? videos.find(({ relation }) => relation.kind === 'style-reference' && relation.kind === first?.relation.kind);
+  const original = <T extends { asset: { id: string } }>(item: T) => ({...item, key: item.asset.id, white: false});
+  const related = layout === 'photo-reel' ? [
+    ...angles.map(original),
+    ...(white ? [{ ...white, key: white.asset.id + '-white', white: true }] : []),
+    ...(video ? [original(video)] : []),
+    ...(cover ? [{ ...original(cover), relation: { ...cover.relation, kind: 'style-reference' as const }, series: family! }]
+      : group && !angles.includes(group) ? [original(group)] : []),
+  ] : [...photos, ...videos].map(original);
+  const file = (item: (typeof related)[number]) => item.asset.kind === 'video' ? item.asset.poster
+    : diePhotoSource(item.asset.src, item.white ? 'white' : 'original').src;
   const [selected, setSelected] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState<readonly string[]>([]);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -26,7 +53,7 @@ export default function InspectorMedia({ configuration, diceType, description, h
     resize.observe(scroller);
     return () => resize.disconnect();
   }, [related.length]);
-  const active = related.find(({ asset }) => asset.id === selected);
+  const active = related.find(({ key }) => key === selected);
   const markUnavailable = (id: string) => setUnavailable(previous => previous.includes(id) ? previous : [...previous, id]);
   const open = (id: string) => {
     setSelected(id);
@@ -41,14 +68,14 @@ export default function InspectorMedia({ configuration, diceType, description, h
     {related.length > 0 && <div ref={strip} className={styles.strip + ' reel inspect-interactive inspect-thumbs'}
       role="group" aria-label={productCopy.inspectorMedia} tabIndex={0}
       data-can-scroll-start="false" data-can-scroll-end="false" onScroll={event => updateReelEdges(event.currentTarget)}>
-      {related.map(({ asset, relation, series }) => <button key={asset.id} type="button" className={styles.thumbnail + ' inspect-thumb'} data-media-id={asset.id}
-        data-media-relation={relation.kind} disabled={unavailable.includes(asset.id)}
-        aria-label={asset.kind === 'video' ? asset.alt : productCopy.photoPrefix + asset.alt}
-        title={series.title} onClick={() => open(asset.id)}>
-        {unavailable.includes(asset.id) ? <span>—</span> : <SampleImage src={mediaUrl(asset.kind === 'photo' ? asset.src : asset.poster)} alt="" width={80} height={80}
-          loading="lazy" onUnavailable={asset.kind === 'photo' ? () => markUnavailable(asset.id) : undefined} />}
+      {related.map(item => { const { asset, relation, series, key, white } = item; return <button key={key} type="button" className={styles.thumbnail + ' inspect-thumb'} data-media-id={key} data-photo-background={white ? "white" : undefined}
+        data-media-relation={relation.kind} disabled={unavailable.includes(key)}
+        aria-label={asset.kind === 'video' ? asset.alt : productCopy.photoPrefix + asset.alt + (white ? " · белый фон" : "")}
+        title={series.title} onClick={() => open(key)}>
+        {unavailable.includes(key) ? <span>—</span> : <SampleImage src={mediaUrl(file(item))} alt="" width={80} height={80}
+          loading="lazy" onUnavailable={asset.kind === 'photo' ? () => markUnavailable(key) : undefined} />}
         {asset.kind === 'video' && <Play className="icon" aria-hidden="true" />}
-      </button>)}
+      </button>; })}
     </div>}
     {!heading && copy}
     <dialog ref={dialog} className={styles.lightbox + ' inspect-media-dialog inspect-interactive'}
@@ -58,11 +85,11 @@ export default function InspectorMedia({ configuration, diceType, description, h
       <button className={styles.lightboxClose} type="button" aria-label={lightboxLabels.Close}
         autoFocus onClick={() => dialog.current?.close()}><XMarkIcon aria-hidden="true" /></button>
       {active && <div className={styles.lightboxStage + ' inspect-media-stage'}>
-        {unavailable.includes(active.asset.id) ? <span className="visually-hidden" role="status">{productCopy.localMediaUnavailable}</span> :
-          active.asset.kind === 'photo' ? <SampleImage src={mediaUrl(active.asset.src)} alt={active.asset.alt} width={active.asset.width}
-            height={active.asset.height} onUnavailable={() => markUnavailable(active.asset.id)} /> :
+        {unavailable.includes(active.key) ? <span className="visually-hidden" role="status">{productCopy.localMediaUnavailable}</span> :
+          active.asset.kind === 'photo' ? <SampleImage src={mediaUrl(file(active))} data-photo-background={active.white ? "white" : undefined} alt={active.asset.alt} width={active.asset.width}
+            height={active.asset.height} onUnavailable={() => markUnavailable(active.key)} /> :
           <video key={active.asset.id} src={mediaUrl(active.asset.src)} poster={mediaUrl(active.asset.poster)} controls playsInline preload="metadata"
-            aria-label={active.asset.alt} onError={() => markUnavailable(active.asset.id)} />}
+            aria-label={active.asset.alt} onError={() => markUnavailable(active.key)} />}
       </div>}
     </dialog>
   </div>;
@@ -73,7 +100,7 @@ export function InspectorStaticMedia({ configuration, diceType }: { configuratio
   const { photos } = mediaForSet(configuration, diceType);
   const [unavailable, setUnavailable] = useState<readonly string[]>([]);
   const failed = (src: string) => setUnavailable(previous => previous.includes(src) ? previous : [...previous, src]);
-  const photo = photos.find(({ asset }) => !unavailable.includes(asset.src));
+  const photo = photos.find(({ asset }) => !asset.src.startsWith("/photos/about-review/") && !unavailable.includes(asset.src));
   const representation = dieRepresentation(diceType, configuration);
   const poster = representation.poster;
   const source = photo?.asset.src ?? (poster && !unavailable.includes(poster) ? poster : null);

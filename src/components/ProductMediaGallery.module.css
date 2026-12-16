@@ -5,8 +5,9 @@
 .coverRender img { object-fit: contain; }
 .stage { overflow: hidden; --surface-radius: var(--radius-media); --surface-fill: var(--clr-surface-media); }
 .stage img { object-fit: contain; }
-.stage[data-view="photo"] { inline-size: min(100%, calc(68svh * var(--gallery-photo-ratio))); aspect-ratio: var(--gallery-photo-ratio); margin-inline: auto; }
-.stage[data-view="photo"] img { display: block; }
+.stage:is([data-view="photo"], [data-view="video"]) { inline-size: min(100%, calc(68svh * var(--gallery-photo-ratio))); aspect-ratio: var(--gallery-photo-ratio); margin-inline: auto; }
+.stage[data-view="photo"] img, .stage > video { display: block; }
+.stage > video { inline-size: 100%; block-size: 100%; object-fit: contain; }
 .stage :global(.product-detail-photo-trigger) { --surface-fill: var(--clr-surface-media); }
 .stage + .caption { margin-block-start: .65rem; }
 .missingModel { display: grid; place-items: center; block-size: 100%; text-align: center; padding: 1rem; }

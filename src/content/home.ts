@@ -1,6 +1,6 @@
 import { diceTypes, numeralFonts } from '@/lib/setPrototype';
-import { samplePhotos } from './diceSamples';
-import { launchPackagingPhoto } from './launchSets';
+import { launchDiePhotos } from './launchDiePhotos';
+import { launchPackagingPhoto, launchSets } from './launchSets';
 import { deliveryCopy } from './delivery';
 
 export const hero = {
@@ -48,7 +48,14 @@ export const faq = [
   { question: 'В чём приедет набор?', answer: 'В фирменном мешочке. Мешочки бывают белыми, чёрными и коричневыми.' },
 ];
 
-export const aboutPhotos = [{ ...launchPackagingPhoto, alt: launchPackagingPhoto.title }, ...["photo-15", "photo-01"].map(id => samplePhotos.find(photo => photo.id === id)!)];
+const aboutDie = launchDiePhotos.find(({ setId, diceType, view }) => setId === 'amber' && diceType === 'd4' && view === 1)!;
+const aboutSet = launchSets.find(({ id }) => id === 'blue')!;
+
+export const aboutPhotos = [
+  { ...launchPackagingPhoto, alt: launchPackagingPhoto.title },
+  { ...aboutDie, id: 'about-amber-d4', alt: 'Янтарный кубик D4' },
+  { ...aboutSet.photo, id: 'about-blue-set', alt: 'Синий набор кубиков ABRAX' },
+];
 
 export const about = {
   "title": "О нас",

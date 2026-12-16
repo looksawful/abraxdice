@@ -8,7 +8,7 @@ import { productCopy, lightboxLabels } from '@/content/shop';
 import { launchPackagingPhoto } from '@/content/launchSets';
 import type { DiceType } from '@/lib/catalog';
 import { bodyColors, type ReadyMadeSet } from '@/lib/setPrototype';
-import { dieRepresentation, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
+import { dieRepresentation, hoverPhotoForSet, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
 import PrototypeDie from './PrototypeDie';
 import SampleImage from './SampleImage';
 import { diePhotoSource, hasDiePhotoCutout, type DiePhotoBackground } from '@/lib/diePhotoBackground';
@@ -19,17 +19,39 @@ import styles from './ProductMediaGallery.module.css';
 // Keep the interactive form inspector out of the product layout for now.
 const showDiceInSet = false;
 
+type GalleryPhoto = { id: string; src: string; alt: string; width: number; height: number; onWhite?: boolean };
+type GalleryItem = (GalleryPhoto & { kind: 'photo' }) |
+  { kind: 'video'; id: string; src: string; alt: string; width: number; height: number; poster: string };
+
+function featuredSetMedia(product: ReadyMadeSet): GalleryItem[] {
+  const cover = mediaForSet(product).photos[0]?.asset;
+  const byShape = product.dice.map(die => mediaForSet(product, die));
+  const angles = byShape.flatMap(({ photos }) => {
+    const photo = photos.find(({ asset, relation }) =>
+      relation.kind === 'verified-set' && asset.subject.view === 'detail');
+    return photo ? [photo.asset] : [];
+  });
+  const featuredAngles = [...new Map(angles.map(photo => [photo.id, photo])).values()].slice(0, 2);
+  const whiteSource = featuredAngles.find(photo => hasDiePhotoCutout(photo.src));
+  const whiteSet = hoverPhotoForSet(product.id);
+  const white: GalleryPhoto | undefined = whiteSource ? {
+    ...whiteSource, id: whiteSource.id + '-white', src: diePhotoSource(whiteSource.src, 'white').src,
+    alt: whiteSource.alt + ' на белом фоне', onWhite: true,
+  } : whiteSet?.format === 'group' ? {
+    ...whiteSet, id: product.id + '-white', alt: product.title + ' набор на белом фоне',
+  } : undefined;
+  const pouch = { ...launchPackagingPhoto, alt: launchPackagingPhoto.title };
+  const photos = [cover, featuredAngles[0], white, featuredAngles[1], pouch].flatMap(photo =>
+    photo ? [{ ...photo, kind: 'photo' as const }] : []);
+  // The unapproved local review archive is not part of either public storefront.
+  const video = byShape.flatMap(({ videos }) => videos).find(({ asset, relation }) =>
+    relation.kind === 'verified-set' && !asset.src.startsWith('/photos/about-review/'))?.asset;
+  return video ? [...photos, video] : photos;
+}
+
 export default function ProductMediaGallery({ product, children }: { product: ReadyMadeSet; children: ReactNode }) {
-  const setMedia = useMemo(() => mediaForSet(product), [product]);
-  const setPhotos = useMemo(() => {
-    const [cover, ...other] = setMedia.photos.map(({ asset }) => asset);
-    const packaging = { ...launchPackagingPhoto, alt: launchPackagingPhoto.title };
-    const closeups = product.dice.flatMap(die => mediaForSet(product, die).photos)
-      .filter(item => item.relation.kind === 'verified-set').map(({ asset }) => asset);
-    const photos = [...(cover ? [cover] : []), packaging, ...other, ...closeups];
-    return Array.from(new Map(photos.map(photo => [photo.id, photo])).values());
-  }, [product, setMedia]);
-  const [selectedSetPhoto, setSelectedSetPhoto] = useState<string | null>(null);
+  const setItems = useMemo(() => featuredSetMedia(product), [product]);
+  const [selectedSetItem, setSelectedSetItem] = useState<string | null>(null);
   const [scope, setScope] = useState<DiceType | null>(null);
   const [background, setBackground] = useState<DiePhotoBackground>('original');
   const [failedCutouts, setFailedCutouts] = useState<readonly string[]>([]);
@@ -49,12 +71,12 @@ export default function ProductMediaGallery({ product, children }: { product: Re
     { id: 'die' as const, items: diePhotos, title: 'Фото ' + scope?.toUpperCase() + ' из этого набора', hint: 'Кубик из этого набора. Фон можно сменить, чтобы рассмотреть грани.' },
     { id: 'references' as const, items: examples, title: productCopy.shapeExamples + ' ' + scope?.toUpperCase(), hint: productCopy.examplesHint },
   ];
-  const setPhoto = setPhotos.find(photo => photo.id === selectedSetPhoto) ?? setPhotos[0];
-  const photoStyle = setPhoto ? { '--gallery-photo-ratio': setPhoto.width / setPhoto.height } as CSSProperties : undefined;
-  const zoomPhotos = zoom === 'set' ? setPhotos : (zoom === 'die' ? diePhotos :
+  const activeSetItem = setItems.find(item => item.id === selectedSetItem) ?? setItems[0];
+  const photoStyle = activeSetItem ? { '--gallery-photo-ratio': activeSetItem.width / activeSetItem.height } as CSSProperties : undefined;
+  const zoomPhotos = zoom === 'set' ? setItems.filter(item => item.kind === 'photo') : (zoom === 'die' ? diePhotos :
     related?.photos.filter(item => item.relation.kind !== 'verified-set') ?? []).map(({ asset }) => asset);
   const lightboxPhotos = zoomPhotos.filter(asset => !unavailable.includes(asset.id));
-  const lightboxIndex = Math.max(0, lightboxPhotos.findIndex(asset => asset.id === (zoom === 'set' ? setPhoto?.id : selected)));
+  const lightboxIndex = Math.max(0, lightboxPhotos.findIndex(asset => asset.id === (zoom === 'set' ? activeSetItem?.id : selected)));
   const selectScope = (diceType: DiceType | null) => {
     setScope(diceType);
     setSelected(null);
@@ -64,19 +86,25 @@ export default function ProductMediaGallery({ product, children }: { product: Re
 
   return <>
     <div className={'product-detail-gallery ' + styles.gallery} data-media-relation="verified-set">
-      <div className={'product-detail-main ' + styles.stage} data-view="photo" style={photoStyle} data-media-id={setPhoto?.id}>
-        {setPhoto && !unavailable.includes(setPhoto.id) ? <button className="product-detail-photo-trigger" type="button"
-          onClick={() => setZoom('set')} aria-label={productCopy.zoomPrefix + setPhoto.alt}>
-          <SampleImage src={mediaUrl(setPhoto.src)} alt={setPhoto.alt} width={setPhoto.width}
-            height={setPhoto.height} onUnavailable={() => markUnavailable(setPhoto.id)} />
-        </button> : <p className={styles.missingModel} role="status">{productCopy.setPhotoUnavailable}</p>}
+      <div className={'product-detail-main ' + styles.stage} data-view={activeSetItem?.kind ?? 'photo'} style={photoStyle} data-media-id={activeSetItem?.id}>
+        {!activeSetItem || unavailable.includes(activeSetItem.id) ? <p className={styles.missingModel} role="status">{productCopy.setPhotoUnavailable}</p> :
+          activeSetItem.kind === 'video' ? <video key={activeSetItem.id} src={mediaUrl(activeSetItem.src)}
+            poster={mediaUrl(activeSetItem.poster)} controls playsInline preload="metadata" aria-label={activeSetItem.alt}
+            onError={() => markUnavailable(activeSetItem.id)}>{productCopy.videoUnavailable}</video> :
+          <button className="product-detail-photo-trigger" type="button" onClick={() => setZoom('set')}
+            aria-label={productCopy.zoomPrefix + activeSetItem.alt}>
+            <SampleImage src={mediaUrl(activeSetItem.src)} alt={activeSetItem.alt} width={activeSetItem.width} height={activeSetItem.height}
+              className={activeSetItem.onWhite ? photoStyles.white : undefined} onUnavailable={() => markUnavailable(activeSetItem.id)} />
+          </button>}
       </div>
-      <div className={'product-detail-thumbs ' + styles.setThumbs} role="group" aria-label="Фотографии набора">
-        {setPhotos.map((photo) => <button key={photo.id} type="button" data-media-id={photo.id}
-          aria-label={photo.alt} aria-pressed={setPhoto?.id === photo.id} disabled={unavailable.includes(photo.id)}
-          onClick={() => setSelectedSetPhoto(photo.id)}>
-          <SampleImage src={mediaUrl(photo.src)} alt="" width={48} height={48}
-            loading="lazy" onUnavailable={() => markUnavailable(photo.id)} />
+      <div className={'product-detail-thumbs ' + styles.setThumbs} role="group" aria-label="Фото и видео набора">
+        {setItems.map((item) => <button key={item.id} type="button" data-media-id={item.id}
+          aria-label={item.alt} aria-pressed={activeSetItem?.id === item.id} disabled={unavailable.includes(item.id)}
+          onClick={() => setSelectedSetItem(item.id)}>
+          <SampleImage src={mediaUrl(item.kind === 'photo' ? item.src : item.poster)} alt="" width={48} height={48}
+            className={item.kind === 'photo' && item.onWhite ? photoStyles.white : undefined}
+            loading="lazy" onUnavailable={item.kind === 'photo' ? () => markUnavailable(item.id) : undefined} />
+          {item.kind === 'video' && <Play className="icon" aria-hidden="true" />}
         </button>)}
       </div>
     </div>
@@ -161,8 +189,10 @@ export default function ProductMediaGallery({ product, children }: { product: Re
     <Lightbox open={zoom !== null && lightboxPhotos.length > 0} close={() => setZoom(null)} index={lightboxIndex}
       slides={lightboxPhotos.map(asset => ({ src: mediaUrl(resolvePhoto(asset.src).src), alt: asset.alt, width: asset.width, height: asset.height }))}
       render={{ slide: ({ slide, offset, rect }) => {
-        if (background === 'original' || !isImageSlide(slide) || !slide.src.includes('/dice-cutouts/')) return undefined;
-        return <ImageSlide slide={slide} offset={offset} rect={rect} imageProps={{ className: photoStyles[background] }} />;
+        if (!isImageSlide(slide) || !slide.src.includes('/dice-cutouts/')) return undefined;
+        const backdrop = zoom === 'set' ? 'white' : background;
+        if (backdrop === 'original') return undefined;
+        return <ImageSlide slide={slide} offset={offset} rect={rect} imageProps={{ className: photoStyles[backdrop] }} />;
       } }}
       carousel={{ finite: true }} labels={lightboxLabels} />
   </>;

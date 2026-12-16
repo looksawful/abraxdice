@@ -3,8 +3,6 @@ import type { Ref, ReactNode } from 'react';
 import GrainientAtmosphere from './GrainientAtmosphere';
 import DiceLoader from './DiceLoader';
 import type { DiceType } from '@/lib/catalog';
-import { getDiceShapes, type SetConfiguration } from '@/lib/setPrototype';
-import { inspectDetails } from '@/content/constructor';
 import { stages, sceneCopy, constructorCopy } from '@/content/constructor';
 
 const copy = { ...sceneCopy, screen: constructorCopy.legacyTitle,
@@ -14,9 +12,8 @@ const copy = { ...sceneCopy, screen: constructorCopy.legacyTitle,
   inkLabel: stages[3].label, inkQuestion: stages[3].question,
   fillerLabel: stages[4].label, fillerQuestion: stages[4].question,
 };
-export default function ConstructorScene({ rootRef, inspectedDie, configuration, inspectorContent, inspectorPreview, loading = false }: {loading?: boolean; rootRef?: Ref<HTMLDivElement>; inspectedDie: DiceType | null; configuration: SetConfiguration; inspectorContent?: ReactNode; inspectorPreview?: ReactNode}) {
- const details = inspectedDie ? inspectDetails[inspectedDie] : null;
- const title = inspectedDie === 'd4' ? copy.d4TitlePrefix + getDiceShapes('d4').find(form => form.id === configuration.forms.d4)?.name : details?.title;
+export default function ConstructorScene({ rootRef, inspectedDie, inspectorContent, inspectorPreview, loading = false }: {loading?: boolean; rootRef?: Ref<HTMLDivElement>; inspectedDie: DiceType | null; inspectorContent?: ReactNode; inspectorPreview?: ReactNode}) {
+ const title = inspectedDie?.toUpperCase();
   return <div ref={rootRef} className="constructor-scene">
 <div className="constructor-scroll"><div className="scroll-track">
 <div className="scroll-stop" aria-hidden="true"></div><div className="scroll-stop" aria-hidden="true"></div><div className="scroll-stop" id="numerals" aria-hidden="true"></div><div className="scroll-stop" id="ink" aria-hidden="true"></div><div className="scroll-stop" id="filler" aria-hidden="true"></div>

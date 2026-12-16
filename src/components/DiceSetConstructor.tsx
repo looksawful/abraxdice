@@ -101,10 +101,11 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage, heroDra
         title={constructorCopy.randomSet} disabled={!ready || Boolean(error)} onClick={randomize}>
         <CubeIcon className="icon" aria-hidden="true" /><span>{constructorCopy.randomSet}</span>
       </button>, sidebarAction)}
-    <ConstructorScene rootRef={sceneHost} inspectedDie={inspectedDie} configuration={draft}
+    <ConstructorScene rootRef={sceneHost} inspectedDie={inspectedDie}
       inspectorPreview={inspectedDie&&inspection.mediaFirst&&<InspectorStaticMedia key={inspectedDie+':'+draft.forms[inspectedDie]} configuration={draft} diceType={inspectedDie} />}
       inspectorContent={inspectedDie && <>
-        <InspectorMedia key={inspectedDie+':'+draft.forms[inspectedDie]} configuration={draft} diceType={inspectedDie} description={inspectDetails[inspectedDie].description} />
+        <InspectorMedia layout="photo-reel" key={inspectedDie+':'+draft.forms[inspectedDie]} configuration={draft} diceType={inspectedDie} description={inspectDetails[inspectedDie].description} />
+        <div className="inspect-controls">
         <div className="inspect-interactive inspect-purchase cluster">
           <strong aria-live="polite">{formatSetPrice(priceForSet(draft), true)} / набор</strong>
           <button type="button" className="button button-black" disabled={!canFinish} onClick={finish}>{editId?constructorCopy.save:constructorCopy.buy}</button>
@@ -120,6 +121,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage, heroDra
           </div>
           <small>{constructorCopy.inspectorSetStyle} · {materials[0].name}</small>
         </details>
+        </div>
       </>} />
     <div className="constructor-purchase" hidden={Boolean(inspectedDie)}>
       <button className="constructor-back" type="button" onClick={()=>navigate(stage-1)} disabled={!ready||stage===0} aria-label={constructorCopy.previousStage}>{constructorCopy.back}</button>

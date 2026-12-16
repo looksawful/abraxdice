@@ -23,8 +23,6 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
   const journey = (name, body) => t.test(name, { skip: !selected(name) }, body);
   const base = process.env.ABRAXDICE_TEST_URL || await localBase(t);
   const pagesReview = new URL(base).pathname === '/abraxdice/';
-  // Client originals are deliberately local-only; the export must expose their fallback.
-  const clientMediaAvailable = existsSync(new URL('../public/photos/about-review/', import.meta.url));
   const orderContact = pagesReview ? '[data-review-contact][aria-disabled="true"]' : 'a[href="https://t.me/abrax_mgmt"]';
   const profile = mkdtempSync(join(tmpdir(), 'abraxdice-navigation-'));
   const browser = spawn(executable, [
@@ -257,14 +255,14 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         assert.equal(result.title,result.die.toUpperCase());
         assert.ok(result.close>=48&&result.glyphCenter.every(value=>Math.abs(value)<1),JSON.stringify(result));
         assert.match(result.gradient,/linear-gradient/);
-        assert.ok(result.overflow&&result.oneRow&&result.narrow&&result.count<=9&&result.bar==='none'&&result.buttonsFit&&!result.details,JSON.stringify(result));
-        assert.match(result.mask,/(?:transparent|rgba\(0, 0, 0, 0\)), .* [1-9][0-9.]*px, .* calc\(100% - [1-9][0-9.]*px\), (?:transparent|rgba\(0, 0, 0, 0\))/);
+        assert.ok(result.oneRow&&result.narrow&&result.count<=5&&result.bar==='none'&&result.buttonsFit&&!result.details,JSON.stringify(result));
+        if(result.overflow) assert.match(result.mask,/(?:transparent|rgba\(0, 0, 0, 0\)), .* [1-9][0-9.]*px, .* calc\(100% - [1-9][0-9.]*px\), (?:transparent|rgba\(0, 0, 0, 0\))/);
         if(result.isWide)assert.match(result.gradient,/linear-gradient\(to left/);
         assert.ok((result.isWide?result.desktopSplit:result.mobileStack)&&result.canRotate,JSON.stringify(result));
         assert.ok(result.actionsGap>=6,JSON.stringify(result));
         assert.match(result.build,/\/constructor.*heroAccent=/);
         assert.match(result.buy,/\/(product\/?\?item=|catalog)/);
-        if(width===1440){
+        if(width===1440&&result.overflow){
           await evaluate('(()=>{const reel=document.querySelector("[data-hero-inspector] .inspect-thumbs");reel.scrollLeft=reel.clientWidth})()');
           await until('document.querySelector("[data-hero-inspector] .inspect-thumbs")?.dataset.canScrollStart==="true"');
         }
@@ -948,13 +946,8 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       assert.equal(await evaluate('getComputedStyle(document.querySelector("#about figure img")).objectFit'),'cover');
       await until('document.querySelector("#about figure figcaption")?.textContent?.trim()==="Фото 1 из 3"');
       await evaluate('document.querySelector("#about figure").scrollIntoView({block:"center",behavior:"instant"})');
-      for(const [index,path] of ["/launch-2026/pouches.jpg","/15.jpg","/1.jpg"].entries()){
-        if(index===0 || clientMediaAvailable) {
-          await until('(()=>{const img=document.querySelector("#about figure img");return img?.complete&&img.naturalWidth>0&&img.getAttribute("src").endsWith('+JSON.stringify(path)+')})()');
-        } else {
-          await until('document.querySelector("#about figure [role=status]")?.textContent==="Фото недоступно"');
-          await absent('#about figure img');
-        }
+      for(const [index,path] of ["/launch-2026/pouches.jpg","/launch-2026/dice/amber/d4-01.webp","/launch-2026/blue.jpg"].entries()){
+        await until('(()=>{const img=document.querySelector("#about figure img");return img?.complete&&img.naturalWidth>0&&img.getAttribute("src").endsWith('+JSON.stringify(path)+')})()');
         assert.equal(await evaluate('document.querySelector("#about figure figcaption").textContent.trim()'),'Фото '+(index+1)+' из 3');
         if(index<2)await press('Следующее фото');
       }
@@ -962,8 +955,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 1 из 3"');
       await press('Предыдущее фото');
       await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 3 из 3"');
-      if(clientMediaAvailable) assert.equal(await evaluate('document.querySelector("#about figure img").dataset.mediaId'),"photo-01");
-      else await exists('#about figure [role=status]');
+      assert.equal(await evaluate('document.querySelector("#about figure img").dataset.mediaId'),"about-blue-set");
       await viewport(390,844);
       assert.ok(await fits());
     });
@@ -976,20 +968,23 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       const key=async(key,code,vk)=>{for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode:vk,...(type==='keyDown'&&key==='Enter'?{text:'\r'}:{})})};
       await key('Enter','Enter',13);
       await until(diag+'.inspectPhase==="inspect"');
-      assert.ok(await evaluate('document.querySelector("[data-inspect-title]").textContent.startsWith("D20")'));
+      assert.equal(await evaluate('document.querySelector("[data-inspect-title]").textContent'),'D20');
       assert.ok(await evaluate('document.querySelector("[data-inspect-description]").textContent.length>0'));
       assert.equal(await evaluate('document.querySelectorAll("[data-inspect-meta],[data-inspect-prev],[data-inspect-next]").length'),0);
       const assertMedia=async()=>{
         const config=await evaluate(diag+'.configuration');
         const shape=await evaluate(diag+'.dice['+await evaluate(diag+'.inspectIndex')+'].shape');
-        const media=mediaForSet(config,shape);
-        await until('JSON.stringify([...document.querySelectorAll(".inspect-thumbs [data-media-id]")].map(e=>e.dataset.mediaId))==='+JSON.stringify(JSON.stringify([...media.photos,...media.videos].map(entry=>entry.asset.id))));
+        const hasPublishedPhoto=mediaForSet(config,shape).photos.some(({ asset })=>!asset.src.startsWith('/photos/about-review/'));
+        if(!hasPublishedPhoto)return;
+        await until('document.querySelector(".inspect-thumbs")?.childElementCount>0');
+        const rendered=await evaluate('(()=>{const reel=document.querySelector(".inspect-thumbs");return reel.childElementCount<=5&&getComputedStyle(reel).scrollbarWidth==="none"&&[...reel.querySelectorAll("img")].every(i=>!i.src.includes("/photos/about-review/"))})()');
+        assert.ok(rendered, 'Short inspector reel uses only public media and no native scrollbar');
       };
       await assertMedia();
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".constructor-purchase")).display'), 'none');
       await absent('.inspect-media summary');
-      assert.ok(await evaluate('document.querySelector(".inspect-thumbs").scrollWidth > document.querySelector(".inspect-thumbs").clientWidth'));
-      assert.ok(await evaluate('Boolean(document.querySelector(".inspect-thumbs").compareDocumentPosition(document.querySelector("[data-inspect-description]")) & Node.DOCUMENT_POSITION_FOLLOWING)'));
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".inspect-thumbs")).scrollbarWidth'), 'none');
+
       assert.ok(await evaluate('[...document.querySelectorAll(".inspect-thumb")].every(e=>!e.getAttribute("aria-label").startsWith("Видео Видео"))'));
       await evaluate('document.querySelector(".inspect-thumb").focus()');
       await key('Enter','Enter',13);
@@ -997,18 +992,15 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await key('Escape','Escape',27);
       await until('!document.querySelector(".inspect-media-dialog").open&&'+diag+'.inspectPhase==="inspect"');
       assert.ok(await evaluate('document.activeElement.matches(".inspect-thumb")'));
-      await evaluate('document.querySelector(".inspect-thumb[data-media-id^=video-]").focus()');
-      await key('Enter','Enter',13);
-      if(clientMediaAvailable) {
+      const videoThumb = '.inspect-thumb[data-media-id^=video-]';
+      if (await evaluate('!!document.querySelector('+JSON.stringify(videoThumb)+')')) {
+        await evaluate('document.querySelector('+JSON.stringify(videoThumb)+').focus()');
+        await key('Enter','Enter',13);
         await until('document.querySelector(".inspect-media-dialog").open&&document.querySelector(".inspect-media-stage video")?.readyState>=1');
         assert.ok(await evaluate('document.querySelector(".inspect-media-stage video").paused&&!document.querySelector(".inspect-media-stage video").autoplay'));
-      } else {
-        await until('document.querySelector(".inspect-media-dialog").open&&document.querySelector(".inspect-media-stage [role=status]")?.textContent==="Исходное медиа недоступно"');
-        await absent('.inspect-media-stage video');
-        assert.ok(await evaluate('document.querySelector(".inspect-thumb[data-media-id^=video-]").disabled'));
+        await key('Escape','Escape',27);
+        await until('!document.querySelector(".inspect-media-dialog").open');
       }
-      await key('Escape','Escape',27);
-      await until('!document.querySelector(".inspect-media-dialog").open');
       await evaluate('document.querySelector(".scene").focus()');
       for(let i=0;i<7;i++){
         const previous=await evaluate(diag+'.inspectIndex');

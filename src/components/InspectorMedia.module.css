@@ -23,6 +23,9 @@
     color: var(--clr-white);
   }
   .thumbnail img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .thumbnail[data-photo-background="white"],
+  .lightboxStage img[data-photo-background="white"] { background: white; }
+  .thumbnail[data-photo-background="white"] img { object-fit: contain; }
   .thumbnail :global(.icon) { position: absolute; filter: drop-shadow(var(--shadow-media-icon)); }
   .thumbnail:disabled { opacity: var(--opacity-disabled); }
   .thumbnail:focus-visible { outline-offset: -3px; }
