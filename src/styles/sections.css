@@ -33,7 +33,7 @@
     --hero-panel-height: clamp(34rem, 76svh, 46rem);
     --hero-scene-min: 11rem;
     --hero-orbit-inline: 50%;
-    --hero-orbit-block: 36%;
+    --hero-orbit-block: 36cqb;
     --hero-orbit-size: min(96cqi, 57svh);
     --hero-pigment: var(--atmosphere-pigment, var(--clr-atmosphere-red));
     --hero-gradient-shade: var(--clr-atmosphere-shade-mobile);
@@ -144,7 +144,7 @@
       --hero-gradient-shade: var(--clr-atmosphere-shade-desktop);
       --hero-gradient-start-stop: 0%;
       --hero-gradient-middle-stop: 48%;
-      --hero-orbit-block: 40%;
+      --hero-orbit-block: 40cqb;
       --hero-orbit-size: min(91cqi, 79svh, 60rem);
       --hero-action-height: clamp(3.75rem, 8.5svh, 5.25rem);
       --hero-action-width: 28.5rem;
@@ -190,7 +190,7 @@
       --hero-panel-height: min(100cqb, 34rem);
       --hero-scene-min: clamp(3.75rem, 28cqb, 10rem);
       --hero-orbit-size: min(82cqi, 45cqb);
-      --hero-orbit-block: 26%;
+      --hero-orbit-block: 26cqb;
       --hero-action-height: 2.75rem;
       --hero-pad: .75rem;
       gap: .45rem;
