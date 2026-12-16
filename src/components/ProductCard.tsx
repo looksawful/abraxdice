@@ -10,9 +10,10 @@ import { dieRepresentation, hoverPhotoForSet, mediaForSet, mediaUrl } from '@/li
 import { formatSetPrice, getReadyMadeSetAvailability, type ReadyMadeSet } from '@/lib/setPrototype';
 import styles from './ProductMediaGallery.module.css';
 
-export default function ProductCard({ product, duplicate = false, presentation = "catalog" }: {
+export default function ProductCard({ product, duplicate = false, photoOnly = false, presentation = "catalog" }: {
   product: ReadyMadeSet;
   duplicate?: boolean;
+  photoOnly?: boolean;
   presentation?: "catalog" | "photo" | "compact";
 }) {
   const { add, items, ready } = useCart();
@@ -38,7 +39,6 @@ export default function ProductCard({ product, duplicate = false, presentation =
   ).reduce((sum, item) => sum + item.quantity, 0);
   const detailsUrl = '/product?item=' + encodeURIComponent(product.id);
   const availability = getReadyMadeSetAvailability(product);
-  const attributes = product.dice.length === 6 ? productCopy.setSix : productCopy.setTitle;
 
   const addToCart = () => {
     if (!ready || availability === 'unavailable') return;
@@ -67,19 +67,16 @@ export default function ProductCard({ product, duplicate = false, presentation =
             loading="lazy" decoding="async" /> : <span className={styles.missingModel}>{productCopy.modelUnavailable}</span>}
         {hoverImage}
       </div>
-      {!compact && (!showingPhoto || cover.relation.kind === 'verified-set') && <span className={styles.cardLabel}>
-        {showingPhoto ? productCopy.verifiedSetMedia
-          : render.kind === 'model' ? productCopy.modelSketch + ' D20' : productCopy.modelUnavailable}
+      {!compact && !showingPhoto && <span className={styles.cardLabel}>
+        {render.kind === 'model' ? productCopy.modelSketch + ' D20' : productCopy.modelUnavailable}
       </span>}
     </div>
-    <div className="product-copy stack">
-      {!compact && <h3>{product.title}</h3>}
-      {!compact && <p className="product-attributes">{attributes} · {availability === 'available' ? productCopy.available : availability === 'unavailable' ? productCopy.unavailable : productCopy.unknownAvailability}</p>}
+    {!photoOnly && <div className="product-copy stack">
       <p className="product-price">{formatSetPrice(product.priceKopecks)}</p>
-    </div>
+    </div>}
     <Link className="product-open" href={detailsUrl} tabIndex={duplicate ? -1 : undefined}
       aria-label={productCopy.openPrefix + product.title} />
-    <div className="product-actions">
+    {!photoOnly && <div className="product-actions">
       <button type="button" className="button product-add" onClick={addToCart} disabled={!ready || availability === 'unavailable'}
         tabIndex={duplicate ? -1 : undefined}
         aria-label={productCopy.addPrefix + product.title + (quantity ? productCopy.inCartPrefix + quantity : '')}>
@@ -88,6 +85,6 @@ export default function ProductCard({ product, duplicate = false, presentation =
         {quantity > 0 && <span className="product-add-count" key={quantity} aria-hidden="true">{quantity}</span>}
       </button>
       {!duplicate && <span className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>}
-    </div>
+    </div>}
   </article>;
 }

@@ -238,7 +238,7 @@ export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' | 'comp
       {(scrollable && looping ? [0, 1, 2] : [1]).map(copy =>
         <div className="product-strip" data-copy={copy} key={copy} aria-hidden={copy !== 1 || undefined}>
           {(scrollable ? photographedSets : compact ? readyMadeSets.slice(0, 8) : readyMadeSets).map(product =>
-            <ProductCard key={product.id} product={product} duplicate={copy !== 1} presentation={compact ? "compact" : scrollable ? "photo" : "catalog"} />)}
+            <ProductCard key={product.id} product={product} duplicate={copy !== 1} photoOnly={scrollable} presentation={compact ? "compact" : scrollable ? "photo" : "catalog"} />)}
         </div>)}
     </div>
   );

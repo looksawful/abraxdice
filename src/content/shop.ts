@@ -2,7 +2,6 @@ import { deliveryCopy } from './delivery.ts';
 
 export const catalogCopy = {
   "title": "Наборы кубиков",
-  "intro": "Семь дизайнов с фотографиями готовых наборов. Наличие уточняется.",
   "all": "Весь каталог",
   "reelLabel": "Готовые наборы",
   "showcaseSubtitle": "Наборы кубиков для настольных ролевых игр"

@@ -80,13 +80,22 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
     const exists = selector => until('!!document.querySelector('+JSON.stringify(selector)+')');
     const absent = selector => until('!document.querySelector('+JSON.stringify(selector)+')');
     const viewport = (width,height=900) => send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
-    const setHeroColor = async color => {
-      await evaluate('('+((color)=>{
-        const key='abraxdice:set-accent:v1',newValue=color+':gold';
-        localStorage.setItem(key,newValue);
-        window.dispatchEvent(new StorageEvent('storage',{key,newValue,storageArea:localStorage}));
-      }).toString()+')('+JSON.stringify(color)+')');
-      await until('document.querySelector(".hero")?.dataset.setColor==='+JSON.stringify(color));
+    const heroColor = () => evaluate('document.querySelector(".hero")?.dataset.setColor');
+    async function fakeHeroClock() {
+      const source = `(() => {
+        const original = window.setInterval;
+        window.setInterval = function (callback, period, ...args) {
+          if (period === 6000 && typeof callback === 'function') window.tickHeroPalette = callback;
+          return original.call(this, callback, period === 6000 ? 60000 : period, ...args);
+        };
+      })()`;
+      const {identifier} = await send('Page.addScriptToEvaluateOnNewDocument', {source});
+      return () => send('Page.removeScriptToEvaluateOnNewDocument', {identifier});
+    }
+    const stepHero = async color => {
+      await until('typeof window.tickHeroPalette === "function"');
+      await evaluate('window.tickHeroPalette(); true');
+      await until('document.querySelector(".hero")?.dataset.setColor === '+JSON.stringify(color));
     };
     async function open(route) {
       const url=new URL(route,base);
@@ -324,7 +333,9 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       }
     });
     await journey('Grainient uses theme colors and stays within the render budget', async()=>{
+      const removeClock = await fakeHeroClock();
       await reset(1440);
+      await removeClock();
       const ready = () => until('document.querySelector(".grainient-atmosphere")?.dataset.state==="ready"');
       const inspect = () => evaluate('('+(()=>{
         const canvas=document.querySelector('.grainient-atmosphere'),host=canvas.parentElement;
@@ -354,11 +365,14 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
           time:uniform('iTime'),opacity:getComputedStyle(canvas).opacity,
           darkShare:dark/count,accentShare:accent/count,signature};
       }).toString()+')()');
-      const check=async()=>{await ready();const a=await inspect();assert.ok(a.themeMatches&&a.covers&&a.width*a.height<=360000&&a.opacity==='1'&&a.darkShare>=.60&&a.accentShare>=.03&&a.accentShare<=.35,JSON.stringify(a));return a;};
+      const check=async()=>{await ready();let a=await inspect();for(let attempt=0;!a.themeMatches&&attempt<16;attempt++){await delay(60);a=await inspect()}assert.ok(a.themeMatches&&a.covers&&a.width*a.height<=360000&&a.opacity==='1'&&a.darkShare>=.60&&a.accentShare>=.03&&a.accentShare<=.35,JSON.stringify(a));return a;};
       await check();
       await evaluate('window.originalAtmosphere=document.querySelector(".grainient-atmosphere"); true');
-      for(const color of ['green','blue','purple','red']){
-        await setHeroColor(color); await delay(150); await check();
+      for(const color of ['blue','green','yellow','black','red']){
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+        await stepHero(color);
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+        await check();
         assert.equal(await evaluate('window.originalAtmosphere===document.querySelector(".grainient-atmosphere")'),true);
       }
       for(const width of [1440,390]){
@@ -392,9 +406,13 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await exists('.bento-fonts .bento-font-samples');
       for(const width of [1920,1440,1076,768,600,390,320]){
         await viewport(width);await evaluate('document.fonts.ready.then(()=>true)');
+        if (width < 768) {
+          assert.ok(await evaluate('(()=>{const a=document.querySelector(".home-sections");const first=[...a.children].find(e=>e.getClientRects().length);return !document.querySelector(".benefits").getClientRects().length && !!first?.querySelector(".product-scroller-compact")})()'), 'Mobile home starts with the photo reel');
+          continue;
+        }
         const result=await evaluate('('+(()=>{
           const grid=document.querySelector('.home-bento-grid'),r=grid.getBoundingClientRect();
-          const groups=['.bento-fillers .bento-filler-samples','.bento-colors .bento-body-samples','.bento-fonts .bento-font-samples'];
+          const groups=['.bento-fillers .bento-filler-samples','.bento-colors .bento-body-samples','.bento-fonts .bento-font-samples','.bento-fonts .bento-ink-samples'];
           const counts=groups.map(s=>document.querySelector(s)?.children.length);
           const named=groups.every(s=>{const el=document.querySelector(s);return el?.getAttribute("role")==="group"&&!!el.getAttribute("aria-label")});
           const fits=[...grid.querySelectorAll('.bento-specimens,h2,h3,p,strong,.bento-shape-choices')].every(e=>{const a=e.getBoundingClientRect(),b=e.closest('.bento-tile').getBoundingClientRect();return a.left>=b.left-.5&&a.right<=b.right+.5&&a.top>=b.top-.5&&a.bottom<=b.bottom+.5});
@@ -402,7 +420,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
           const opening=document.querySelector('.bento-die').getBoundingClientRect();
           return {counts,named,fits,buttons,overflow:document.documentElement.scrollWidth>innerWidth||grid.scrollWidth>grid.clientWidth+1,clipped:opening.left<r.left||opening.right>r.right};
         }).toString()+')()');
-        assert.deepEqual(result.counts,[2,7,4]);
+        assert.deepEqual(result.counts,[3,7,4,4]);
         assert.ok(result.named&&result.fits&&!result.overflow&&!result.clipped&&result.buttons.every(n=>n>=44),JSON.stringify({width,...result}));
       }
     });
@@ -437,9 +455,8 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
           return Math.abs(width / height - img.naturalWidth / img.naturalHeight);
         }).toString() + ')()');
         assert.ok(delta < 0.02);
-        await press('Рассмотреть D6', true);
-        await exists('.product-detail-main[data-view=photo]');
-        await exists('#product-die-preview canvas');
+        await evaluate('document.querySelector(".product-detail-gallery button[data-media-id=pouches]").click()');
+        await until('(()=>{const img=document.querySelector(".product-detail-main[data-media-id=pouches] img");return img?.naturalWidth>0&&img.src.endsWith("/pouches.jpg")})()');
       }
     });
     await journey('unknown set links do not substitute a different product', async () => {
@@ -618,19 +635,34 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         }
       }
     });
-    await journey('one hero media slide has no pagination or automatic color changes', async()=> {
-      await reset(1440);
-      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
-      await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:10,y:10});
-      assert.equal(await evaluate('document.querySelectorAll(".hero-pagination,.hero-play").length'),0);
-      const initial=await evaluate('document.querySelector(".hero").dataset.setColor');
-      await delay(6500);
-      assert.equal(await evaluate('document.querySelector(".hero").dataset.setColor'),initial);
-      await evaluate('window.beforeHeroCanvas=document.querySelector(".hero-object canvas")');
-      await setHeroColor('green');
-      assert.equal(await evaluate('document.querySelector(".hero-color-controls").getClientRects().length'),0);
-      assert.equal(await evaluate('!window.beforeHeroCanvas || window.beforeHeroCanvas===document.querySelector(".hero-object canvas")'),true);
+    await journey('hero rotates only five colors, reloads red and leaves constructor storage alone', async()=> {
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      const removeClock = await fakeHeroClock();
+      try {
+        await reset(1440);
+        await evaluate('localStorage.setItem("abraxdice:set-accent:v1","purple:gold"); true');
+        await open(''); await absent(notice);
+        assert.equal(await heroColor(),'red');
+        assert.equal(await evaluate('document.querySelectorAll(".hero-pagination,.hero-play").length'),0);
+        assert.equal(await evaluate('document.querySelector(".hero-color-controls").getClientRects().length'),0);
+        await until('typeof window.tickHeroPalette === "function"');
+        await evaluate('window.tickHeroPalette(); true');
+        assert.equal(await heroColor(),'red');
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+        await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:10,y:10});
+        await until('document.querySelector(".hero-object [data-hero-orbit]")?.dataset.state==="ready"');
+        await evaluate('window.beforeHeroCanvas=document.querySelector(".hero-object canvas"); true');
+        for(const color of ['blue','green','yellow','black','red','blue']) await stepHero(color);
+        assert.equal(await evaluate('window.beforeHeroCanvas===document.querySelector(".hero-object canvas")'),true);
+        assert.equal(await evaluate('localStorage.getItem("abraxdice:set-accent:v1")'),'purple:gold');
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+        await open(''); await absent(notice);
+        assert.equal(await heroColor(),'red');
+        assert.equal(await evaluate('localStorage.getItem("abraxdice:set-accent:v1")'),'purple:gold');
+      } finally {
+        await removeClock();
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      }
     });
     await journey('desktop sidebar expands the same Home canvas and keeps accessible navigation', async()=>{
       await reset(1440);
@@ -691,18 +723,15 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await evaluate('document.querySelector(".home-drawer .mobile-menu-trigger").click()');
       await until('!document.querySelector(".home-drawer").open && document.activeElement.matches(".mobile-menu-trigger")');
     });
-    await journey('home gradient and button follow the saved dice pigment on desktop and compact layouts',async()=>{
+    await journey('home gradient and button follow the live hero palette on desktop and compact layouts',async()=>{
+      const removeClock = await fakeHeroClock();
+      try {
       for (const [width,height] of [[1440,830],[768,1024],[390,792]]) {
         await send('Page.navigate',{url:'about:blank'});
         await until('location.href==="about:blank"');
         await reset(width); await viewport(width,height);
         await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
         const pigment='getComputedStyle(document.querySelector(".hero-split")).getPropertyValue("--atmosphere-pigment").trim()';
-        const change=(value)=>evaluate('('+((value)=>{
-          const key='abraxdice:set-accent:v1';
-          if (value) localStorage.setItem(key,value); else localStorage.removeItem(key);
-          window.dispatchEvent(new StorageEvent('storage',{key,newValue:value,storageArea:localStorage}));
-        }).toString()+')('+JSON.stringify(value)+')');
         const buttonFill='getComputedStyle(document.querySelector(".hero-action")).backgroundColor';
         const checkFill=async hex=>{
           const value=Number.parseInt(hex.slice(1),16);
@@ -722,11 +751,17 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         };
         await until('('+pigment+')==="#50090a"');
         await checkFill('#50090a');
-        for (const [accent,expected] of [['green:gold','#0a3522'],['blue:gold','#0a2450'],['water-blue:gold','#50090a'],[null,'#50090a']]) {
-          await change(accent);
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+        for (const [color,expected] of [['blue','#0a2450'],['green','#0a3522']]) {
+          await stepHero(color);
           await until('('+pigment+')==='+JSON.stringify(expected));
           await checkFill(expected);
         }
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      }
+      } finally {
+        await removeClock();
+        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
       }
     });
     await journey('home uses one adaptive canvas, title and CTA without horizontal overflow', async()=>{
@@ -814,7 +849,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       }).toString() + ')()');
       assert.ok(registered, 'White cover and color hover must share the exact photo canvas and crop');
       assert.ok(await evaluate('(()=>{const r=document.querySelector(".product-scroller-compact");return r.clientWidth<r.scrollWidth&&r.dataset.looping==="false"&&getComputedStyle(r).scrollbarWidth==="none"})()'));
-      assert.ok(await evaluate('!!document.querySelector(".product-compact .product-add")'));
+      assert.ok(await evaluate('!document.querySelector(".product-scroller .product-add,.product-scroller .product-price")'));
       for (const width of [1440, 1076, 768, 390, 320]) {
         await viewport(width);
         await evaluate('document.fonts.ready.then(()=>true)');
@@ -823,7 +858,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
             const photo = card.querySelector('.product-visual');
             const img = photo.querySelector('img');
             const c = card.getBoundingClientRect(), p = photo.getBoundingClientRect(), i = img.getBoundingClientRect();
-            return { noTitle: !card.querySelector('h3'), namedLink: !!card.querySelector('.product-open').getAttribute('aria-label'), width: c.width, square: getComputedStyle(card).borderTopLeftRadius==='0px',top: p.top-c.top,
+            return { transparent: [card,photo].every(e=>{const style=getComputedStyle(e); return style.backgroundImage==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)'}), noTitle: !card.querySelector('h3'), namedLink: !!card.querySelector('.product-open').getAttribute('aria-label'), width: c.width, square: getComputedStyle(card).borderTopLeftRadius==='0px',top: p.top-c.top,
               left: p.left-c.left, right: c.right-p.right, ratio: p.width/p.height,
               filled: Math.abs(i.width-p.width)<1 && Math.abs(i.height-p.height)<1 &&
                 Math.abs(i.top-p.top)<1 && Math.abs(i.left-p.left)<1 &&
@@ -833,7 +868,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         assert.equal(cards.length,7);
         for (const card of cards) {
           assert.ok(Math.abs(card.top)<=1 && Math.abs(card.left)<=1 && Math.abs(card.right)<=1 &&
-            Math.abs(card.ratio-196/153)<.02 && card.filled && card.noTitle && card.namedLink && card.square && card.width>=Math.min(340,width*.7), JSON.stringify({width,...card}));
+            Math.abs(card.ratio-196/153)<.02 && card.filled && card.transparent && card.noTitle && card.namedLink && card.square && card.width>=Math.min(340,width*.7), JSON.stringify({width,...card}));
         }
       }
       await evaluate('(()=>{const r=document.querySelector(".product-scroller-compact");r.scrollLeft=r.clientWidth})()');
@@ -841,6 +876,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await reset(1440);
       for(const path of ['catalog/']){
         await open(path);
+        assert.equal(await evaluate('document.querySelectorAll(".product h3,.product .product-attributes").length'),0);
         const colors=await evaluate('('+(()=>{
           return Object.fromEntries(['red','blue','green'].map(id=>{
             const card=document.querySelector('.product[data-set-color='+id+']');
@@ -869,7 +905,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       assert.ok(await evaluate('document.querySelector(".hero-action").pathname.endsWith("/constructor/")'));
       assert.ok(await evaluate('!document.querySelector(".hero-action svg")'));
       assert.ok(await evaluate('document.querySelector(".hero-wordmark").src.endsWith("/abrax-wordmark-white.svg")'));
-      assert.equal(await evaluate('document.querySelectorAll(".hero-thumb").length'),4);
+      assert.equal(await evaluate('document.querySelectorAll(".hero-thumb").length'),5);
       assert.equal(await evaluate('document.querySelector(".hero-color-controls").getClientRects().length'),0);
       assert.equal(await evaluate('document.querySelectorAll(".hero-dot,.hero-play").length'),0);
       await absent('main #contacts');
@@ -878,6 +914,10 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       for (const width of [1920,1440,1076,768,600,390,320]) {
         await viewport(width);
         await evaluate('document.fonts.ready.then(()=>true)');
+        if (width < 768) {
+          assert.ok(await evaluate('(()=>{const a=document.querySelector(".home-sections");const first=[...a.children].find(e=>e.getClientRects().length);return !document.querySelector(".benefits").getClientRects().length && !!first?.querySelector(".product-scroller-compact")})()'), 'Mobile home starts with the photo reel');
+          continue;
+        }
         const layout = await evaluate('(' + (() => {
           const grid=document.querySelector('.home-bento-grid'), die=document.querySelector('.bento-die');
           const top=grid.querySelector('.bento-build').getBoundingClientRect();
@@ -1461,7 +1501,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         await send('Network.setCacheDisabled',{cacheDisabled:false});
       }
       await open('product/?item=red-white'); await heading('Красно-белый');
-      assert.equal(await evaluate('document.querySelectorAll("[data-dice-type]").length'),6);
+      await absent('.product-detail-examples');
       await press('В корзину'); await atCart(); await count(1);
       assert.match(await cartLine(),/Красно-белый.*6 кубиков без D%/s);
       assert.equal(await total(),1200);
@@ -1477,21 +1517,10 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
           assert.ok(await evaluate('getComputedStyle(document.querySelector(".product-detail-content a.button")).backgroundColor!=="rgba(0, 0, 0, 0)" && getComputedStyle(document.querySelector(".product-detail-content > button")).backgroundColor==="rgba(0, 0, 0, 0)"'), 'Telegram is the filled action and cart is secondary');
           assert.ok(await evaluate('new URL(document.querySelector(".product-detail-content a.button").href).searchParams.get("text").includes("Красный» (red)")'));
         }
-        assert.equal(await evaluate('(document.querySelector(".product-detail-content").textContent.match(/Наличие/g)||[]).length'),1);
-        assert.equal(await evaluate('document.querySelectorAll(".product-detail-examples [data-dice-type]").length'),7);
-        assert.equal(await evaluate('!!document.querySelector(".product-detail-content a[href*=preset][href*=red]")'),true);
-        assert.equal(await evaluate('[...document.querySelectorAll("button")].some(e=>["Весь набор","3D-вариант"].includes(e.textContent.trim()))'),false);
-        await press('Рассмотреть D6',true);
-        await until('document.querySelector(".product-detail-examples [data-media-relation=render]")?.textContent.includes("3D-эскиз")');
+        await absent('.product-detail-examples,.product-detail-content a[href*=preset],.detail-delivery,.product-detail-content details');
         assert.equal(await evaluate('document.querySelector(".product-detail-gallery .product-detail-main").dataset.mediaId'),'launch-red');
-        assert.ok(await evaluate('!document.querySelector("[data-media-group=references]").open'));
-        assert.ok(await evaluate('document.querySelector("[data-media-group=die]").textContent.includes("Кубик из этого набора")'));
-        await press('Примеры формы D6');
-        assert.equal(await evaluate('document.querySelectorAll("[data-media-group=references] .product-detail-thumbs button").length'),4);
-        assert.ok(await evaluate('document.querySelector("[data-media-group=references]").textContent.includes("Это не фотографии выбранного набора")'));
-        assert.equal(await evaluate('document.querySelector(".product-detail-examples").textContent.includes("по фото/видео")'),false);
-        await press('Все примеры',true);
-        assert.ok(await evaluate('document.querySelectorAll("[data-media-group=references] .product-detail-thumbs button").length>4'));
+        assert.equal(await evaluate('document.querySelectorAll(".product-detail-gallery button[data-media-id=pouches]").length'),1);
+        assert.doesNotMatch(await evaluate('document.querySelector(".product-detail-content").innerText'),/Наличие уточняется|Набор из 7 кубиков|Эпоксидная смола/);
         assert.ok(await fits());
       }
     });
@@ -1624,7 +1653,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
     });
     await journey('preset draft is session-scoped, survives reload and leaves the ready-made product unchanged',async()=>{
       await reset(390); await open('product/?item=green'); await heading('Зелёный');
-      assert.match(await evaluate('document.body.innerText'),/Наличие уточняется/);
+      assert.doesNotMatch(await evaluate('document.body.innerText'),/Наличие уточняется/);
       await open('constructor/?preset=green'); await step(1); await accent('green','gold');
       await sceneSelect('color','blue'); await accent('blue','gold');
       await send('Page.reload'); await step(1); await accent('blue','gold');

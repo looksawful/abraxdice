@@ -28,4 +28,9 @@
 .mediaStrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); margin-block: var(--space-2); }
 .mediaStrip button { min-inline-size: 0; justify-content: center; }
 .mediaStrip button:disabled { opacity: .45; cursor: not-allowed; }
+.setThumbs { display: flex; overflow-x: auto; gap: var(--space-1); max-inline-size: 100%; padding: .25rem; margin-block-start: var(--space-2); scrollbar-width: none; }
+.setThumbs button { flex: 0 0 auto; justify-content: center; padding: .25rem; }
+.setThumbs button[aria-pressed=true] { outline: none; border-color: var(--clr-accent); }
+.setThumbs button:focus-visible { outline: var(--stroke-strong) solid var(--clr-focus); outline-offset: -2px; }
+.gallery { min-inline-size: 0; }
 }

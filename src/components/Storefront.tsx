@@ -24,8 +24,8 @@ export default function Storefront() {
   return <>
     <HomeHero />
     <div className="home-sections">
-      <Benefits />
       <ReadyMadeSets />
+      <Benefits />
       <HowToBuy onHome />
       <DeliveryInfo />
       <section className="wrapper section stack" id="faq">

@@ -7,7 +7,6 @@ export default function ReadyMadeSets({ layout = "compact-reel" }: { layout?: "c
   return <section className={compact ? "section ready-made-sets ready-made-compact" : "section ready-made-sets"} id="catalog" aria-labelledby="ready-made-sets-title">
     <div className="wrapper ready-made-sets-heading">
       <h2 className="section-title" id="ready-made-sets-title">{compact ? catalogCopy.reelLabel : catalogCopy.title}</h2>
-      {compact && <p>{catalogCopy.intro}</p>}
     </div>
     <ProductGallery mode={layout} />
     {!compact && <div className="wrapper ready-made-sets-footer">

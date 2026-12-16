@@ -5,6 +5,7 @@ import { PlayIcon as Play } from '@heroicons/react/24/outline';
 import Lightbox, { ImageSlide, isImageSlide } from 'yet-another-react-lightbox';
 import 'yet-another-react-lightbox/styles.css';
 import { productCopy, lightboxLabels } from '@/content/shop';
+import { launchPackagingPhoto } from '@/content/launchSets';
 import type { DiceType } from '@/lib/catalog';
 import { bodyColors, type ReadyMadeSet } from '@/lib/setPrototype';
 import { dieRepresentation, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
@@ -15,8 +16,20 @@ import DiePhotoBackgrounds from './DiePhotoBackgrounds';
 import photoStyles from './DiePhotoBackgrounds.module.css';
 import styles from './ProductMediaGallery.module.css';
 
+// Keep the interactive form inspector out of the product layout for now.
+const showDiceInSet = false;
+
 export default function ProductMediaGallery({ product, children }: { product: ReadyMadeSet; children: ReactNode }) {
   const setMedia = useMemo(() => mediaForSet(product), [product]);
+  const setPhotos = useMemo(() => {
+    const [cover, ...other] = setMedia.photos.map(({ asset }) => asset);
+    const packaging = { ...launchPackagingPhoto, alt: launchPackagingPhoto.title };
+    const closeups = product.dice.flatMap(die => mediaForSet(product, die).photos)
+      .filter(item => item.relation.kind === 'verified-set').map(({ asset }) => asset);
+    const photos = [...(cover ? [cover] : []), packaging, ...other, ...closeups];
+    return Array.from(new Map(photos.map(photo => [photo.id, photo])).values());
+  }, [product, setMedia]);
+  const [selectedSetPhoto, setSelectedSetPhoto] = useState<string | null>(null);
   const [scope, setScope] = useState<DiceType | null>(null);
   const [background, setBackground] = useState<DiePhotoBackground>('original');
   const [failedCutouts, setFailedCutouts] = useState<readonly string[]>([]);
@@ -36,10 +49,12 @@ export default function ProductMediaGallery({ product, children }: { product: Re
     { id: 'die' as const, items: diePhotos, title: 'Фото ' + scope?.toUpperCase() + ' из этого набора', hint: 'Кубик из этого набора. Фон можно сменить, чтобы рассмотреть грани.' },
     { id: 'references' as const, items: examples, title: productCopy.shapeExamples + ' ' + scope?.toUpperCase(), hint: productCopy.examplesHint },
   ];
-  const setPhoto = setMedia.photos[0];
-  const photoStyle = setPhoto ? { '--gallery-photo-ratio': setPhoto.asset.width / setPhoto.asset.height } as CSSProperties : undefined;
-  const lightboxPhotos = (zoom === 'set' ? setMedia.photos : zoom === 'die' ? diePhotos : related?.photos.filter(item => item.relation.kind !== 'verified-set') ?? []).filter(item => !unavailable.includes(item.asset.id));
-  const lightboxIndex = zoom === 'set' ? 0 : Math.max(0, lightboxPhotos.findIndex(item => item.asset.id === selected));
+  const setPhoto = setPhotos.find(photo => photo.id === selectedSetPhoto) ?? setPhotos[0];
+  const photoStyle = setPhoto ? { '--gallery-photo-ratio': setPhoto.width / setPhoto.height } as CSSProperties : undefined;
+  const zoomPhotos = zoom === 'set' ? setPhotos : (zoom === 'die' ? diePhotos :
+    related?.photos.filter(item => item.relation.kind !== 'verified-set') ?? []).map(({ asset }) => asset);
+  const lightboxPhotos = zoomPhotos.filter(asset => !unavailable.includes(asset.id));
+  const lightboxIndex = Math.max(0, lightboxPhotos.findIndex(asset => asset.id === (zoom === 'set' ? setPhoto?.id : selected)));
   const selectScope = (diceType: DiceType | null) => {
     setScope(diceType);
     setSelected(null);
@@ -48,20 +63,27 @@ export default function ProductMediaGallery({ product, children }: { product: Re
   };
 
   return <>
-    <div className="product-detail-gallery" data-media-relation="verified-set">
-      <div className={'product-detail-main ' + styles.stage} data-view="photo" style={photoStyle} data-media-id={setPhoto?.asset.id}>
-        {setPhoto && !unavailable.includes(setPhoto.asset.id) ? <button className="product-detail-photo-trigger" type="button"
-          onClick={() => setZoom('set')} aria-label={productCopy.zoomPrefix + setPhoto.asset.alt}>
-          <SampleImage src={mediaUrl(setPhoto.asset.src)} alt={setPhoto.asset.alt} width={setPhoto.asset.width}
-            height={setPhoto.asset.height} onUnavailable={() => markUnavailable(setPhoto.asset.id)} />
+    <div className={'product-detail-gallery ' + styles.gallery} data-media-relation="verified-set">
+      <div className={'product-detail-main ' + styles.stage} data-view="photo" style={photoStyle} data-media-id={setPhoto?.id}>
+        {setPhoto && !unavailable.includes(setPhoto.id) ? <button className="product-detail-photo-trigger" type="button"
+          onClick={() => setZoom('set')} aria-label={productCopy.zoomPrefix + setPhoto.alt}>
+          <SampleImage src={mediaUrl(setPhoto.src)} alt={setPhoto.alt} width={setPhoto.width}
+            height={setPhoto.height} onUnavailable={() => markUnavailable(setPhoto.id)} />
         </button> : <p className={styles.missingModel} role="status">{productCopy.setPhotoUnavailable}</p>}
       </div>
-      <p className={styles.caption}>{productCopy.verifiedSetMedia}</p>
+      <div className={'product-detail-thumbs ' + styles.setThumbs} role="group" aria-label="Фотографии набора">
+        {setPhotos.map((photo) => <button key={photo.id} type="button" data-media-id={photo.id}
+          aria-label={photo.alt} aria-pressed={setPhoto?.id === photo.id} disabled={unavailable.includes(photo.id)}
+          onClick={() => setSelectedSetPhoto(photo.id)}>
+          <SampleImage src={mediaUrl(photo.src)} alt="" width={48} height={48}
+            loading="lazy" onUnavailable={() => markUnavailable(photo.id)} />
+        </button>)}
+      </div>
     </div>
 
     {children}
 
-    <section className={'product-detail-examples ' + styles.diceSection} aria-labelledby="product-dice-title">
+    {showDiceInSet && <section className={'product-detail-examples ' + styles.diceSection} aria-labelledby="product-dice-title">
       <h2 id="product-dice-title">{productCopy.diceInSet}</h2>
       <p className={styles.caption}>{productCopy.diceMediaHint}</p>
       <div className={styles.diceGrid} role="group" aria-label={productCopy.diceInSet}>
@@ -134,10 +156,10 @@ export default function ProductMediaGallery({ product, children }: { product: Re
           </details>; })}
         </div>}
       </div>
-    </section>
+    </section>}
 
     <Lightbox open={zoom !== null && lightboxPhotos.length > 0} close={() => setZoom(null)} index={lightboxIndex}
-      slides={lightboxPhotos.map(({ asset }) => ({ src: mediaUrl(resolvePhoto(asset.src).src), alt: asset.alt, width: asset.width, height: asset.height }))}
+      slides={lightboxPhotos.map(asset => ({ src: mediaUrl(resolvePhoto(asset.src).src), alt: asset.alt, width: asset.width, height: asset.height }))}
       render={{ slide: ({ slide, offset, rect }) => {
         if (background === 'original' || !isImageSlide(slide) || !slide.src.includes('/dice-cutouts/')) return undefined;
         return <ImageSlide slide={slide} offset={offset} rect={rect} imageProps={{ className: photoStyles[background] }} />;
