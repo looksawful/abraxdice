@@ -202,7 +202,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await until('(()=>{const gl=document.querySelector(".grainient-atmosphere").getContext("webgl2"),p=gl.getParameter(gl.CURRENT_PROGRAM);return Math.abs(gl.getUniform(p,gl.getUniformLocation(p,"iTime"))-'+frozen+')>.001})()');
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     });
-    await journey('Hero inspector keeps a photo grid, responsive CTAs and an Escape exit',async()=>{
+    await journey('Hero inspector keeps a photo reel, responsive CTAs and an Escape exit',async()=>{
       const inspector='[data-hero-inspector]';
       const key=async (key,code)=>{for(const type of ['rawKeyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode:code})};
       for(const width of [1440,768,390,320]){
@@ -224,8 +224,10 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
           return {die:root.dataset.heroInspector,title:h.textContent,close:close.width,
             glyphCenter:[(icon.left+icon.right-close.left-close.right)/2,(icon.top+icon.bottom-close.top-close.bottom)/2],
             gradient:getComputedStyle(root,'::before').backgroundImage,overflow:photos.scrollWidth>photos.clientWidth,
-            columns:getComputedStyle(photos).gridTemplateColumns.split(' ').length,count:photos.childElementCount,
-            noReel:!photos.classList.contains('reel'),
+            oneRow:[...photos.children].every(item=>item.offsetTop===photos.firstElementChild.offsetTop),
+            count:photos.childElementCount,narrow:grid.width<root.clientWidth*.9,bar:getComputedStyle(photos).scrollbarWidth,
+            mask:getComputedStyle(photos).maskImage,
+            buttonsFit:[build,buy].every(button=>button.scrollWidth<=button.clientWidth&&getComputedStyle(button).whiteSpace==='nowrap'),
             desktopSplit:grid.right<=x-clearance&&copy.left>=x+clearance&&Math.abs(grid.top+grid.height/2-y)<2&&Math.abs(copy.top+copy.height/2-y)<2&&build.getBoundingClientRect().top>grid.bottom&&buy.getBoundingClientRect().top>copy.bottom&&Math.abs(build.getBoundingClientRect().top-buy.getBoundingClientRect().top)<2&&Math.abs(build.getBoundingClientRect().bottom-buy.getBoundingClientRect().bottom)<2,
             mobileStack:copy.bottom<=grid.top&&copy.top>=y+clearance-1,
             canRotate:document.elementFromPoint(x,y)===canvas,isWide,
@@ -238,12 +240,16 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         assert.equal(result.title,result.die.toUpperCase());
         assert.ok(result.close>=48&&result.glyphCenter.every(value=>Math.abs(value)<1),JSON.stringify(result));
         assert.match(result.gradient,/linear-gradient/);
-        assert.ok(!result.overflow&&result.columns===3&&result.count<=9&&result.noReel&&!result.details,JSON.stringify(result));
+        assert.ok(result.overflow&&result.oneRow&&result.narrow&&result.count<=9&&result.bar==='none'&&result.buttonsFit&&!result.details,JSON.stringify(result));
+        assert.match(result.mask,/(?:transparent|rgba\(0, 0, 0, 0\)), .* [1-9][0-9.]*px, .* calc\(100% - [1-9][0-9.]*px\), (?:transparent|rgba\(0, 0, 0, 0\))/);
+        if(result.isWide)assert.match(result.gradient,/linear-gradient\(to left/);
         assert.ok((result.isWide?result.desktopSplit:result.mobileStack)&&result.canRotate,JSON.stringify(result));
         assert.ok(result.actionsGap>=6,JSON.stringify(result));
         assert.match(result.build,/\/constructor.*heroAccent=/);
         assert.match(result.buy,/\/(product\/?\?item=|catalog)/);
         if(width===1440){
+          await evaluate('(()=>{const reel=document.querySelector("[data-hero-inspector] .inspect-thumbs");reel.scrollLeft=reel.clientWidth})()');
+          await until('document.querySelector("[data-hero-inspector] .inspect-thumbs")?.dataset.canScrollStart==="true"');
           await evaluate('document.querySelector("[data-hero-inspector] .inspect-thumb:not([disabled])").click()');
           await until('document.querySelector("[data-hero-inspector] .inspect-media-dialog")?.open');
           await key('Escape',27);await until('!document.querySelector("[data-hero-inspector] .inspect-media-dialog")?.open');

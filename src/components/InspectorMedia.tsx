@@ -10,11 +10,10 @@ import SampleImage from './SampleImage';
 import styles from './InspectorMedia.module.css';
 
 export default function InspectorMedia({ configuration, diceType, description, heading, actions, layout = 'reel' }: {
-  configuration: SetConfiguration; diceType: DiceType; description: string; heading?: string; actions?: ReactNode; layout?: 'reel' | 'grid';
+  configuration: SetConfiguration; diceType: DiceType; description: string; heading?: string; actions?: ReactNode; layout?: 'reel' | 'photo-reel';
 }) {
   const { photos, videos } = mediaForSet(configuration, diceType);
-  const grid = layout === 'grid';
-  const related = grid ? photos.slice(0, 9) : [...photos, ...videos];
+  const related = layout === 'photo-reel' ? photos.slice(0, 9) : [...photos, ...videos];
   const [selected, setSelected] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState<readonly string[]>([]);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -39,10 +38,9 @@ export default function InspectorMedia({ configuration, diceType, description, h
   </div>;
   return <div className={styles.media + ' inspect-media'}>
     {heading && <>{copy}{actions && <div className="inspect-media-actions">{actions}</div>}</>}
-    {related.length > 0 && <div ref={grid ? undefined : strip} className={(grid ? styles.grid : styles.strip + ' reel') + ' inspect-interactive inspect-thumbs'}
-      role="group" aria-label={productCopy.inspectorMedia} tabIndex={grid ? undefined : 0}
-      data-can-scroll-start={grid ? undefined : 'false'} data-can-scroll-end={grid ? undefined : 'false'}
-      onScroll={grid ? undefined : event => updateReelEdges(event.currentTarget)}>
+    {related.length > 0 && <div ref={strip} className={styles.strip + ' reel inspect-interactive inspect-thumbs'}
+      role="group" aria-label={productCopy.inspectorMedia} tabIndex={0}
+      data-can-scroll-start="false" data-can-scroll-end="false" onScroll={event => updateReelEdges(event.currentTarget)}>
       {related.map(({ asset, relation, series }) => <button key={asset.id} type="button" className={styles.thumbnail + ' inspect-thumb'} data-media-id={asset.id}
         data-media-relation={relation.kind} disabled={unavailable.includes(asset.id)}
         aria-label={asset.kind === 'video' ? asset.alt : productCopy.photoPrefix + asset.alt}

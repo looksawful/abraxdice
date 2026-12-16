@@ -77,7 +77,15 @@
   .inspectInfo :global(.inspect-media-copy) p { font-size: clamp(.875rem, 1.9cqi, 1.0625rem); }
   .inspectInfo :global(.inspect-thumbs) {
     grid-area: media; justify-self: center;
-    inline-size: min(100%, clamp(9.75rem, 18cqi, 16rem));
+    inline-size: min(88%, 22rem);
+    --inspect-thumbnail: clamp(4.25rem, 8cqi, 5.75rem);
+    --reel-fade-size: clamp(.875rem, 2cqi, 1.5rem);
+    padding-inline: var(--reel-fade-size);
+    scroll-padding-inline: var(--reel-fade-size);
+  }
+  .inspectInfo :global(.inspect-thumbs:is([data-can-scroll-start="true"], [data-can-scroll-end="true"])) {
+    mask-image: linear-gradient(to right, transparent, var(--clr-black) var(--reel-fade-size),
+      var(--clr-black) calc(100% - var(--reel-fade-size)), transparent);
   }
   .inspectInfo :global(.inspect-media-actions) {
     grid-area: actions;
@@ -87,9 +95,9 @@
   }
   .inspectInfo :is(.inspectBuild,.inspectBuy) {
     justify-content: center; min-inline-size: 0; max-inline-size: 100%; min-block-size: 3rem;
-    padding: var(--space-1) var(--space-2); text-align: center; text-wrap: balance;
+    padding: var(--space-1); text-align: center; white-space: nowrap;
     border-radius: var(--radius-button); color: var(--clr-white);
-    font-size: clamp(.85rem, 1.65cqi, 1.1rem); line-height: 1.15;
+    font-size: clamp(.75rem, 3cqi, 1.1rem); line-height: 1.15;
   }
   .inspectInfo .inspectBuild {
     border: 0; background: var(--hero-pigment);
@@ -101,11 +109,19 @@
   }
   .inspectInfo .inspectBuild:hover { background: color-mix(in srgb, var(--hero-pigment), var(--clr-white) 10%); }
   .inspectInfo .inspectBuy:hover { background: var(--clr-surface-overlay); }
+  @container (width < 24rem) {
+    .inspectInfo { padding-inline: 0; }
+    .inspectInfo :global(.inspect-media-actions) { gap: var(--space-1); }
+    .inspectInfo :is(.inspectBuild,.inspectBuy) {
+      padding-inline: .25rem;
+      font-size: clamp(.6875rem, 3.75cqi, .8125rem);
+    }
+  }
   @container (width >= 58rem) and (height >= 28rem) {
     .inspector::before {
       inset: 0;
       block-size: auto;
-      background: linear-gradient(to right, var(--clr-media-backdrop), transparent 33%, transparent 67%, var(--clr-media-backdrop));
+      background: linear-gradient(to left, var(--clr-black), var(--clr-media-backdrop) 18%, transparent 39%);
     }
     .inspectInfo {
       inset-block: var(--hero-pad);
@@ -121,10 +137,9 @@
     }
     .inspectInfo :global(.inspect-thumbs) {
       justify-self: center;
-      inline-size: min(100%, 26rem, 55cqb);
+      inline-size: min(100%, 22rem);
       pointer-events: auto;
     }
-    .inspectInfo :global(.inspect-thumb) { aspect-ratio: 4 / 3; }
     .inspectInfo :global(.inspect-media-copy) {
       justify-self: end; inline-size: min(100%, 24rem); text-align: start;
       --measure: 36ch; --prose-heading-gap: clamp(1rem, 5cqb, 2.75rem);
@@ -132,7 +147,8 @@
     }
     .inspectInfo :global(.inspect-media-actions) { display: contents; }
     .inspectInfo :is(.inspectBuild,.inspectBuy) {
-      inline-size: min(100%, 12rem); align-self: stretch; pointer-events: auto;
+      inline-size: max-content; min-inline-size: 13rem; max-inline-size: none;
+      padding-inline: var(--space-3); align-self: stretch; pointer-events: auto;
     }
     .inspectBuild { grid-area: build; justify-self: start; }
     .inspectBuy { grid-area: buy; justify-self: end; }

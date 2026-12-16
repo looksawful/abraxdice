@@ -409,7 +409,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         </button>
       </header>
       <div className={styles.inspectInfo} {...dismissTouchHandlers}>
-        <InspectorMedia layout="grid" key={inspected} configuration={configuration} diceType={inspected}
+        <InspectorMedia layout="photo-reel" key={inspected} configuration={configuration} diceType={inspected}
           heading={inspected.toUpperCase()} description={inspectDetails[inspected].description} actions={<>
             <Link href={actions.build} className={'button ' + styles.inspectBuild} data-inspect-build="">{productCopy.inspectorBuild}</Link>
             <Link href={actions.readySet ? '/product?item=' + encodeURIComponent(actions.readySet.id) : '/catalog'}

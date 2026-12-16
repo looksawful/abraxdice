@@ -9,11 +9,6 @@
     min-inline-size: 0;
     padding-block: var(--space-1);
   }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-1);
-  }
   .thumbnail {
     position: relative;
     aspect-ratio: 1;
