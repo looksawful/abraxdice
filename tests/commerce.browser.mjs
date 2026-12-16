@@ -118,6 +118,84 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
 
     const heading = title => until('document.querySelector("h1")?.textContent.trim()==='+JSON.stringify(title));
 
+    await t.test('Hero dice focus, inspection and hold use the live canvas',async()=>{
+      const selector='.hero-object [data-hero-orbit]';
+      const root='document.querySelector('+JSON.stringify(selector)+')';
+      const {poseAt,CAMERA_HALF_SPAN}=await import('../src/lib/diceMotion.ts');
+      const point=async phase=>{
+        const pose=poseAt('ribbon',phase,5);
+        const box=await evaluate('(()=>{const r=document.querySelector(".hero-object canvas").getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()');
+        return {x:box.x+(0.5+pose.screenX/(2*CAMERA_HALF_SPAN))*box.w,y:box.y+(0.5+pose.screenY/(2*CAMERA_HALF_SPAN))*box.h};
+      };
+      for(const width of [1440,390]){
+        await reset(width);await until(root+'?.dataset.state==="ready"');
+        const touch=width===390;
+        await send('Emulation.setTouchEmulationEnabled',{enabled:touch});
+        const down=async p=>{
+          if(touch)return send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p]});
+          await send('Input.dispatchMouseEvent',{type:'mouseMoved',...p});
+          await send('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',buttons:1,clickCount:1});
+        };
+        const up=p=>touch?send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):send('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',buttons:0,clickCount:1});
+        let p=await point(.34);await down(p);await up(p);
+        await until(root+'?.dataset.focusDie==="d20"');
+        await delay(350);p=await point(0);
+        // Submit a real double click/tap as a burst so CDP round trips do not
+        // artificially stretch the 320 ms gesture interval on software rendering.
+        const time=Date.now()/1000;
+        if(touch){
+          await Promise.all([
+            send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p],timestamp:time}),
+            send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[],timestamp:time+.03}),
+            send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p],timestamp:time+.14}),
+            send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[],timestamp:time+.17}),
+          ]);
+        }else{
+          await send('Input.dispatchMouseEvent',{type:'mouseMoved',...p});
+          await Promise.all([
+            send('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',buttons:1,clickCount:1,timestamp:time}),
+            send('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',buttons:0,clickCount:1,timestamp:time+.03}),
+            send('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',buttons:1,clickCount:2,timestamp:time+.14}),
+            send('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',buttons:0,clickCount:2,timestamp:time+.17}),
+          ]);
+        }
+        await until(root+'?.dataset.inspect==="inspect"');
+        await exists('[data-hero-inspector="d20"]');
+        assert.equal(await evaluate('document.querySelectorAll(".hero-object canvas").length'),1);
+        assert.equal(await evaluate('getComputedStyle(document.querySelector(".hero-action")).visibility'),'hidden');
+        assert.ok(await fits());
+        await send('Emulation.setTouchEmulationEnabled',{enabled:false});
+        await press('Закрыть изучение кубика');
+        await until(root+'?.dataset.inspect==="group"');
+        assert.equal(await evaluate('getComputedStyle(document.querySelector(".hero-action")).visibility'),'visible');
+        await send('Emulation.setTouchEmulationEnabled',{enabled:touch});
+        await delay(350);p=await point(0);await down(p);await delay(280);
+        await until(root+'?.dataset.grab==="true"');
+        const moved={x:p.x+18,y:p.y};
+        if(touch)await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[moved]});
+        else await send('Input.dispatchMouseEvent',{type:'mouseMoved',...moved,buttons:1});
+        await up(moved);
+        await until(root+'?.dataset.grab==="false"');
+        assert.equal(await evaluate('document.querySelectorAll(".hero-object canvas").length'),1);
+        assert.match(await evaluate('getComputedStyle(document.querySelector(".hero-object canvas")).touchAction'),/pan-y/);
+        await send('Emulation.setTouchEmulationEnabled',{enabled:false});
+      }
+      await reset(1440);await until(root+'?.dataset.state==="ready"');
+      await until('document.querySelector(".grainient-atmosphere")?.dataset.state==="ready"');
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+      await evaluate('document.querySelector(".hero-object canvas").focus();true');
+      const key=async (key,code)=>{await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key,code:key,windowsVirtualKeyCode:code});await send('Input.dispatchKeyEvent',{type:'keyUp',key,code:key,windowsVirtualKeyCode:code})};
+      await key('Enter',13);await until(root+'?.dataset.inspect==="inspect"');
+      await delay(250);
+      const atmosphere=()=>evaluate('(()=>{const gl=document.querySelector(".grainient-atmosphere").getContext("webgl2"),p=gl.getParameter(gl.CURRENT_PROGRAM);return gl.getUniform(p,gl.getUniformLocation(p,"iTime"))})()');
+      const frozen=await atmosphere();await delay(350);assert.equal(await atmosphere(),frozen);
+      await key('ArrowRight',39);await until(root+'?.dataset.inspect==="inspect"');
+      await exists('[data-hero-inspector="d%"]');
+      await key('Escape',27);await until(root+'?.dataset.inspect==="group"');
+      await until('!document.querySelector("[data-hero-inspector]")');
+      await until('(()=>{const gl=document.querySelector(".grainient-atmosphere").getContext("webgl2"),p=gl.getParameter(gl.CURRENT_PROGRAM);return Math.abs(gl.getUniform(p,gl.getUniformLocation(p,"iTime"))-'+frozen+')>.001})()');
+      await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    });
     await t.test('Fine Grain is a separate screen-resolution texture',async()=>{
       await reset(1440);
       for(const width of [1440,390]){

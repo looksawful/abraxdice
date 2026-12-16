@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, poseAt } from '@/lib/diceMotion';
+import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, poseAt, createInspectTap, inspectNeighbor, inspectionPose, blendDicePose, INSPECT, GRAB, facePreviewOrder, facePreviewAt, type DicePose } from '@/lib/diceMotion';
+import type { Quaternion } from 'three';
+import { inspectDetails, sceneCopy } from '@/content/constructor';
+import InspectorMedia from './InspectorMedia';
 import { bodyColors, getEngravedSetModel, getSetModel, setThumbnail, type SetConfiguration } from '@/lib/setPrototype';
 import DiceLoader from './DiceLoader';
 import { createAtmosphereClock } from '@/lib/grainient';
@@ -14,6 +17,8 @@ const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 export default function HeroDiceOrbit({ configuration, color }: { configuration: SetConfiguration; color: string }) {
   const root = useRef<HTMLDivElement>(null);
+  const closeInspection = useRef<(() => void) | null>(null);
+  const [inspected, setInspected] = useState<(typeof order)[number] | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'fallback'>('loading');
   const models = order.map(type => getSetModel(type, configuration)).join(' ');
   const { numeralColor, bodyColor, numeralFont } = configuration.style;
@@ -40,7 +45,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
     const timeout = window.setTimeout(fail, 15000);
     void (async () => {
       try {
-        const [three, { HDRLoader }, { frameSetModel }, { loadCastDie }, { createStudioEnvironment, TWIN_STRIPS }, { colorRimLight }, { createDicePostprocessing }] = await Promise.all([
+        const [three, { HDRLoader }, { frameSetModel, frameQuaternion, rotateLocal }, { loadCastDie }, { createStudioEnvironment, TWIN_STRIPS }, { colorRimLight }, { createDicePostprocessing }] = await Promise.all([
           import('three'), import('three/addons/loaders/HDRLoader.js'), import('@/lib/setPreview'),
           import('@/lib/castDice'), import('@/lib/studioEnvironment'), import('@/lib/rimLight'), import('@/lib/dicePostprocessing'),
         ]);
@@ -61,8 +66,10 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         const canvas = renderer.domElement;
         canvas.tabIndex = 0;
         canvas.setAttribute('role','group');
-        canvas.setAttribute('aria-label','Семь кубиков. Нажмите на кубик или выберите стрелками.');
+        canvas.setAttribute('aria-label',sceneCopy.colorScene+'. Двойной клик или Enter: изучить кубик. Удержание: вращение.');
         let selected = 5;
+        host.dataset.inspect = 'group';
+        host.dataset.grab = 'false';
         host.append(renderer.domElement);
         scene.add(new three.HemisphereLight(0xffffff, 0xb9b2ad, TWIN_STRIPS.fill));
         scene.environmentIntensity = TWIN_STRIPS.environmentIntensity;
@@ -73,17 +80,108 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         let paintedShell: string | null = null;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
         let frame = 0, last = 0, ready = false, inView = true;
+        const poses:DicePose[]=[],dims:number[]=[];
+        const faces:{quats:Quaternion[];order:number[]}[]=[];
+        type Snapshot={pose:DicePose;quat:Quaternion;dim:number};
+        type Inspection={
+          index:number;grab:boolean;phase:'entering'|'inspect'|'exiting';
+          from:Snapshot[];elapsed:number;duration:number;first:boolean;previous:number;
+          rotation:Quaternion;manual:boolean;idle:number;faceTime:number;faceOrder:number[];
+          resume:Quaternion|null;
+        };
+        let inspection:Inspection|null=null;
+        const ease=(p:number)=>(1-Math.cos(Math.PI*Math.min(1,Math.max(0,p))))/2;
+        const nearest=(index:number,q:Quaternion)=>{
+          const f=faces[index],o=f.order;
+          if(!o.length)return [];
+          const best=o.reduce((a,b)=>Math.abs(f.quats[b].dot(q))>Math.abs(f.quats[a].dot(q))?b:a);
+          return [...o.slice(o.indexOf(best)),...o.slice(0,o.indexOf(best))];
+        };
+        let tap=createInspectTap();
+        const finishLeg=()=>{
+          const r=inspection;if(!r)return;
+          if(r.phase==='exiting'){
+            inspection=null;host.dataset.inspect='group';host.dataset.grab='false';tap=createInspectTap();
+            if(!r.grab){motion.resumeOrbit();setInspected(null);canvas.focus({preventScroll:true});}
+            canvas.setAttribute('aria-label',sceneCopy.colorScene+'. Enter: изучить кубик.');
+          }else if(r.phase==='entering'){
+            r.phase='inspect';r.first=false;r.faceTime=0;
+            if(!r.grab){host.dataset.inspect='inspect';canvas.setAttribute('aria-label',sceneCopy.inspectScene);}
+          }
+        };
+        const leg=(index:number,grab:boolean,exiting=false)=>{
+          const first=!inspection,previous=inspection?.index??index;
+          const rotation=pivots[index].quaternion.clone();
+          inspection={index,grab,phase:exiting?'exiting':'entering',
+            from:pivots.map((p,i)=>({pose:poses[i],quat:p.quaternion.clone(),dim:dims[i]??1})),
+            elapsed:0,duration:grab?(exiting?GRAB.exit:GRAB.enter):(exiting?INSPECT.exit:first?INSPECT.enter:INSPECT.exchange),
+            first,previous,rotation,manual:grab&&!exiting,idle:0,faceTime:0,faceOrder:nearest(index,rotation),resume:null};
+          if(!exiting){selected=index;host.dataset.focusDie=order[index];}
+          if(grab)host.dataset.grab='true';
+          else{
+            host.dataset.inspect=exiting?'exiting':'entering';
+            if(!exiting)setInspected(order[index]);
+          }
+          if(reduced.matches){
+            inspection.elapsed=inspection.duration;render();finishLeg();render();
+          }else render();
+        };
+        const openInspection=(index:number)=>{
+          if(!ready||inspection?.grab||inspection?.phase==='exiting'||inspection?.index===index)return;
+          leg(index,false);
+        };
+        const close=()=>{if(inspection&&!inspection.grab&&inspection.phase!=='exiting')leg(inspection.index,false,true);};
+        closeInspection.current=close;
+        const advanceInspection=(dt:number)=>{
+          const r=inspection;if(!r){motion.advance(dt);return;}
+          if(r.phase!=='inspect'){
+            if(r.grab){
+              const weight=r.phase==='entering'?1-ease(r.elapsed/r.duration):ease(r.elapsed/r.duration);
+              if(weight>0)motion.advance(dt*weight);
+            }else if(r.first&&r.phase==='entering')motion.advance(dt*(1-ease(r.elapsed/INSPECT.brake)));
+            r.elapsed=Math.min(r.duration,r.elapsed+dt);
+            if(r.elapsed>=r.duration){render();finishLeg();}
+          }else if(!r.manual&&!reduced.matches){
+            if(r.idle>0)r.idle=Math.max(0,r.idle-dt);
+            else {r.faceTime+=dt;if(r.resume&&r.faceTime>=INSPECT.faceTurn){r.resume=null;r.faceTime=0;}}
+          }
+        };
         const render = (dt = 0) => {
           if (!ready) return;
           let focalDepth = CAMERA_DISTANCE, focalRange = .2, largest = -1;
           pivots.forEach((pivot, index) => {
-            const { pose, quaternion } = motion.sample(index, initialPhase);
+            const sample=motion.sample(index,initialPhase);
+            let pose=sample.pose,quat=new three.Quaternion().fromArray(sample.quaternion),dim=1;
+            const r=inspection;
+            if(r){
+              const active=index===r.index,exiting=r.phase==='exiting',from=r.from[index];
+              let target=pose,targetQ=quat,targetDim=1;
+              if(!exiting){
+                target=inspectionPose(pose,index,r.index,r.grab);
+                if(!active)targetDim=r.grab?GRAB.dim:INSPECT.dim;
+                else if(r.grab||r.manual||r.idle>0||!r.faceOrder.length)targetQ=r.rotation;
+                else if(r.resume)targetQ=r.resume.clone().slerp(faces[index].quats[r.faceOrder[0]],ease(r.faceTime/INSPECT.faceTurn));
+                else{
+                  const f=facePreviewAt(r.faceTime,r.faceOrder);
+                  targetQ=faces[index].quats[f.from].clone().slerp(faces[index].quats[f.to],f.mix);
+                }
+              }
+              let mix=r.phase==='inspect'?1:ease(r.elapsed/r.duration);
+              if(!r.grab&&r.phase==='entering'&&!r.first&&r.previous!==r.index){
+                const local=active?Math.max(0,(mix-.35)/.65):index===r.previous?Math.min(1,mix/.65):mix;
+                mix=local*local*(3-2*local);
+              }
+              pose=blendDicePose(from.pose,target,mix);quat=from.quat.clone().slerp(targetQ,mix);
+              dim=from.dim+(targetDim-from.dim)*mix;
+            }
             pivot.position.set(pose.x, pose.y, pose.z);
             pivot.scale.setScalar(pose.radius);
-            pivot.quaternion.fromArray(quaternion);
+            pivot.quaternion.copy(quat);
+            poses[index]=pose;
+            if(dims[index]!==dim){dims[index]=dim;casts[index].setInspectionDim(dim);}
             if(pose.screenRadius>largest){largest=pose.screenRadius;focalDepth=CAMERA_DISTANCE-pose.z;focalRange=Math.max(.13,pose.radius*1.3);}
           });
-          post.render(focalDepth, focalRange, reduced.matches, dt);
+          post.render(focalDepth, focalRange, reduced.matches, dt, Boolean(inspection));
           publishAtmosphere(motion.phase, 0, reduced.matches);
         };
         const updateMaterials = () => {
@@ -111,13 +209,16 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           if (disposed || reduced.matches || document.hidden || !inView) return;
           if (!last || now - last >= 1000 / 30 - 2) {
             const dt=last?Math.min(now-last,80):0;
-            if(dt) motion.advance(dt);
+            if(dt) advanceInspection(dt);
             last = now;
             render(dt);
           }
           frame = requestAnimationFrame(tick);
         };
         const schedule = () => {
+          if(reduced.matches&&inspection&&inspection.phase!=='inspect'){
+            inspection.elapsed=inspection.duration;render();finishLeg();render();
+          }
           if (disposed || !ready || reduced.matches || document.hidden || !inView) stop();
           else if (!frame) frame = requestAnimationFrame(tick);
         };
@@ -140,32 +241,72 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         };
         const abort=new AbortController();
         const listen=(target:EventTarget,type:string,fn:EventListener)=>target.addEventListener(type,fn,{signal:abort.signal});
-        let pointer:{id:number;index:number|null;x:number;y:number}|null=null;
+        type Pointer={id:number;index:number|null;x:number;y:number;lastX:number;lastY:number;time:number;timer:number;moved:boolean;held:boolean;manual:boolean};
+        let pointer:Pointer|null=null;
+        const end=(e?:PointerEvent)=>{
+          const d=pointer;if(!d||(e&&e.pointerId!==d.id))return;
+          pointer=null;window.clearTimeout(d.timer);
+          if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id);
+          const r=inspection;
+          if(d.held&&r?.grab){leg(r.index,true,true);return;}
+          if(d.manual&&r){r.manual=false;r.idle=reduced.matches?Infinity:INSPECT.idle;r.faceOrder=nearest(r.index,r.rotation);r.resume=r.rotation.clone();r.faceTime=0;return;}
+          if(e?.type!=='pointerup')return;
+          const dx=e.clientX-d.x,dy=e.clientY-d.y;
+          if(d.moved||Math.hypot(dx,dy)>=8){
+            if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)){
+              tap=createInspectTap();
+              if(r&&!r.grab)openInspection(inspectNeighbor(r.index,dx<0?1:-1));
+              else{selected=motion.stepGroup(dx<0?1:-1,initialPhase,reduced.matches);host.dataset.focusDie=order[selected];render();}
+            }
+            return;
+          }
+          if(r)return;
+          const action=tap(d.index,d.time,d.x,d.y);
+          if(action?.kind==='focus')focus(action.index);
+          if(action?.kind==='inspect')openInspection(action.index);
+        };
         listen(canvas,'pointerdown',event=>{
           const e=event as PointerEvent;
-          if(!ready||e.button!==0||!e.isPrimary||pointer)return;
-          pointer={id:e.pointerId,index:hit(e.clientX,e.clientY),x:e.clientX,y:e.clientY};
-          canvas.setPointerCapture(e.pointerId);
+          if(!e.isPrimary){end();return;}
+          if(!ready||e.button!==0||pointer||inspection?.phase==='exiting')return;
+          const index=hit(e.clientX,e.clientY);
+          const d:Pointer={id:e.pointerId,index,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,time:e.timeStamp,timer:0,moved:false,held:false,manual:false};
+          pointer=d;canvas.setPointerCapture(d.id);
+          if(!inspection&&index!==null)d.timer=window.setTimeout(()=>{
+            if(pointer!==d||d.moved||inspection)return;
+            d.held=true;tap=createInspectTap();leg(index,true);
+          },GRAB.delay);
         });
-        const end=(event:Event)=>{
-          const e=event as PointerEvent,d=pointer;
-          if(!d||e.pointerId!==d.id)return;
-          pointer=null;
-          if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id);
-          if(e.type!=='pointerup')return;
-          const dx=e.clientX-d.x,dy=e.clientY-d.y;
-          if(Math.hypot(dx,dy)<8&&d.index!==null)focus(d.index);
-          else if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)){
-            selected=motion.stepGroup(dx<0?1:-1,initialPhase,reduced.matches);host.dataset.focusDie=order[selected];render();
+        listen(canvas,'pointermove',event=>{
+          const e=event as PointerEvent,d=pointer;if(!d||e.pointerId!==d.id)return;
+          if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>7){
+            d.moved=true;window.clearTimeout(d.timer);
+            const r=inspection;
+            if(r&&!r.grab&&r.phase==='inspect'&&d.index===r.index){
+              d.manual=true;r.manual=true;r.rotation=pivots[r.index].quaternion.clone();r.resume=null;
+            }
           }
-        };
-        for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,type,end);
-        listen(window,'blur',()=>{if(pointer){const id=pointer.id;pointer=null;if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}});
-        listen(canvas,'keydown',event=>{
+          if((d.held||d.manual)&&inspection){
+            rotateLocal(inspection.rotation,e.clientX-d.lastX,e.clientY-d.lastY);
+            if(reduced.matches)render();
+          }
+          d.lastX=e.clientX;d.lastY=e.clientY;
+        });
+        for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,type,e=>end(e as PointerEvent));
+        listen(canvas,'contextmenu',e=>{if(pointer?.held||inspection?.grab)e.preventDefault();});
+        listen(window,'blur',()=>end());
+        listen(document,'visibilitychange',()=>{if(document.hidden)end();});
+        listen(host,'keydown',event=>{
           const e=event as KeyboardEvent;
-          if(!ready||!['ArrowLeft','ArrowRight'].includes(e.key))return;
-          e.preventDefault();
-          selected=motion.stepGroup(e.key==='ArrowRight'?1:-1,initialPhase,reduced.matches);host.dataset.focusDie=order[selected];render();
+          if((e.target as HTMLElement)?.closest('dialog[open]'))return;
+          if(e.key==='Escape'){if(inspection){e.preventDefault();if(inspection.grab)end();else close();}return;}
+          if(e.target!==canvas)return;
+          if(e.key==='Enter'||e.key===' '){e.preventDefault();openInspection(selected);}
+          else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+            e.preventDefault();const dir=e.key==='ArrowRight'?1:-1;
+            if(inspection&&!inspection.grab)openInspection(inspectNeighbor(inspection.index,dir));
+            else if(!inspection){selected=motion.stepGroup(dir,initialPhase,reduced.matches);host.dataset.focusDie=order[selected];render();}
+          }
         });
         const size = new ResizeObserver(resize); size.observe(renderer.domElement);
         const visibility = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; schedule(); });
@@ -176,7 +317,9 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         document.addEventListener('visibilitychange', schedule);
         cleanup = () => {
           if (repaint.current === updateMaterials) repaint.current = null;
-          abort.abort();
+          abort.abort();window.clearTimeout(pointer?.timer);
+          if(closeInspection.current===close)closeInspection.current=null;
+          setInspected(null);
           stop(); size.disconnect(); visibility.disconnect();
           reduced.removeEventListener('change', schedule);
           document.removeEventListener('visibilitychange', schedule);
@@ -203,7 +346,8 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
             cast = await loadCastDie(config, base, undefined, false, shapeModel, null);
           }
           if (disposed) { cast.dispose(); return; }
-          casts.push(cast);
+          casts[index]=cast;
+          faces[index]={quats:cast.faceFrames.map(frameQuaternion),order:facePreviewOrder(cast.faceFrames.map(f=>f.normal))};
           cast.setShell(bodyColors.find(choice => choice.id === appearance.current.bodyColor)!.shell);
           cast.setInk(appearance.current.numeralColor);
           const pivot = new three.Group();
@@ -224,6 +368,16 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
   return <div ref={root} className={styles.orbit} data-dice-viewer="" data-hero-orbit={path}
     data-model={getSetModel('d20', configuration)} data-state={state} aria-busy={state === 'loading'}>
     <DiceLoader active={state === 'loading'} />
+    {inspected && <div className={styles.inspector} data-hero-inspector={inspected}>
+      <header className={styles.inspectHeading}>
+        <h2>{inspectDetails[inspected].title}</h2>
+        <button type="button" className="button button-secondary" aria-label={sceneCopy.inspectClose} onClick={()=>closeInspection.current?.()}>×</button>
+      </header>
+      <div className={styles.inspectInfo}>
+        <p>{inspectDetails[inspected].description}</p>
+        <InspectorMedia key={inspected} configuration={configuration} diceType={inspected} />
+      </div>
+    </div>}
     {state === 'fallback' && <div className={styles.still} aria-hidden="true">
       {order.map((type, index) => {
         const { screenX, screenY, screenRadius, z } = poseAt(path, initialPhase, index);
