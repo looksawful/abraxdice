@@ -3,14 +3,13 @@
 import Link from 'next/link';
 import { createContext, type Ref } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, CubeIcon, EnvelopeIcon, HomeIcon,
-  InformationCircleIcon, ShoppingBagIcon, Squares2X2Icon, TruckIcon } from '@heroicons/react/24/outline';
-import { navigationCopy, topbarCopy } from '@/content/common';
+  InformationCircleIcon, ShoppingBagIcon, Squares2X2Icon } from '@heroicons/react/24/outline';
+import { footerCopy, navigationCopy, topbarCopy } from '@/content/common';
+import { utilityNavigationGroups } from '@/content/footerNavigation';
 import { about } from '@/content/home';
-import { contactsTitle } from '@/content/contacts';
-import { deliveryTitle } from '@/content/delivery';
+import { contactsCopy, contactsTitle, orderTelegram } from '@/content/contacts';
+import OrderContact from './OrderContact';
 import { constructorCopy } from '@/content/constructor';
-import { termsCopy } from '@/content/legal/terms';
-import { consentCopy } from '@/content/legal/consent';
 import { mediaUrl } from '@/lib/catalogMedia';
 import { SET_DRAFT_KEY, type BodyColor } from '@/lib/setPrototype';
 
@@ -23,12 +22,6 @@ const links = [
   { href: '/constructor', label: navigationCopy.configure, Icon: CubeIcon },
   { href: '/#about', label: about.title, Icon: InformationCircleIcon },
   { href: '/contacts', label: contactsTitle, Icon: EnvelopeIcon },
-  { href: '/delivery', label: deliveryTitle, Icon: TruckIcon },
-] as const;
-const legal = [
-  { href: '/#legal', label: navigationCopy.legal },
-  { href: '/terms', label: termsCopy.title },
-  { href: '/consent', label: consentCopy.shortTitle },
 ] as const;
 const dockLinks = [links[0], { href: '/cart', label: topbarCopy.cart, Icon: ShoppingBagIcon }, links[2], links[4]] as const;
 
@@ -59,9 +52,8 @@ export function DesktopSidebar({ path, collapsed, onToggle, actionRef }: {
     <nav id="home-sidebar-links" className="home-sidebar-links" aria-label={navigationCopy.mainLabel}>
       <NavigationLinks path={path} />
     </nav>
-    <nav className="home-sidebar-legal" aria-label={navigationCopy.legal}>
-      {legal.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
-    </nav>
+    {!collapsed && <OrderContact className="home-sidebar-contact"
+      label={contactsCopy.action + ': ' + orderTelegram.handle}>{orderTelegram.handle}</OrderContact>}
     {actionRef ? <div ref={actionRef} className="sidebar-actions" /> : <Link href="/constructor?random=1" className="sidebar-random" aria-label={constructorCopy.randomSet} title={constructorCopy.randomSet}
       onClick={() => { try { sessionStorage.removeItem(SET_DRAFT_KEY + ':random'); } catch {} }}>
       <CubeIcon className="icon" aria-hidden="true" /><span>{constructorCopy.randomSet}</span>
@@ -97,6 +89,15 @@ export function MobileDrawerPanel({ path, onClose }: { path: string; onClose: ()
       <h2>{navigationCopy.menu}</h2>
       <nav className="topbar-menu-list home-drawer-links" aria-label={navigationCopy.mainLabel}>
         <NavigationLinks path={path} onNavigate={onClose} />
+      </nav>
+      <nav className="drawer-utility" aria-label={footerCopy.label}>
+        {utilityNavigationGroups.map(group => <section key={group.title} className="drawer-utility-group">
+          <h3>{group.title}</h3>
+          <ul>{group.links.map(({ href, label }) => <li key={href}>
+            {href.startsWith('/') ? <Link href={href} onClick={onClose} aria-current={path === href ? 'page' : undefined}>{label}</Link>
+              : <a href={href} onClick={onClose}>{label}</a>}
+          </li>)}</ul>
+        </section>)}
       </nav>
     </div>
   </div>;

@@ -33,8 +33,8 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
     const slowLoad = window.setTimeout(showFallback, 15000);
     void (async () => {
       try {
-        const [THREE, { GLTFLoader }, { OrbitControls }, { frameSetModel, fitSetCamera, numeralPaint }] = await Promise.all([
-          import('three'), import('three/addons/loaders/GLTFLoader.js'), import('three/addons/controls/OrbitControls.js'), import('@/lib/setPreview'),
+        const [THREE, { GLTFLoader }, { OrbitControls }, { frameSetModel, fitSetCamera, numeralPaint }, { HDRLoader }, { createStudioEnvironment, TWIN_STRIPS }] = await Promise.all([
+          import('three'), import('three/addons/loaders/GLTFLoader.js'), import('three/addons/controls/OrbitControls.js'), import('@/lib/setPreview'), import('three/addons/loaders/HDRLoader.js'), import('@/lib/studioEnvironment'),
         ]);
         if (disposed) return;
         const scene = new THREE.Scene();
@@ -55,7 +55,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         // Horizontal swipes belong to the reel; vertical drags still turn the die.
         renderer.domElement.style.touchAction = passive ? 'auto' : inline ? 'pan-x pinch-zoom' : 'none';
         const group = new THREE.Group(); group.rotation.set(-0.28, 0.5, 0.05); scene.add(group);
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x77727c, 2));
+        const ambient = new THREE.HemisphereLight(0xffffff, 0x77727c, 2); scene.add(ambient);
         const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 5, 7); scene.add(key);
         const rim = new THREE.DirectionalLight(0xd8e5ff, 2.4); rim.position.set(-5, 2, -2); scene.add(rim);
         const body = new THREE.MeshPhysicalMaterial({ metalness: 0 });
@@ -159,9 +159,23 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
           renderer.domElement.removeEventListener('pointerdown', stop, { capture: true });
           renderer.domElement.removeEventListener('wheel', stop, { capture: true }); host.removeEventListener('keydown', keys);
           group.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
-          body.dispose(); paint.dispose(); inclusionMaterial?.dispose(); renderer.dispose(); if (inline) renderer.forceContextLoss(); renderer.domElement.remove(); recolor.current = undefined;
+          scene.environment?.dispose(); body.dispose(); paint.dispose(); inclusionMaterial?.dispose(); renderer.dispose(); if (inline) renderer.forceContextLoss(); renderer.domElement.remove(); recolor.current = undefined;
         };
         const url = setModelUrl(model, process.env.NEXT_PUBLIC_BASE_PATH || '');
+        const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
+        // Use the same reflection rig as hero and constructor; the direct
+        // lights above remain a fallback if the HDR asset cannot be loaded.
+        const hdr = await new HDRLoader().loadAsync(base + '/environments/catalog-rim.hdr').catch(() => null);
+        if (disposed) { hdr?.dispose(); return; }
+        if (hdr) {
+          try {
+            scene.environment = createStudioEnvironment(hdr, 512);
+            scene.environmentIntensity = TWIN_STRIPS.environmentIntensity;
+            ambient.intensity = TWIN_STRIPS.fill;
+            scene.remove(key, rim);
+            renderer.toneMappingExposure = .76;
+          } finally { hdr.dispose(); }
+        }
         const asset = await new GLTFLoader().loadAsync(url);
         if (disposed) { asset.scene.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); }); return; }
         asset.scene.traverse(node => {

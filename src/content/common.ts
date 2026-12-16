@@ -15,18 +15,16 @@ export const navigationCopy = {
   "closeMenu": "Закрыть меню",
   "collapseSidebar": "Свернуть меню",
   "expandSidebar": "Развернуть меню",
-  "legal": "Юридическая информация",
   "breadcrumbs": "Хлебные крошки"
 };
 
 export const footerCopy = {
-  "label": "Навигация в подвале",
-  "heading": "Навигация",
-  "catalog": "Каталог",
-  "contact": "Связаться",
-  "requisites": "Реквизиты",
-  "seller": "abraxdice. Юридическое имя продавца пока не указано.",
-  "details": "ИНН, ОГРНИП, адрес регистрации и банковские реквизиты: не указаны, ожидают подтверждения."
+  label: 'Навигация в подвале',
+  order: 'Заказ',
+  preview: 'Прототип для согласования',
+  telegram: 'Telegram',
+  legal: 'Правовое',
+  terms: 'Условия использования',
 };
 
 export const cookieBannerCopy = {

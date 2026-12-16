@@ -267,7 +267,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
   assert.equal(await evaluate('document.querySelector(".trajectory-controls").hidden'),true);
   assert.equal(await evaluate('document.querySelector(".constructor-scene")?.dataset.activeTrajectory'),'ribbon');
   assert.equal(await evaluate('document.querySelector(".filler-options").dataset.layout'),'grid');
-  assert.equal(await evaluate('document.querySelectorAll(".filler-options .picker-item").length'),4);
+  assert.equal(await evaluate('document.querySelectorAll(".filler-options .picker-item").length'),3);
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".filler-options")).scrollSnapType'),'none');
   assert.equal(await evaluate('document.querySelectorAll(".filler-layout-controls").length'),0);
 

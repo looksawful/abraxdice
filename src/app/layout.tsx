@@ -23,8 +23,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             else theme.setInk = ${JSON.stringify(DEFAULT_SET_INK)};
           }
         } catch {}
+        const releaseInitialLoader = () => { document.documentElement.dataset.shellReady = 'true'; };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', releaseInitialLoader, { once: true });
+        else releaseInitialLoader();
       ` }} />
     </head>
-    <body><SiteShell>{children}</SiteShell></body>
+    <body><noscript><style>{'.dice-loader[data-scope="initial"] { display: none; }'}</style></noscript><SiteShell>{children}</SiteShell></body>
   </html>;
 }

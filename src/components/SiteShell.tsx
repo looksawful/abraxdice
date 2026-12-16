@@ -1,13 +1,6 @@
 'use client';
 
-import { topbarCopy, navigationCopy, footerCopy } from '@/content/common';
-import { about } from '@/content/home';
-import { abraxChannel, contactsTitle, orderTelegram } from '@/content/contacts';
-import { deliveryTitle } from '@/content/delivery';
-import { constructorCopy } from '@/content/constructor';
-import { termsCopy } from '@/content/legal/terms';
-import { cookiesCopy } from '@/content/legal/cookies';
-import { consentCopy } from '@/content/legal/consent';
+import { topbarCopy, navigationCopy } from '@/content/common';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ShoppingBagIcon as ShoppingBag } from '@heroicons/react/24/outline';
@@ -17,6 +10,8 @@ import { DEFAULT_SET_COLOR, DEFAULT_SET_INK, SET_ACCENT_KEY, readSetAccent } fro
 import { CartProvider, useCart } from './CartState';
 import CookieBanner from './CookieBanner';
 import ScrollProgress from './ScrollProgress';
+import LoadingFeedback from './LoadingFeedback';
+import SiteFooter from './SiteFooter';
 import { ConstructorSidebarAction, DesktopSidebar, HomeColorContext, MobileDock, MobileDrawerPanel } from './SiteNavigation';
 import type { BodyColor } from '@/lib/setPrototype';
 
@@ -126,30 +121,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
   const badgeCount = items.length;
   const content = <>
     <main ref={mainRef}>{children}</main>
-    {!isConstructor && <footer className="footer">
-      <div className="wrapper footer-inner switcher">
-        <nav className="stack" aria-label={footerCopy.label}>
-          <h2>{footerCopy.heading}</h2>
-          <Link href={"/catalog"}>{footerCopy.catalog}</Link>
-          <Link href={"/constructor"}>{constructorCopy.legacyTitle}</Link>
-          <Link href={"/#about"}>{about.title}</Link>
-          <Link href={"/delivery"}>{deliveryTitle}</Link>
-          <Link href="/terms">{termsCopy.title}</Link>
-          <Link href="/cookies">{cookiesCopy.title}</Link>
-          <Link href="/consent">{consentCopy.shortTitle}</Link>
-        </nav>
-        <div className="stack">
-          <h2>{contactsTitle}</h2>
-          <a href={orderTelegram.href}>{orderTelegram.handle}</a>
-          <a href={abraxChannel.href}>{abraxChannel.label}</a>
-        </div>
-      </div>
-      <div className="wrapper footer-details prose" id="legal">
-        <h2>{footerCopy.requisites}</h2>
-        <p>{footerCopy.seller}</p>
-        <p>{footerCopy.details}</p>
-      </div>
-    </footer>}
+    {!isConstructor && <SiteFooter />}
   </>;
 
   return <ConstructorSidebarAction.Provider value={constructorAction}>
@@ -159,9 +131,10 @@ function SiteChrome({ children }: { children: ReactNode }) {
         data-sidebar-collapsed={sidebarCollapsed ? '' : undefined}>
         <DesktopSidebar path={path} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(value => !value)}
           actionRef={isConstructor ? setConstructorAction : undefined} />
-        {!isHome && !isConstructor && <div className="site-aurora" aria-hidden="true" />}
+        {!isHome && !isConstructor && !['/cart', '/checkout', '/payment'].includes(path) && <div className="site-aurora" aria-hidden="true" />}
         <header className="topbar topbar-surface topbar-home">
           <div className="topbar-inner">
+            {isHome && <ScrollProgress scrollerRef={storefrontScroll} />}
             <Link href="/cart" className="cart-shortcut topbar-cart" aria-label={topbarCopy.cartCountPrefix + count}
               aria-current={path === '/cart' ? 'page' : undefined}>
               <ShoppingBag className="icon" aria-hidden="true" />
@@ -174,7 +147,6 @@ function SiteChrome({ children }: { children: ReactNode }) {
           role={isConstructor ? undefined : 'region'} aria-label={isConstructor ? undefined : navigationCopy.contentLabel}>
           {content}
         </div>
-        {isHome && <ScrollProgress scrollerRef={storefrontScroll} />}
         <CookieBanner />
         <MobileDock path={path} open={false} onToggle={openMenu} />
         <dialog id="site-menu" ref={menuDialog} className="topbar-menu home-drawer" aria-label={navigationCopy.mainLabel}
@@ -194,5 +166,5 @@ function SiteChrome({ children }: { children: ReactNode }) {
 }
 
 export default function SiteShell({ children }: { children: ReactNode }) {
-  return <CartProvider><SiteChrome>{children}</SiteChrome></CartProvider>;
+  return <CartProvider><LoadingFeedback /><SiteChrome>{children}</SiteChrome></CartProvider>;
 }

@@ -10,6 +10,7 @@ import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import type { DiceConfig } from './catalog';
 import { bodyColors, availableBodyColors, numeralColors, setModelUrl, type CastShell, type NumeralColor } from './setPrototype.ts';
 import { rimFilters } from './rimLight';
+import { acquireCastFinish } from './bakedFinish.ts';
 import { buildFoilInclusions, foilClusterCount, foilFacetsPerCluster } from './foilInclusions.ts';
 
 import { numeralDissolve, numeralHighlight, numeralUniforms, pigmentRefraction, pigmentUniforms } from './diceTransitionShaders';
@@ -330,7 +331,23 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
         float depth = clamp(-dot(offset, direction) / dot(direction, direction), 0.0, path);
         return 1.0 - smoothstep(0.18, 1.0, length(offset + depth * direction));
       }
-    ` + shader.fragmentShader.replace('#include <color_fragment>', `
+    ` + shader.fragmentShader.replace('#include <transmission_pars_fragment>',
+      ShaderChunk.transmission_pars_fragment.replace(
+        'transmittedLight = getTransmissionSample( refractionCoords, roughness, ior );',
+        `
+          transmittedLight = getTransmissionSample( refractionCoords, roughness, ior );
+          // Three r181 clears the transparent transmission target to white at alpha .5.
+          // Reconstruct that uncovered part with the studio radiance instead.
+          float castBackgroundCoverage = clamp(2.0 * transmittedLight.a - 1.0, 0.0, 1.0);
+          vec3 castTransmissionBackground = vec3(.045);
+          #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
+            castTransmissionBackground += .75 * textureCubeUV(envMap,
+              envMapRotation * normalize(transmissionRay), max(.12, roughness)).rgb;
+          #endif
+          transmittedLight.rgb = max(vec3(0.), transmittedLight.rgb - vec3(.5 * (1.0-castBackgroundCoverage)))
+            + castTransmissionBackground * (1.0-castBackgroundCoverage);
+        `)
+    ).replace('#include <color_fragment>', `
       #include <color_fragment>
       float castOpaque = ${animated ? 'mix(uOpaqueBody, uNextOpaqueBody, uPaintFlow)' : 'uOpaqueBody'};
       diffuseColor.rgb = mix(diffuseColor.rgb, uOpaqueColor, castOpaque);
@@ -420,6 +437,10 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
       .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n' + numeralDissolve)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + numeralHighlight);
   };
+  const finish = await acquireCastFinish(basePath);
+  finish.apply(surface, true);
+  finish.apply(gold, false);
+  if (engravedGold) finish.apply(engravedGold, false);
   scene.traverse(node => {
     if (!(node instanceof Mesh)) return;
     node.material.dispose();
@@ -513,7 +534,10 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
       const {paint,metalness,roughness}=numeralColors.find(color=>color.id===ink)!;
       for(const material of [gold,engravedGold]){
         if(!material)continue;
-        material.color.set(paint);material.metalness=metalness;material.roughness=roughness;
+        material.color.set(paint);
+        if(ink==='gold')material.color.setRGB(.92,.68,.30);
+        material.metalness=metalness>0?.91:0;material.roughness=metalness>0?.46:roughness;
+        material.envMapIntensity=metalness>0?1.8:1;
       }
     },
     dispose() {
@@ -521,6 +545,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
         if (node instanceof Mesh) node.geometry.dispose();
       });
       surface.dispose();
+      finish.release();
       foilTriangles.value?.dispose();
       gold.dispose();
       gold.map?.dispose();

@@ -4,12 +4,14 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { DiceDofPass } from './diceDof';
 
 const defaults = {
-  enabled: true, bloom: true, bloomStrength: .32, bloomThreshold: .65, bloomRadius: .30,
+  enabled: true, bloom: true, bloomStrength: .35, bloomThreshold: .9, bloomRadius: .75,
+  depthOfField: true, bokehScale: 3, filmGrain: .035, vignette: .25,
   grade: true, exposure: 0, contrast: 1.06, saturation: 1, warmth: 0, shadows: 0, agx: false,
   distance: true, distanceFade: .12, distanceDim: .22, focusOffset: 0, inspectionBlur: 1.5,
-  aa: true, anisotropy: 8,
+  aa: true, anisotropy: 16,
   studio: true, adaptive: true, view: 'color',
 };
 type Settings = typeof defaults;
@@ -79,6 +81,7 @@ function gradedOutput() {
   const pass = new OutputPass();
   Object.assign(pass.uniforms, {
     contrast:{value:1}, saturation:{value:1}, warmth:{value:0}, shadows:{value:0},
+    filmGrain:{value:0}, vignette:{value:0},
     depthTexture:{value:null}, debugView:{value:0}, focus:{value:3}, focusRange:{value:.2},
     distanceFade:{value:0}, distanceDim:{value:0}, inspectionBlur:{value:0}, pixelSize:{value:new THREE.Vector2(1,1)},
   });
@@ -86,6 +89,7 @@ function gradedOutput() {
     `uniform sampler2D tDiffuse, depthTexture;
       uniform float contrast, saturation, warmth, shadows, debugView, focus, focusRange, distanceFade, distanceDim, inspectionBlur;
       uniform vec2 pixelSize;
+      uniform float filmGrain, vignette;
       void inspectSample(vec2 uv, float objectId, inout vec3 sum, inout float weight){
         vec4 mask=texture2D(depthTexture,uv);
         if(mask.a>.5 && abs(mask.r-objectId)<.01){
@@ -120,6 +124,10 @@ function gradedOutput() {
       float opacity=1.-distanceFade*distanceWeight;
       gl_FragColor.rgb*=opacity*(1.-distanceDim*distanceWeight);
       gl_FragColor.a*=opacity;
+      vec2 edge=vUv*2.-1.;
+      float falloff=smoothstep(.35,1.35,length(edge));
+      float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)-.5;
+      gl_FragColor.rgb=max(vec3(0.),gl_FragColor.rgb*(1.-vignette*falloff)+grain*filmGrain*gl_FragColor.a);
     }`);
   return pass;
 }
@@ -130,20 +138,21 @@ function bestSamples(renderer: THREE.WebGLRenderer, requested: number) {
     .filter(sample=>sample<=requested).reduce((best,sample)=>Math.max(best,sample),0);
 }
 
-export function createDicePostprocessing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, baseExposure: number) {
+export function createDicePostprocessing(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, baseExposure: number, targetFrameMs=16.7) {
   const settings: Settings = {...defaults};
   const canPost=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
   const composer=canPost?new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType})):null;
   const depthBuffer=canPost?createDepthBuffer(renderer,scene,camera):null;
   const bloom=canPost?alphaBloom():null;
+  const dof=canPost?new DiceDofPass():null;
   const smaa=canPost?new SMAAPass():null, output=canPost?gradedOutput():null;
-  if(composer&&bloom&&smaa&&output){
+  if(composer&&bloom&&smaa&&output&&dof){
     composer.addPass(new RenderPass(scene,camera));
-    [bloom,smaa,output].forEach(pass=>composer.addPass(pass));
+    [dof,bloom,smaa,output].forEach(pass=>composer.addPass(pass));
   }
   const textures = new Set<THREE.Texture>();
-  const small=()=>innerWidth<=700;
-  let width=1,height=1,step=0,avg=16.7,frames=0,slow=0,fast=0,pixelRatio=0,samples=-1,focus=NaN,disposed=false;
+  const small=()=>innerWidth<=767||matchMedia('(pointer: coarse)').matches;
+  let width=1,height=1,step=small()?1:0,avg=targetFrameMs,frames=0,slow=0,fast=0,pixelRatio=0,samples=-1,focus=NaN,disposed=false;
   const drawingSize=new THREE.Vector2();
   const active=()=>canPost&&settings.enabled&&!disposed;
   function applyQuality(force=false){
@@ -171,20 +180,22 @@ export function createDicePostprocessing(renderer: THREE.WebGLRenderer, scene: T
     trackTexture(texture: THREE.Texture|null){if(texture){textures.add(texture);updateTextures()}},
     forgetTexture(texture: THREE.Texture|null){if(texture)textures.delete(texture)},
     update,
-    reset(){focus=NaN;frames=slow=fast=0;avg=16.7},
+    reset(){focus=NaN;frames=slow=fast=0;avg=targetFrameMs},
     render(targetFocus: number, focusRange: number, reduced: boolean, dt=0, inspectionActive=false){
       if(disposed)return;
       if(!active()||!composer||!depthBuffer||!bloom||!smaa||!output){
         renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=baseExposure;
         renderer.render(scene,camera);return;
       }
-      if(dt>0&&dt<250){avg+=(dt-avg)*.045;frames++;slow=avg>23?slow+1:0;fast=avg<17.3?fast+1:0;}
+      if(dt>0&&dt<250){avg+=(dt-avg)*.045;frames++;slow=avg>targetFrameMs*1.38?slow+1:0;fast=avg<targetFrameMs*1.04?fast+1:0;}
       if(settings.adaptive&&frames>90&&((slow>70&&step<2)||(fast>180&&step>0))){step+=slow>70?1:-1;frames=slow=fast=0;applyQuality();}
       const lensFocus=Math.max(camera.near+.01,(Number.isFinite(targetFocus)?targetFocus:3)+settings.focusOffset);
       focus=!Number.isFinite(focus)||reduced||dt<=0?lensFocus:THREE.MathUtils.damp(focus,lensFocus,6,dt/1000);
       const view=settings.view;
       const soften = inspectionActive && settings.inspectionBlur > 0 && step < 2 && view === 'color';
-      if(settings.distance||view==='depth'||soften)depthBuffer.render(soften);
+      const opticalBlur=!!dof&&settings.depthOfField&&settings.bokehScale>0&&view==='color';
+      if(settings.distance||view==='depth'||soften||opticalBlur)depthBuffer.render(soften);
+      if(dof){dof.enabled=opticalBlur;dof.configure(depthBuffer.target.texture,focus,focusRange,settings.bokehScale,step);}
       bloom.enabled=settings.bloom&&view==='color';bloom.strength=settings.bloomStrength;bloom.threshold=settings.bloomThreshold;bloom.radius=settings.bloomRadius;
       smaa.enabled=settings.aa&&samples===0&&view==='color';
       const u=output.material.uniforms;
@@ -192,12 +203,13 @@ export function createDicePostprocessing(renderer: THREE.WebGLRenderer, scene: T
       u.depthTexture.value=depthBuffer.target.texture;u.debugView.value=view==='depth'?1:0;u.focus.value=focus;u.focusRange.value=focusRange;
       u.distanceFade.value=settings.distance?settings.distanceFade:0;u.distanceDim.value=settings.distance?settings.distanceDim:0;
       u.inspectionBlur.value=soften?settings.inspectionBlur*pixelRatio:0;
+      u.filmGrain.value=settings.grade?settings.filmGrain:0;u.vignette.value=settings.grade?settings.vignette:0;
       u.pixelSize.value.set(1/drawingSize.x,1/drawingSize.y);
       renderer.toneMapping=settings.grade&&settings.agx?THREE.AgXToneMapping:THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure=baseExposure*2**(settings.grade?settings.exposure:0);
       composer.render(Math.max(0,dt)/1000);
     },
-    dispose(){disposed=true;[depthBuffer,bloom,smaa,output,composer].forEach(resource=>resource?.dispose());textures.clear()},
+    dispose(){disposed=true;[depthBuffer,dof,bloom,smaa,output,composer].forEach(resource=>resource?.dispose());textures.clear()},
   };
 }
 
@@ -206,11 +218,12 @@ export function mountRenderControls(post: ReturnType<typeof createDicePostproces
   if(!new URLSearchParams(location.search).has('renderDebug'))return ()=>{};
   const settings=post.settings, key='abraxdice:render-debug';
   const ranges = [
+    ['bokehScale','Bokeh scale',0,6,.1],['filmGrain','Film grain',0,.1,.005],['vignette','Vignette',0,.5,.01],
     ['bloomStrength','Bloom intensity',0,1,.01],['bloomThreshold','Bloom threshold',0,3,.05],['bloomRadius','Bloom radius',0,1,.02],
     ['exposure','Exposure EV',-2,2,.05],['contrast','Contrast',.7,1.5,.01],['saturation','Saturation',0,1.5,.02],['warmth','Warmth',-1,1,.05],['shadows','Shadow lift',-.08,.08,.005],
     ['distanceFade','Distance fade',0,.4,.01],['distanceDim','Distance dim',0,.5,.01],['focusOffset','Focus offset',-1,1,.02],['inspectionBlur','Inspection softness',0,3,.25],['anisotropy','Anisotropy',1,16,1],
   ] as const;
-  const toggles=['enabled','bloom','grade','agx','distance','aa','studio','adaptive'] as const;
+  const toggles=['enabled','depthOfField','bloom','grade','agx','distance','aa','studio','adaptive'] as const;
   try{
     const saved=JSON.parse(localStorage.getItem(key)||'{}');
     for(const name of toggles)if(typeof saved[name]==='boolean')settings[name]=saved[name];

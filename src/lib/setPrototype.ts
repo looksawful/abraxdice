@@ -35,10 +35,11 @@ export const numeralFonts = [
 ] as const;
 export const availableFillers = [
   { id: 'none', name: 'Без наполнителя' }, { id: 'glow', name: 'Люминофор' },
-  { id: 'moss', name: 'Ягель' }, { id: 'foil', name: 'Поталь' },
+  { id: 'foil', name: 'Поталь' },
 ] as const;
 export const fillers = [
   ...availableFillers,
+  { id: 'moss', name: 'Ягель' },
   { id: 'glass', name: 'Зеркальная крошка' }, { id: 'glitter', name: 'Глиттер' },
   { id: 'glitter-red', name: 'Красный глиттер' },
   { id: 'glitter-green', name: 'Зелёный глиттер' },

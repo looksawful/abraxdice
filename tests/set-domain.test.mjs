@@ -141,7 +141,7 @@ test('only seven approved body colors are offered; deferred draft and cart color
 });
 
 test('only approved fillers are offered while retired configurations remain readable', () => {
-  assert.deepEqual(availableFillers.map(filler => filler.id), ['none', 'glow', 'moss', 'foil']);
+  assert.deepEqual(availableFillers.map(filler => filler.id), ['none', 'glow', 'foil']);
   assert.equal(availableFillers.find(filler => filler.id === 'glow').name, 'Люминофор');
   for (const { id } of fillers) {
     const draft = createSetDraft();

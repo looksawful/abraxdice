@@ -1,7 +1,17 @@
 import { DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, RGBAFormat } from 'three';
 
-/** Reconstruct the approved studio and add actual high-resolution softbox strips.
- * The low-res HDR stays the ambient base; no photographic background is drawn. */
+/** A dark studio with two vertical softboxes, asymmetric key/rim and weak fill.
+ * Positions are in equirectangular UV coordinates; the rear strip matches rimLight.ts.
+ * Reflections are baked into an HDR environment once, not rendered as geometry each frame. */
+export const TWIN_STRIPS = {
+  strips: [
+    { u: .57, v: .46, rx: .020, ry: .20, intensity: 3.2 },
+    { u: .095, v: .43, rx: .017, ry: .18, intensity: 2.8 },
+  ],
+  ambient: .40,
+  fill: .42,
+  environmentIntensity: 1,
+} as const;
 export function createStudioEnvironment(source: DataTexture, width=1024) {
   const height=width/2, sw=source.image.width, sh=source.image.height;
   const input=Float32Array.from(source.image.data as Uint16Array,v=>DataUtils.fromHalfFloat(v));
@@ -15,15 +25,13 @@ export function createStudioEnvironment(source: DataTexture, width=1024) {
     const v=(y+.5)/height, sy=Math.max(0,Math.min(sh-1,v*sh-.5)), ya=Math.floor(sy), yb=Math.min(sh-1,ya+1), fy=sy-ya;
     for(let x=0;x<width;x++){
       const u=(x+.5)/width, sx=u*sw-.5, ix=Math.floor(sx), xa=(ix+sw)%sw, xb=(xa+1)%sw, fx=sx-ix;
-      const key=panel(u,v,.86,.375,.052,.145)*.85;
-      const rim=panel(u,v,.363,.382,.022,.155)*1.15;
-      const fill=panel(u,v,.63,.385,.047,.085)*.32;
-      const edge=panel(u,v,.11,.41,.009,.12)*.8;
-      const flag=1-.22*panel(u,v,.51,.41,.055,.17);
+      const strips=TWIN_STRIPS.strips.reduce((sum,s)=>sum+panel(u,v,s.u,s.v,s.rx,s.ry)*s.intensity,0);
+      // The former broad front fill remains, but below either strip's radiance.
+      const fill=panel(u,v,.75,.49,.12,.17)*1.25 + panel(u,v,.68,.385,.047,.085)*.65;
       const at=(yy:number,xx:number,c:number)=>input[(yy*sw+xx)*4+c];
       for(let c=0;c<3;c++){
         const a=at(ya,xa,c)*(1-fx)+at(ya,xb,c)*fx, b=at(yb,xa,c)*(1-fx)+at(yb,xb,c)*fx;
-        const radiance=(a*(1-fy)+b*fy)*flag+key+rim+fill+edge;
+        const radiance=Math.min(a*(1-fy)+b*fy,.8)*TWIN_STRIPS.ambient+strips+fill;
         pixels[(y*width+x)*4+c]=DataUtils.toHalfFloat(radiance);
       }
       pixels[(y*width+x)*4+3]=DataUtils.toHalfFloat(1);

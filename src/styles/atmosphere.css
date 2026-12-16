@@ -30,3 +30,22 @@
     }
   }
 }
+
+@layer components {
+  :is(.hero-split, .constructor-atmosphere) {
+    --grainient-shade: var(--clr-atmosphere-shade-mobile);
+  }
+  .grainient-atmosphere {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    z-index: -4;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .grainient-atmosphere[data-state="ready"] { opacity: 1; }
+  @media (min-width: 58rem) and (min-height: 34rem) {
+    :is(.hero-split, .constructor-atmosphere) { --grainient-shade: var(--clr-atmosphere-shade-desktop); }
+  }
+}

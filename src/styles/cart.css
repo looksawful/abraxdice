@@ -1,9 +1,29 @@
 @layer components {
   .cart-page {
     --cart-radius: var(--radius-product-card);
+    --stack-space: var(--space-3);
+    padding-block: var(--space-4);
+    justify-content: flex-start;
     --cart-padding: clamp(1rem, 3cqi, var(--space-3));
     container-type: inline-size;
   }
+
+  .cart-back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--space-1);
+    min-block-size: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--clr-text);
+    font-size: var(--fs-small);
+    text-decoration: underline;
+    text-underline-offset: .22em;
+    cursor: pointer;
+  }
+  .cart-back .icon { --icon-size: 1rem; }
 
   .cart-layout {
     display: grid;
@@ -17,7 +37,8 @@
     grid-area: summary;
     inline-size: 100%;
     margin-inline-start: 0;
-    --surface-fill: var(--clr-surface-base);
+    --surface-fill: var(--clr-surface-raised);
+    --surface-border: var(--border-none);
     --surface-radius: var(--cart-radius);
     --stack-space: var(--space-2);
     padding: var(--cart-padding);
@@ -41,6 +62,7 @@
 
   .cart-layout > .checkout-form { max-inline-size: none; }
   .cart-layout .cart-entry {
+    --surface-border: var(--border-none);
     --surface-fill: var(--clr-surface-base);
     --surface-radius: var(--cart-radius);
     grid-template-columns: clamp(4.5rem, 18cqi, 8rem) minmax(0, 1fr);
@@ -99,12 +121,14 @@
   .cart-page .empty-state,
   .checkout-status {
     inline-size: min(100%, 30rem);
-    justify-self: center;
-    align-self: center;
-    margin-inline: auto;
+    justify-self: start;
+    align-self: flex-start;
+    margin-inline: 0;
   }
 
   .cart-page .empty-state {
+    --surface-border: var(--border-none);
+    --stack-space: var(--space-2);
     --surface-fill: var(--clr-surface-base);
     --surface-radius: var(--cart-radius);
     padding: var(--cart-padding);
@@ -112,6 +136,8 @@
     align-items: stretch;
   }
 
+  .cart-page .empty-state h2 { font-size: var(--fs-title); line-height: var(--lh-title); }
+  .cart-page .empty-icon { inline-size: 2.25rem; block-size: 2.25rem; }
   .checkout-status { --stack-space: var(--space-2); }
   .checkout-status-copy { --stack-space: var(--space-1); }
   .checkout-status h2 {
@@ -128,4 +154,6 @@
     letter-spacing: .07em;
     text-transform: uppercase;
   }
+  .checkout-demo-link { font-size: var(--fs-small); text-decoration: underline; text-underline-offset: .2em; }
+  [data-review-contact] { cursor: default; }
 }

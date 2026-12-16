@@ -1,18 +1,20 @@
 import { DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, RGBAFormat } from 'three';
 import { bodyColors, type CastShell } from './setPrototype.ts';
+import { TWIN_STRIPS } from './studioEnvironment.ts';
 
 // Linear RGB filters for the rear strip. The large front key remains neutral.
 export const rimFilters = Object.fromEntries(bodyColors.map(color=>[color.shell,color.rim])) as unknown as Record<CastShell,readonly [number,number,number]>;
 
 const rimWeights = new WeakMap<DataTexture, Float32Array>();
 
-export function colorRimLight(source: DataTexture, shell: CastShell) {
+export function colorRimLight(source: DataTexture, shell: CastShell, studio=true) {
   const { data, width, height } = source.image;
   const pixels = new Uint16Array(data as Uint16Array);
   const filter = rimFilters[shell];
-  // Match the direction of the rear strip baked into catalog-rim.hdr.
-  const azimuth = 139 * Math.PI / 180;
-  const elevation = 23 * Math.PI / 180;
+  // The colored rear light tracks the shared studio preset.
+  const rear = TWIN_STRIPS.strips[1];
+  const azimuth = studio ? Math.PI / 2 - (rear.u - .5) * 2 * Math.PI : 139 * Math.PI / 180;
+  const elevation = studio ? (.5 - rear.v) * Math.PI : 23 * Math.PI / 180;
   let weights = rimWeights.get(source);
   if (!weights) {
   weights = new Float32Array(width*height);

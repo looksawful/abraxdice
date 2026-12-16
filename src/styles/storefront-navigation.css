@@ -62,7 +62,7 @@
     justify-items: center;
     gap: .2rem;
     padding-inline: .15rem;
-    font-size: clamp(.58rem, 2.6vi, .75rem);
+    font-size: var(--fs-caption);
     text-align: center;
     line-height: 1.12;
     text-decoration: none;
@@ -119,7 +119,7 @@
   .home-drawer .home-drawer-links a {
     display: flex;
     align-items: center;
-    min-block-size: 2.5rem;
+    min-block-size: 2.75rem;
     padding-inline: .75rem;
     border-radius: .5rem;
     font: var(--fw-medium) var(--fs-small)/1.2 var(--ff-body);
@@ -129,6 +129,25 @@
     color: var(--clr-white);
   }
   .home-drawer-links .icon { display: none; }
+  .drawer-utility {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding-block-start: var(--space-2);
+    border-block-start: var(--border-default);
+    color: var(--clr-text-muted);
+  }
+  .drawer-utility-group:last-child { grid-column: 1 / -1; }
+  .drawer-utility-group h3 { font: var(--fw-bold) var(--fs-small)/var(--lh-small) var(--ff-body); }
+  .drawer-utility-group ul { list-style: none; margin: 0; padding: 0; }
+  .drawer-utility-group a {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--size-hit-area);
+    font-size: var(--fs-small);
+    overflow-wrap: anywhere;
+  }
+  .drawer-utility-group a[aria-current] { color: var(--clr-white); text-decoration: underline; }
   .home-drawer .home-drawer-links a[aria-current] { background: var(--atmosphere-pigment); }
   @media (prefers-reduced-motion: no-preference) {
     .home-drawer[open] .home-drawer-panel { animation: home-drawer-in var(--duration-280) cubic-bezier(.2, 0, 0, 1) both; }
@@ -156,8 +175,9 @@
     .site-constructor .sidebar-random { background: transparent; }
     .site-constructor .sidebar-random:hover:not(:disabled) { background: var(--clr-surface-overlay); }
     .storefront-shell > .topbar-home { padding-block: .375rem .3125rem; }
-    .topbar-home .topbar-inner { grid-template-columns: minmax(0, 1fr); padding-inline: 0 1.5rem; }
+    .topbar-home .topbar-inner { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); padding-inline: 0 1.5rem; }
     .topbar-home .topbar-cart {
+      grid-column: 2;
       padding-inline: 1rem;
       gap: .5rem;
       border: var(--border-default);
@@ -202,7 +222,7 @@
     .home-sidebar-brand img { inline-size: 3rem; block-size: auto; }
     .sidebar-toggle { padding: 0; background: transparent; border: 0; color: var(--clr-white); }
     .sidebar-toggle .icon { --icon-size: 1rem; }
-    .home-sidebar-links, .home-sidebar-legal { display: grid; gap: .125rem; }
+    .home-sidebar-links { display: grid; gap: .125rem; }
     .home-sidebar-links a, .sidebar-random {
       display: flex;
       align-items: center;
@@ -216,8 +236,20 @@
     }
     .home-sidebar-links .icon, .sidebar-random .icon { flex: none; --icon-size: 1.125rem; color: var(--clr-white); }
     .home-sidebar-links a[aria-current], .home-sidebar-links a:hover { background: var(--clr-surface-overlay); color: var(--clr-white); }
-    .home-sidebar-legal { padding: 0 .75rem; margin-block: 1.75rem .75rem; font-size: .6875rem; color: var(--clr-text-muted); }
-    .home-sidebar-legal a { min-block-size: 1.75rem; display: flex; align-items: center; }
+    .home-sidebar-contact {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 1.75rem;
+      max-inline-size: 100%;
+      padding-inline: var(--space-1);
+      margin-block: var(--space-2);
+      color: var(--clr-text-muted);
+      font-size: var(--fs-small);
+      overflow-wrap: anywhere;
+      text-underline-offset: .2em;
+    }
+    .home-sidebar-contact:hover { color: var(--clr-text); text-decoration: underline; }
     .sidebar-random {
       margin-block-start: auto;
       justify-content: center;
@@ -231,7 +263,7 @@
     .storefront-shell[data-sidebar-collapsed] .home-sidebar { padding-inline: .875rem; }
     .storefront-shell[data-sidebar-collapsed] .home-sidebar-head { flex-direction: column; }
     .storefront-shell[data-sidebar-collapsed] .home-sidebar-brand img { inline-size: 2rem; }
-    .storefront-shell[data-sidebar-collapsed] :is(.home-sidebar-links span, .home-sidebar-legal, .sidebar-random span) { display: none; }
+    .storefront-shell[data-sidebar-collapsed] :is(.home-sidebar-links span, .sidebar-random span) { display: none; }
     .storefront-shell[data-sidebar-collapsed] :is(.home-sidebar-links a, .sidebar-random) { padding-inline: 0; justify-content: center; }
     .storefront-shell .ready-made-sets-heading { --wrapper-gutter: clamp(.5rem, 3cqi, 3rem); }
   }

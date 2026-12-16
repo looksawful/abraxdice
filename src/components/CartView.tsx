@@ -1,13 +1,15 @@
 'use client';
 import { consentCopy } from '@/content/legal/consent';
-import { cartCopy, checkoutFeedback, productCopy } from '@/content/shop';
+import { cartCopy, checkoutDemoCopy, checkoutFeedback, productCopy } from '@/content/shop';
 import { topbarCopy } from '@/content/common';
 import { deliveryTitle } from '@/content/delivery';
+import { contactsCopy } from '@/content/contacts';
 import Link from 'next/link';
+import OrderContact from './OrderContact';
+import { isPagesReview } from '@/lib/reviewPrototype';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { MinusIcon as Minus, PlusIcon as Plus, ShoppingBagIcon as ShoppingBag, XMarkIcon as X, PencilIcon as Pencil } from '@heroicons/react/24/outline';
+import { MinusIcon as Minus, PlusIcon as Plus, ShoppingBagIcon as ShoppingBag, ChevronLeftIcon as ChevronLeft, XMarkIcon as X, PencilIcon as Pencil } from '@heroicons/react/24/outline';
 import { useCart } from './CartState';
-import Breadcrumbs from './Breadcrumbs';
 import { describeSet, formatSetPrice, setThumbnail } from '@/lib/setPrototype';
 import { cartReadySet, cartSetPrice, setCartTotal } from '@/lib/setCart';
 import { mediaUrl } from '@/lib/catalogMedia';
@@ -19,7 +21,7 @@ const subscribePreview = (listener: () => void) => {
   return () => window.removeEventListener('popstate', listener);
 };
 function readPreview(): CheckoutPreview | undefined {
-  if (!['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) return;
+  if (!isPagesReview && !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) return;
   const requested = new URLSearchParams(window.location.search).get('preview');
   return previewStates.find(state => state === requested);
 }
@@ -36,10 +38,11 @@ function CheckoutStatus({ state, preview, onBack }: {
       {preview && <p className="checkout-preview-label">{cartCopy.preview}</p>}
       <p className="checkout-status-label">{copy.label}</p>
       <h2 id="checkout-status-title">{copy.title}</h2>
-      <p className="checkout-note">{copy.description}</p>
+      <p className="checkout-note">{preview && isPagesReview ? checkoutDemoCopy.notice : copy.description}</p>
     </div>
     {state === 'success' && <Link className="button button-black" href="/catalog">{cartCopy.backToCatalog}</Link>}
-    {(state === 'failure' || state === 'validation') && <div className="checkout-actions stack">
+    {preview && isPagesReview && <Link className="button button-outline" href="/checkout">{cartCopy.backToCheckout}</Link>}
+    {!isPagesReview && (state === 'failure' || state === 'validation') && <div className="checkout-actions stack">
       <button className="button button-black" type="button" onClick={() => onBack(true)}>{state === 'failure' ? cartCopy.backToCheckout : cartCopy.backToForm}</button>
       {state === 'failure' && <button className="button button-outline" type="button" onClick={() => onBack(false)}>{cartCopy.back}</button>}
     </div>}
@@ -69,9 +72,9 @@ export default function CartView() {
     setPreviewDismissed(true);
     setCheckout(next);
   }
-  const title = showingCheckout ? cartCopy.checkout : topbarCopy.cart;
-  return <section className="wrapper section page-section cart-page stack">
-    <Breadcrumbs current={title} />
+  const title = showingCheckout || (previewState && previewState !== 'loading') ? cartCopy.checkout : topbarCopy.cart;
+  return <section className="wrapper cart-page stack">
+    {showingCheckout && !previewState && <button className="cart-back" type="button" onClick={() => goToCheckout(false)}><ChevronLeft className="icon" aria-hidden="true" />{cartCopy.back}</button>}
     <h1 className="page-title" ref={headingRef} tabIndex={-1}>{title}</h1>
     {ready && persistence !== 'local' && <p className="checkout-note" role="status">{persistence === 'session' ? cartCopy.session : cartCopy.memory}</p>}
     {previewState ? <CheckoutStatus state={previewState} preview onBack={goToCheckout} /> :
@@ -79,14 +82,16 @@ export default function CartView() {
     !items.length ? <div className="empty-state stack">
       <ShoppingBag className="empty-icon" aria-hidden="true" />
       <h2>{cartCopy.emptyTitle}</h2>
-      <p className="checkout-note">{cartCopy.emptyText}</p>
+      <p className="checkout-note">{isPagesReview ? checkoutDemoCopy.disabledCart : cartCopy.emptyText}</p>
       <div className="checkout-actions stack">
-        <Link href="/constructor" className="button button-black">{cartCopy.configure}</Link>
+        {isPagesReview && <Link href="/checkout" className="button button-black">{checkoutDemoCopy.seeCheckout}</Link>}
+        <Link href="/constructor" className={isPagesReview ? "button button-outline" : "button button-black"}>{cartCopy.configure}</Link>
         <Link href="/catalog" className="button button-outline">{cartCopy.browse}</Link>
       </div>
     </div> : <div className="cart-layout" data-view={showingCheckout ? 'checkout' : 'basket'}>
       {showingCheckout ? <form id="set-checkout" className="checkout-form stack" onSubmit={event => event.preventDefault()}>
         <h2>{cartCopy.contactTitle}</h2>
+        <p className="checkout-note">{cartCopy.demoFormNote}</p>
         <label>{cartCopy.name}<input name="name" autoComplete="name" required value={fields.name} onChange={event => updateField('name', event.target.value)} /></label>
         <label>{cartCopy.email}<input name="email" type="email" autoComplete="email" required value={fields.email} onChange={event => updateField('email', event.target.value)} /></label>
         <label>{cartCopy.phone}<input name="phone" type="tel" autoComplete="tel" required value={fields.phone} onChange={event => updateField('phone', event.target.value)} /></label>
@@ -112,15 +117,15 @@ export default function CartView() {
           <h2 id="cart-total-heading">{cartCopy.total}</h2>
           <p className="cart-total" aria-live="polite">{formatSetPrice(total)}</p>
           <p className="checkout-note">{cartCopy.deliverySeparate} {!showingCheckout && <Link href="/delivery">{deliveryTitle}</Link>}</p>
-          {!showingCheckout && <p className="checkout-note">{cartCopy.notOpen}</p>}
+          {!showingCheckout && <p className="checkout-note">{isPagesReview ? checkoutDemoCopy.disabledCart : cartCopy.notOpen}</p>}
         </div>
         <div className="checkout-actions stack">
+          {!isPagesReview && <OrderContact className="button button-black">{contactsCopy.action}</OrderContact>}
           {showingCheckout ? <>
             <p className="checkout-note" role="status">{cartCopy.notOpen}</p>
             <button type="submit" form="set-checkout" className="button button-black" disabled>{cartCopy.submit}</button>
-            <button type="button" className="button button-outline" onClick={() => goToCheckout(false)}>{cartCopy.back}</button>
           </> : <>
-            <button type="button" className="button button-black" onClick={() => goToCheckout(true)}>{cartCopy.order}</button>
+            {isPagesReview ? <Link className="button button-black" href="/checkout">{checkoutDemoCopy.seeCheckout}</Link> : <button type="button" className="button button-outline" onClick={() => goToCheckout(true)}>{cartCopy.order}</button>}
             <button type="button" className="text-action" onClick={clear}>{cartCopy.clear}</button>
           </>}
         </div>

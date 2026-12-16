@@ -1,3 +1,5 @@
+import { deliveryCopy } from './delivery.ts';
+
 export const catalogCopy = {
   "title": "Наборы кубиков",
   "intro": "Семь дизайнов с фотографиями готовых наборов. Наличие уточняется.",
@@ -37,7 +39,7 @@ export const productCopy = {
   "pouch": "Фирменный мешочек в комплекте",
   "pouchColors": "Мешочки бывают белыми, чёрными и коричневыми.",
   "modelApproximation": " · цвет и гравировка условные",
-  "arrival": "Получение — от трёх дней.",
+  "arrival": deliveryCopy.timingNote,
   "available": "В наличии",
   "unavailable": "Нет в наличии",
   "unknownAvailability": "Наличие уточняется",
@@ -93,20 +95,43 @@ export const cartCopy = {
   "email": "Почта",
   "phone": "Телефон",
   "address": "Город и адрес получения",
-  "arrival": "Способ и стоимость доставки уточняются отдельно.",
+  "arrival": deliveryCopy.checkoutNote,
   "consent": "Даю согласие на обработку персональных данных",
-  "total": "Итого без доставки",
-  "deliverySeparate": "Доставка рассчитывается отдельно.",
+  "total": deliveryCopy.totalWithoutDelivery,
+  "deliverySeparate": deliveryCopy.costNote,
   "preview": "Демонстрация сценария",
   "submit": "Отправить заявку",
   "backToCatalog": "Вернуться в каталог",
   "backToCheckout": "Вернуться к оформлению",
   "backToForm": "Вернуться к форме",
-  "notOpen": "Приём заказов на сайте пока не открыт.",
-  "order": "Оформить заказ",
+  "notOpen": "Приём заказов на сайте пока не открыт. Заказать набор можно в Telegram.",
+  "demoFormNote": "Демонстрационная форма. Не вводите реальные персональные данные: заказ оформляется в Telegram.",
+  "order": "Демо оформления",
   "back": "Вернуться в корзину",
   "clear": "Очистить корзину"
 };
+
+export const checkoutDemoCopy = {
+  notice: 'Это прототип. Данные не принимаются, заказ и оплата недоступны.',
+  disabledCart: 'Это демонстрационная корзина. Наборы не резервируются.',
+  seeCheckout: 'Посмотреть оформление',
+  seePayment: 'Посмотреть оплату',
+  payment: 'Оплата заказа',
+  method: 'Способ оплаты',
+  card: 'Банковская карта',
+  paymentNote: 'Это макет экрана оплаты. Ввод данных карты недоступен.',
+  summary: 'Итоги заказа',
+  noCharge: 'Никаких списаний. Сумма не выставляется.',
+  pay: 'Оплатить',
+  statesTitle: 'Сценарии оформления',
+  states: [
+    { id: 'loading', label: 'Загрузка' },
+    { id: 'sending', label: 'Отправка' },
+    { id: 'success', label: 'Успех' },
+    { id: 'failure', label: 'Ошибка' },
+    { id: 'validation', label: 'Проверка полей' },
+  ],
+} as const;
 
 export const checkoutFeedback = {
   loading: { label: 'Корзина', title: 'Загружаем корзину', description: 'Это займёт несколько секунд.' },

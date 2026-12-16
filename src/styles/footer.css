@@ -1,0 +1,87 @@
+@layer components {
+  .footer {
+    display: none;
+    container: site-footer / inline-size;
+    --wrapper-gutter: var(--page-panel-inset, var(--gutter));
+    --wrapper-max: 84rem;
+    padding-block: var(--space-2);
+  }
+
+  @media (min-width: 58rem) and (min-height: 34rem) {
+    .footer { display: block; }
+  }
+
+  .footer-panel {
+    display: grid;
+    grid-template-areas: "links" "brand";
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: clamp(var(--space-2), 3cqi, var(--space-4));
+    border-radius: var(--radius-product-card);
+    background-color: var(--clr-surface-raised);
+    color: var(--clr-text);
+  }
+
+  .footer-brand {
+    grid-area: brand;
+    justify-self: start;
+  }
+
+  .footer-lockup {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: var(--space-1);
+    inline-size: min(100%, 8rem);
+  }
+  .footer-lockup img { display: block; inline-size: 100%; block-size: auto; }
+  .footer-lockup .footer-emblem { inline-size: 56%; }
+  .footer .footer-preview { margin-block-start: var(--space-1); color: var(--clr-text-muted); font-size: var(--fs-small); }
+
+  .footer-columns {
+    grid-area: links;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .footer-column { min-inline-size: 0; }
+
+  .footer-panel .footer-column h2 { font: var(--fw-bold) var(--fs-small)/var(--lh-small) var(--ff-body); }
+  .footer-column ul {
+    display: grid;
+    gap: var(--space-1);
+    margin-block-start: var(--space-1);
+    padding: 0;
+    list-style: none;
+  }
+
+  .footer-column a {
+    display: inline-block;
+    color: var(--clr-text-muted);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .footer-column a:hover { color: var(--clr-text); text-decoration: underline; }
+
+  @container site-footer (min-width: 22rem) {
+    .footer-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .footer-column#legal { grid-column: 1 / -1; }
+  }
+
+  @container site-footer (min-width: 62rem) {
+    .footer-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .footer-column#legal { grid-column: auto; }
+    .footer-panel {
+      grid-template-areas: "brand links";
+      grid-template-columns: minmax(8rem, 1fr) minmax(0, 4fr);
+      align-items: start;
+    }
+    .footer-brand { align-self: stretch; justify-self: stretch; display: flex; flex-direction: column; }
+    .footer-lockup { flex: 1; inline-size: min(100%, 11rem); }
+  }
+}
