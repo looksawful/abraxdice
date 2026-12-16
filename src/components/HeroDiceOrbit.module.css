@@ -20,7 +20,12 @@
   .orbit > canvas { pointer-events: auto; touch-action: pan-y pinch-zoom; cursor: grab; }
   .orbit[data-grab="true"] > canvas { cursor: grabbing; }
   .orbit[data-inspect="inspect"] > canvas { touch-action: pinch-zoom; }
-  .inspector { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .inspector {
+    /* The inspected model is centered at the existing orbit anchor.
+       Leave room for its projected diameter, including perspective. */
+    --inspect-die-clearance: calc(var(--hero-orbit-size) * .8);
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  }
   .inspector::before {
     content: "";
     position: absolute;
@@ -50,8 +55,10 @@
   .inspectClose svg { display: block; inline-size: 1.75rem; block-size: 1.75rem; }
   .inspectClose:hover { background: var(--clr-surface-overlay); }
   .inspectInfo {
-    position: absolute; inset: auto clamp(.5rem, 3cqi, var(--hero-pad)) var(--hero-pad);
-    max-block-size: 65%; overflow: auto; overscroll-behavior: contain;
+    position: absolute;
+    inset: calc(var(--hero-orbit-block) + var(--inspect-die-clearance) / 2)
+      clamp(.5rem, 3cqi, var(--hero-pad)) var(--hero-pad);
+    overflow: auto; overscroll-behavior: contain;
     scrollbar-width: none;
     display: grid;
     grid-template: "copy" auto "actions" auto "media" auto / minmax(0, 1fr);
@@ -94,16 +101,27 @@
   }
   .inspectInfo .inspectBuild:hover { background: color-mix(in srgb, var(--hero-pigment), var(--clr-white) 10%); }
   .inspectInfo .inspectBuy:hover { background: var(--clr-surface-overlay); }
-  @container (width >= 41rem) {
-    .inspectInfo {
-      --inspect-media-gap: clamp(1rem, 5cqi, var(--space-4));
-      grid-template: "media copy" 1fr "media actions" 1fr / minmax(0, 1fr) minmax(0, 1fr);
-      column-gap: var(--inspect-media-gap);
-      align-items: start;
+  @container (width >= 58rem) and (height >= 28rem) {
+    .inspector::before {
+      inset: 0;
+      block-size: auto;
+      background: linear-gradient(to right, var(--clr-media-backdrop), transparent 33%, transparent 67%, var(--clr-media-backdrop));
     }
-    .inspectInfo :global(.inspect-thumbs) { justify-self: end; align-self: center; }
-    .inspectInfo :global(.inspect-media-copy) { justify-self: start; align-self: end; text-align: start; }
-    .inspectInfo :global(.inspect-media-actions) { inline-size: min(100%, 23rem); }
+    .inspectInfo {
+      inset-block: var(--hero-pad) calc(100% - var(--hero-orbit-block) * 2 + var(--hero-pad));
+      grid-template: "media . copy" 1fr "media . actions" 1fr /
+        minmax(0, 1fr) var(--inspect-die-clearance) minmax(0, 1fr);
+      column-gap: var(--space-2);
+      overflow: visible;
+      pointer-events: none;
+    }
+    .inspectInfo :global(.inspect-thumbs) { align-self: center; pointer-events: auto; }
+    .inspectInfo :global(.inspect-media-copy) { justify-self: start; align-self: end; text-align: start; pointer-events: auto; }
+    .inspectInfo :global(.inspect-media-actions) {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+      pointer-events: auto;
+    }
+    .inspectInfo :global(.inspect-media-dialog) { pointer-events: auto; }
   }
   .inspectInfo :global(.inspect-media-dialog) { color: var(--clr-text); background: var(--clr-surface-overlay); padding: var(--space-3); max-inline-size: calc(100vw - 2rem); max-block-size: 90dvh; overflow: auto; }
   .inspectInfo :global(.inspect-media-stage) :is(img,video) { max-inline-size: 100%; max-block-size: 65dvh; object-fit: contain; }

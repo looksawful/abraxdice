@@ -213,6 +213,9 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         await until('document.querySelector("[data-hero-inspector] .inspect-thumbs")?.childElementCount>0');
         const result=await evaluate(`(()=>{
           const root=document.querySelector('[data-hero-inspector]'),h=root.querySelector('h2'),
+            canvas=root.parentElement.querySelector('canvas'),scene=canvas.getBoundingClientRect(),
+            x=scene.left+scene.width/2,y=scene.top+scene.height/2,clearance=scene.width*.4,
+            isWide=root.clientWidth>=928&&root.clientHeight>=448,
             close=root.querySelector('header button').getBoundingClientRect(),
             icon=root.querySelector('header button svg').getBoundingClientRect(),
             photos=root.querySelector('.inspect-thumbs'),grid=photos.getBoundingClientRect(),
@@ -223,16 +226,20 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
             gradient:getComputedStyle(root,'::before').backgroundImage,overflow:photos.scrollWidth>photos.clientWidth,
             columns:getComputedStyle(photos).gridTemplateColumns.split(' ').length,count:photos.childElementCount,
             noReel:!photos.classList.contains('reel'),
-            mediaLeft:grid.right<=copy.left,mobileStack:copy.bottom<=grid.top,
+            desktopSplit:grid.right<=x-clearance&&copy.left>=x+clearance&&grid.top<y&&grid.bottom>y,
+            mobileStack:copy.bottom<=grid.top&&copy.top>=y+clearance-1,
+            canRotate:document.elementFromPoint(x,y)===canvas,isWide,
             build:build.getAttribute('href'),buy:buy.getAttribute('href'),
-            actionsGap:buy.getBoundingClientRect().left-build.getBoundingClientRect().right,
+            actionsGap:Math.max(
+              buy.getBoundingClientRect().left-build.getBoundingClientRect().right,
+              buy.getBoundingClientRect().top-build.getBoundingClientRect().bottom),
             details:!!root.querySelector('details')};
         })()`);
         assert.equal(result.title,result.die.toUpperCase());
         assert.ok(result.close>=48&&result.glyphCenter.every(value=>Math.abs(value)<1),JSON.stringify(result));
         assert.match(result.gradient,/linear-gradient/);
         assert.ok(!result.overflow&&result.columns===3&&result.count<=9&&result.noReel&&!result.details,JSON.stringify(result));
-        assert.ok(width>=768?result.mediaLeft:result.mobileStack,JSON.stringify(result));
+        assert.ok((result.isWide?result.desktopSplit:result.mobileStack)&&result.canRotate,JSON.stringify(result));
         assert.ok(result.actionsGap>=6,JSON.stringify(result));
         assert.match(result.build,/\/constructor.*heroAccent=/);
         assert.match(result.buy,/\/(product\/?\?item=|catalog)/);
