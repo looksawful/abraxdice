@@ -174,10 +174,9 @@
     --surface-radius: 1.125rem;
   }
   .product-compact .product-media { grid-area: photo; align-self: start; min-inline-size: 0; }
-  .product-compact :is(.product-copy, .product-actions) { align-self: end; }
+  .product-compact :is(.product-copy, .product-actions) { align-self: center; }
   .product-compact .product-visual { --frame-ratio: 196 / 153; }
-  .product-compact .product-copy { grid-area: copy; --stack-space: .35rem; padding: 0 0 var(--card-content-inset) var(--card-content-inset); }
-  .product-compact .product-copy h3 { font-size: clamp(.9rem, 1.4vi, 1.15rem); }
+  .product-compact .product-copy { grid-area: copy; padding: 0 0 var(--card-content-inset) var(--card-content-inset); }
   .product-compact .product-price { margin-block-start: 0; font-size: clamp(.95rem, 1.6vi, 1.25rem); }
   .product-compact .product-actions { grid-area: action; padding-inline-start: 0; }
   .product-grid .product-compact .product-add {

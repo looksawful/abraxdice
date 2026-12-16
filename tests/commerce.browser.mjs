@@ -800,7 +800,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         return [...document.querySelectorAll('.product-grid-compact .product-hover-photo')].every(hover => {
           const base = hover.parentElement.querySelector('img:not(.product-hover-photo)');
           const a = base.getBoundingClientRect(), b = hover.getBoundingClientRect();
-          return hover.getAttribute('src').includes('/hover/aligned/') &&
+          return base.getAttribute('src').includes('/hover/aligned/') && !hover.getAttribute('src').includes('/hover/') &&
             base.naturalWidth === hover.naturalWidth && base.naturalHeight === hover.naturalHeight &&
             Math.abs(a.x-b.x)<.5 && Math.abs(a.y-b.y)<.5 &&
             Math.abs(a.width-b.width)<.5 && Math.abs(a.height-b.height)<.5 &&
@@ -808,7 +808,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
             getComputedStyle(base).objectPosition === getComputedStyle(hover).objectPosition;
         });
       }).toString() + ')()');
-      assert.ok(registered, 'Hover artwork must share the exact original photo canvas and crop');
+      assert.ok(registered, 'White cover and color hover must share the exact photo canvas and crop');
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".product-grid-compact")).gridTemplateColumns.split(" ").length'),4);
       assert.ok(await evaluate('!!document.querySelector(".product-compact .product-add")'));
       for (const width of [1440, 1076, 768, 390, 320]) {
@@ -819,7 +819,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
             const photo = card.querySelector('.product-visual');
             const img = photo.querySelector('img');
             const c = card.getBoundingClientRect(), p = photo.getBoundingClientRect(), i = img.getBoundingClientRect();
-            return { title: card.querySelector('h3').textContent, top: p.top-c.top,
+            return { noTitle: !card.querySelector('h3'), namedLink: !!card.querySelector('.product-open').getAttribute('aria-label'), top: p.top-c.top,
               left: p.left-c.left, right: c.right-p.right, ratio: p.width/p.height,
               filled: Math.abs(i.width-p.width)<1 && Math.abs(i.height-p.height)<1 &&
                 Math.abs(i.top-p.top)<1 && Math.abs(i.left-p.left)<1 &&
@@ -829,7 +829,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         assert.equal(cards.length,7);
         for (const card of cards) {
           assert.ok(Math.abs(card.top-1)<1 && Math.abs(card.left-1)<1 && Math.abs(card.right-1)<1 &&
-            Math.abs(card.ratio-196/153)<.02 && card.filled, JSON.stringify({width,...card}));
+            Math.abs(card.ratio-196/153)<.02 && card.filled && card.noTitle && card.namedLink, JSON.stringify({width,...card}));
         }
       }
       await absent('.product-scroller');

@@ -17,10 +17,16 @@ export default function ProductCard({ product, duplicate = false, presentation =
 }) {
   const { add, items, ready } = useCart();
   const [announcement, setAnnouncement] = useState('');
-  const [unavailableCover, setUnavailableCover] = useState<string | null>(null);
+  const compact = presentation === "compact";
+  const [unavailableCovers, setUnavailableCovers] = useState<readonly string[]>([]);
   const cover = mediaForSet(product).photos[0];
-  const showingPhoto = cover !== undefined && cover.asset.id !== unavailableCover;
-  const hoverPhoto = showingPhoto ? hoverPhotoForSet(product.id)?.registered : undefined;
+  const whitePhoto = hoverPhotoForSet(product.id)?.registered;
+  const whiteCover = compact && whitePhoto && !unavailableCovers.includes(whitePhoto.src);
+  const coverArtwork = whiteCover ? whitePhoto : cover?.asset;
+  const showingPhoto = cover !== undefined && coverArtwork !== undefined && !unavailableCovers.includes(coverArtwork.src);
+  const hoverPhoto = showingPhoto ? (compact ? (whiteCover ? cover.asset : undefined) : whitePhoto) : undefined;
+  const markCoverUnavailable = (src: string) => setUnavailableCovers(previous =>
+    previous.includes(src) ? previous : [...previous, src]);
   const [loadedHoverSrc, setLoadedHoverSrc] = useState<string | null>(null);
   const hoverImage = hoverPhoto && <SampleImage className="product-hover-photo" src={mediaUrl(hoverPhoto.src)}
     alt="" aria-hidden="true" width={hoverPhoto.width} height={hoverPhoto.height} loading="lazy" decoding="async"
@@ -42,22 +48,21 @@ export default function ProductCard({ product, duplicate = false, presentation =
 
   if (presentation === "photo") return <article className="product product-photo" data-set-color={product.config.style.bodyColor}>
     {showingPhoto && <SampleImage src={mediaUrl(cover.asset.src)} alt={cover.asset.alt} width={cover.asset.width}
-      height={cover.asset.height} loading="lazy" decoding="async" onUnavailable={() => setUnavailableCover(cover.asset.id)} />}
+      height={cover.asset.height} loading="lazy" decoding="async" onUnavailable={() => markCoverUnavailable(cover.asset.src)} />}
     {hoverImage}
     <Link className="product-open" href={detailsUrl} tabIndex={duplicate ? -1 : undefined}
       aria-label={productCopy.openPrefix + product.title} />
   </article>;
 
-  const compact = presentation === "compact";
   const AddIcon = compact ? ShoppingBag : Plus;
   return <article className={compact ? "product product-compact" : "product stack"} data-set-color={product.config.style.bodyColor}>
     <div className="product-media">
       <div className={'product-visual frame' + (showingPhoto ? '' : ' ' + styles.coverRender)}
         data-media-relation={showingPhoto ? cover.relation.kind : render.kind === 'model' ? 'render' : 'missing'}
         title={showingPhoto && cover.relation.kind !== 'verified-set' ? productCopy.styleReference : undefined}>
-        {showingPhoto ? <SampleImage src={mediaUrl(cover.asset.src)} alt={cover.asset.alt}
-          width={cover.asset.width} height={cover.asset.height} loading="lazy" decoding="async"
-          onUnavailable={() => setUnavailableCover(cover.asset.id)} /> :
+        {showingPhoto ? <SampleImage src={mediaUrl(coverArtwork.src)} alt={cover.asset.alt}
+          width={coverArtwork.width} height={coverArtwork.height} loading="lazy" decoding="async"
+          onUnavailable={() => markCoverUnavailable(coverArtwork.src)} /> :
           render.kind === 'model' ? <img src={mediaUrl(render.poster)} alt={productCopy.modelSketch + ' D20'} width={1000} height={800}
             loading="lazy" decoding="async" /> : <span className={styles.missingModel}>{productCopy.modelUnavailable}</span>}
         {hoverImage}
@@ -68,7 +73,7 @@ export default function ProductCard({ product, duplicate = false, presentation =
       </span>}
     </div>
     <div className="product-copy stack">
-      <h3>{product.title}</h3>
+      {!compact && <h3>{product.title}</h3>}
       {!compact && <p className="product-attributes">{attributes} · {availability === 'available' ? productCopy.available : availability === 'unavailable' ? productCopy.unavailable : productCopy.unknownAvailability}</p>}
       <p className="product-price">{formatSetPrice(product.priceKopecks)}</p>
     </div>
