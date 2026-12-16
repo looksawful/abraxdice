@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import type { DiceType } from '@/lib/catalog';
 import { stages, constructorCopy, sceneCopy } from '@/content/constructor';
 import { useContext, useEffect, useRef, useState } from 'react';
@@ -51,7 +50,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
   },[cart.ready,cart.items,loaded,editId,presetId,storageKey]);
   useEffect(()=>{
     if(!loaded||!sceneHost.current)return;
-    const scene=mountConstructor(sceneHost.current,basePath,()=>current.current,currentStage.current,(next,nextStage)=>{
+    const scene=mountConstructor(sceneHost.current,basePath,()=>current.current,currentStage.current,(next: SetConfiguration,nextStage: number)=>{
       current.current=next;
       setDraft(next);setStage(nextStage);setReady(true);
       if(!error){
@@ -67,7 +66,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
         if(url.searchParams.has('step'))url.searchParams.set('step',String([1,2,3,3,4][nextStage]));
         window.history.replaceState(window.history.state,'',url);
       }
-    }, (die,mediaFirst)=>setInspection(previous=>previous.die===die&&previous.mediaFirst===mediaFirst?previous:{die,mediaFirst}));
+    }, (die: DiceType | null,mediaFirst: boolean)=>setInspection(previous=>previous.die===die&&previous.mediaFirst===mediaFirst?previous:{die,mediaFirst}));
     controller.current=scene;
     return()=>{controller.current=null;scene.dispose()};
   },[loaded,error,storageKey]);
@@ -93,7 +92,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
     try{sessionStorage.removeItem(storageKey)}catch{}
     router.push('/cart');
   };
-  return <section className="constructor-experience" data-dice-set-constructor data-step={stage+1} data-ready={ready} data-color={draft.style.bodyColor}>
+  return <section className="constructor-experience" data-dice-set-constructor data-inspecting={inspectedDie || undefined} data-step={stage+1} data-ready={ready} data-color={draft.style.bodyColor}>
     <h1 className="constructor-sr-only">{constructorCopy.title}</h1>
     {!editId && sidebarAction && createPortal(
       <button type="button" className="sidebar-random constructor-random" aria-label={constructorCopy.randomSet}
@@ -105,8 +104,8 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
       inspectorContent={inspectedDie && <>
         <InspectorMedia key={inspectedDie+':'+draft.forms[inspectedDie]} configuration={draft} diceType={inspectedDie} />
         <div className="inspect-interactive inspect-purchase cluster">
-          <strong aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
-          <button type="button" className="button button-black" disabled={!canFinish} onClick={finish}>{editId?constructorCopy.save:constructorCopy.inspectBuy}</button>
+          <strong aria-live="polite">{formatSetPrice(priceForSet(draft))} / набор</strong>
+          <button type="button" className="button button-black" disabled={!canFinish} onClick={finish}>{editId?constructorCopy.save:constructorCopy.buy}</button>
         </div>
         <details className="inspect-interactive inspect-settings">
           <summary>{constructorCopy.inspectorSettings}</summary>
@@ -120,12 +119,11 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
           <small>{constructorCopy.inspectorSetStyle} · {materials[0].name}</small>
         </details>
       </>} />
-    <div className="constructor-purchase">
+    <div className="constructor-purchase" hidden={Boolean(inspectedDie)}>
       <button className="constructor-back" type="button" onClick={()=>navigate(stage-1)} disabled={!ready||stage===0} aria-label={constructorCopy.previousStage}>{constructorCopy.back}</button>
-      <details className="constructor-help" key={stage}>
-        <summary aria-label={constructorCopy.helpLabel} title={constructorCopy.helpLabel}><span>{stages[stage].question}</span></summary>
-        <div><strong>{constructorCopy.helpTitle}</strong><p>{constructorCopy.helpText}</p><Link href="/contacts">{constructorCopy.contact}</Link></div>
-      </details>
+      <div className="constructor-stage-summary">
+        <p>{stages[stage].question}</p>
+      </div>
       <button type="button" className="button button-fill" data-edit-action={editId && stage===4 ? "" : undefined} disabled={stage===4?!canFinish:!ready||Boolean(error)} onClick={()=>stage===4?finish():navigate(stage+1)}>{stage===4?(editId?constructorCopy.save:constructorCopy.buy):constructorCopy.next}</button>
       <div className="constructor-step-progress" role="progressbar" aria-label={sceneCopy.steps}
         aria-valuemin={1} aria-valuemax={stages.length} aria-valuenow={stage+1} aria-valuetext={stages[stage].label}>

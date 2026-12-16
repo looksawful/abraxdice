@@ -1,4 +1,4 @@
-import { cloneSet, priceForSet, readSetDraft, readyMadeSets, sameSet } from './setPrototype.ts';
+import { cloneSet, describeSet, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, sameSet } from './setPrototype.ts';
 import type { SetConfiguration, SetPricing } from './setPrototype.ts';
 export type SetCartItem = { id: string; config: SetConfiguration; quantity: number; readySetId?: string };
 export const SET_CART_KEY = 'abraxdice:set-cart:v1';
@@ -31,4 +31,12 @@ export const cartReadySet = (item: SetCartItem) => readyMadeSets.find(set => set
 export const cartSetPrice = (item: SetCartItem, pricing?: SetPricing) => cartReadySet(item)?.priceKopecks ?? priceForSet(item.config, pricing);
 export function setCartTotal(items: SetCartItem[], pricing?: SetPricing): number {
   return items.reduce((sum, item) => sum + cartSetPrice(item, pricing) * item.quantity, 0);
+}
+
+export function cartOrderMessage(items: SetCartItem[]): string {
+  if (!items.length) return '';
+  return ['Хочу заказать:', ...items.map(item => {
+    const product = cartReadySet(item);
+    return `${product ? product.title + ' (' + product.id + ')' : 'Свой набор: ' + describeSet(item.config)} × ${item.quantity} — ${formatSetPrice(cartSetPrice(item) * item.quantity)}`;
+  }), 'Итого без доставки: ' + formatSetPrice(setCartTotal(items))].join('\n');
 }

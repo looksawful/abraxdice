@@ -79,6 +79,8 @@
   }
   .hero-copy { grid-area: brand; max-inline-size: 100%; text-align: center; display: grid; gap: .45rem; }
   .hero-copy h1 {
+    -webkit-user-select: none;
+    user-select: none;
     font: 400 clamp(2rem, 8.3cqi, 5.5625rem)/1.05 var(--ff-hero-display);
     text-wrap: balance;
   }

@@ -30,7 +30,6 @@ export const stages = [
 
 export const constructorCopy = {
   "title": "Конструктор набора",
-  "inspectBuy": "Купить набор",
   "inspectorSettings": "Настройки набора",
   "inspectorSetStyle": "Общий стиль семи кубиков",
   "inspectorUnavailable": "Недоступный вариант",

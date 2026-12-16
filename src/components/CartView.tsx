@@ -11,7 +11,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MinusIcon as Minus, PlusIcon as Plus, ShoppingBagIcon as ShoppingBag, ChevronLeftIcon as ChevronLeft, XMarkIcon as X, PencilIcon as Pencil } from '@heroicons/react/24/outline';
 import { useCart } from './CartState';
 import { describeSet, formatSetPrice, setThumbnail } from '@/lib/setPrototype';
-import { cartReadySet, cartSetPrice, setCartTotal } from '@/lib/setCart';
+import { cartOrderMessage, cartReadySet, cartSetPrice, setCartTotal } from '@/lib/setCart';
 import { mediaUrl } from '@/lib/catalogMedia';
 
 const previewStates = ['loading', 'sending', 'success', 'failure', 'validation'] as const;
@@ -120,7 +120,7 @@ export default function CartView() {
           {!showingCheckout && <p className="checkout-note">{isPagesReview ? checkoutDemoCopy.disabledCart : cartCopy.notOpen}</p>}
         </div>
         <div className="checkout-actions stack">
-          {!isPagesReview && <OrderContact className="button button-black">{contactsCopy.action}</OrderContact>}
+          {!isPagesReview && <OrderContact className="button button-black" message={cartOrderMessage(items)}>{contactsCopy.action}</OrderContact>}
           {showingCheckout ? <>
             <p className="checkout-note" role="status">{cartCopy.notOpen}</p>
             <button type="submit" form="set-checkout" className="button button-black" disabled>{cartCopy.submit}</button>

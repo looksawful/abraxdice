@@ -11,6 +11,7 @@ export default function InspectorMedia({ configuration, diceType }: { configurat
   const { photos, videos } = mediaForSet(configuration, diceType);
   const related = [...photos, ...videos];
   const [selected, setSelected] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [unavailable, setUnavailable] = useState<readonly string[]>([]);
   const dialog = useRef<HTMLDialogElement>(null);
   const active = related.find(({ asset }) => asset.id === selected);
@@ -19,18 +20,22 @@ export default function InspectorMedia({ configuration, diceType }: { configurat
     setSelected(id);
     dialog.current?.showModal();
   };
-  return <section className="inspect-interactive inspect-media stack" aria-label={productCopy.photoView}>
+  return <details className="inspect-interactive inspect-media stack">
+    <summary>{productCopy.shapeExamples} {diceType.toUpperCase()}</summary>
+    <small>{productCopy.examplesHint}</small>
     {related.length > 0 && <div className="inspect-thumbs" role="group" aria-label={productCopy.photoView}>
-      {related.map(({ asset, relation, series }) => <button key={asset.id} type="button" className="inspect-thumb" data-media-id={asset.id}
+      {(showAll ? related : related.slice(0, 4)).map(({ asset, relation, series }) => <button key={asset.id} type="button" className="inspect-thumb" data-media-id={asset.id}
         data-media-relation={relation.kind} disabled={unavailable.includes(asset.id)}
-        aria-label={(asset.kind === 'video' ? productCopy.videoPrefix : productCopy.photoPrefix) + asset.alt}
+        aria-label={asset.kind === 'video' ? asset.alt : productCopy.photoPrefix + asset.alt}
         title={series.title} onClick={() => open(asset.id)}>
         {unavailable.includes(asset.id) ? <span>—</span> : <SampleImage src={mediaUrl(asset.kind === 'photo' ? asset.src : asset.poster)} alt="" width={80} height={80}
           loading="lazy" onUnavailable={asset.kind === 'photo' ? () => markUnavailable(asset.id) : undefined} />}
         {asset.kind === 'video' && <Play className="icon" aria-hidden="true" />}
       </button>)}
     </div>}
-    <small>{related.length > 0 ? productCopy.shapeReference : productCopy.modelUnavailable}</small>
+    {related.length > 4 && <button className="text-action" type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+      {showAll ? productCopy.fewerExamples : productCopy.allExamples + ' (' + related.length + ')'}
+    </button>}
     <dialog ref={dialog} className="inspect-media-dialog" aria-label={productCopy.photoView} onClose={() => { if (!dialog.current?.open) setSelected(null); }}
       onKeyDown={event => event.stopPropagation()}>
       <header className="cluster">
@@ -46,7 +51,7 @@ export default function InspectorMedia({ configuration, diceType }: { configurat
       </div>}
       {active && <p>{active.relation.kind === 'shape-reference' ? productCopy.shapeReference : productCopy.styleReference}</p>}
     </dialog>
-  </section>;
+  </details>;
 }
 
 /** A static reference, never a second renderer or a claim that the sample is this set. */
