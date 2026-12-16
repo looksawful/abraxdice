@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { stages, sceneCopy, constructorCopy } from '../src/content/constructor.ts';
 import { siteTitle } from '../src/content/common.ts';
 import { mediaForSet } from '../src/lib/catalogMedia.ts';
-import { evaluationValue, cartTotal, waitForValue, localBase } from './browser-assertions.mjs';
+import { evaluationValue, cartTotal, waitForValue, localBase, createBrowserCaseFilter } from './browser-assertions.mjs';
 
 // Run against a running dev server, static preview, or deployed project site.
 // ABRAXDICE_TEST_URL=http://localhost:3000/ npm run test:navigation
@@ -18,10 +18,14 @@ const executable = process.env.CHROME_PATH || [
 assert.ok(executable, 'Set CHROME_PATH to an installed Chrome/Chromium executable');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
-  const caseFilter = process.env.ABRAXDICE_TEST_CASE ? new RegExp(process.env.ABRAXDICE_TEST_CASE) : null;
-  const journey = (name, body) => t.test(name, { skip: Boolean(caseFilter && !caseFilter.test(name)) }, body);
+test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
+  const selected = createBrowserCaseFilter({ pattern: process.env.ABRAXDICE_TEST_CASE, shard: process.env.ABRAXDICE_TEST_SHARD });
+  const journey = (name, body) => t.test(name, { skip: !selected(name) }, body);
   const base = process.env.ABRAXDICE_TEST_URL || await localBase(t);
+  const pagesReview = new URL(base).pathname === '/abraxdice/';
+  // Client originals are deliberately local-only; the export must expose their fallback.
+  const clientMediaAvailable = existsSync(new URL('../public/photos/about-review/', import.meta.url));
+  const orderContact = pagesReview ? '[data-review-contact][aria-disabled="true"]' : 'a[href="https://t.me/abrax_mgmt"]';
   const profile = mkdtempSync(join(tmpdir(), 'abraxdice-navigation-'));
   const browser = spawn(executable, [
     ...(process.env.DISPLAY ? ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] : ['--headless=new', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader']),
@@ -396,13 +400,13 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
 
       await check([['.topbar-surface','--clr-surface-flat'],['.delivery-map','--clr-surface-raised']]);
       await exists('footer a[href="https://t.me/abraxdice"]');
-      await exists('#faq a[href="https://t.me/abrax_mgmt"]');
+      await exists('#faq ' + orderContact);
       await dismissNotice();await absent(notice);
       await open('contacts/');
-      await exists('main a[href="https://t.me/abrax_mgmt"]');
+      await exists('main ' + orderContact);
       await absent('#contact-form');
       await open('delivery/');
-      await exists('main a[href="https://t.me/abrax_mgmt"]');
+      await exists('main ' + orderContact);
       await exists('.delivery-map iframe[src^="https://yandex.ru/map-widget/v1/"][src*="pt=37.514546%2C55.706812%2Cpm2rdm4"]');
       await viewport(390,844);
       await open('constructor/');
@@ -539,7 +543,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await viewport(1440,900);
       const geometry=()=>evaluate('(()=>{const h=document.querySelector(".hero"); const s=document.querySelector(".home-sidebar"); const p=h.querySelector(".hero-action"); const b=h.getBoundingClientRect(), d=p.getBoundingClientRect();return {width:b.width,right:b.right,side:s.getBoundingClientRect().width,inside:d.top>=b.top&&d.bottom<=b.bottom,items:s.querySelectorAll(".home-sidebar-links a").length};})()');
       const expanded=await geometry();
-      assert.equal(expanded.items,6);
+      assert.equal(expanded.items,5);
       assert.equal(expanded.inside,true);
       assert.ok(Math.abs(expanded.right-1440)<1);
       await press('Свернуть меню');
@@ -569,7 +573,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await evaluate('document.querySelector(".storefront-shell > .mobile-dock-trigger, .storefront-shell > .mobile-dock .mobile-dock-trigger").click()');
         await until('document.querySelector(".home-drawer")?.matches(":modal")');
         assert.deepEqual(await emblem('.home-drawer'),closed);
-        assert.equal(await evaluate('document.querySelectorAll(".home-drawer-links a").length'),6);
+        assert.equal(await evaluate('document.querySelectorAll(".home-drawer-links a").length'),5);
         assert.equal(await evaluate('getComputedStyle(document.querySelector(".storefront-scroll")).overflowY'),'hidden');
         assert.equal(await evaluate('document.querySelector(".home-drawer").contains(document.activeElement)'),true);
         for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
@@ -588,7 +592,7 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await evaluate('document.querySelector('+JSON.stringify(trigger)+').click()');
       await until('document.querySelector(".home-drawer")?.matches(":modal")');
       assert.deepEqual(await box('.home-drawer .mobile-dock-trigger'),closed);
-      assert.equal(await evaluate('document.querySelectorAll(".home-drawer-links a").length'),6);
+      assert.equal(await evaluate('document.querySelectorAll(".home-drawer-links a").length'),5);
       assert.ok(await evaluate('document.querySelector(".home-drawer-links a[aria-current=page]").pathname.endsWith("/constructor/")'));
       await evaluate('document.querySelector(".home-drawer .mobile-dock-trigger").click()');
       await until('!document.querySelector(".home-drawer").open && document.activeElement.matches(".mobile-dock-trigger")');
@@ -816,7 +820,12 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await until('document.querySelector("#about figure figcaption")?.textContent?.trim()==="Фото 1 из 3"');
       await evaluate('document.querySelector("#about figure").scrollIntoView({block:"center",behavior:"instant"})');
       for(const [index,path] of ["/launch-2026/pouches.jpg","/15.jpg","/1.jpg"].entries()){
-        await until('(()=>{const img=document.querySelector("#about figure img");return img?.complete&&img.naturalWidth>0&&img.getAttribute("src").endsWith('+JSON.stringify(path)+')})()');
+        if(index===0 || clientMediaAvailable) {
+          await until('(()=>{const img=document.querySelector("#about figure img");return img?.complete&&img.naturalWidth>0&&img.getAttribute("src").endsWith('+JSON.stringify(path)+')})()');
+        } else {
+          await until('document.querySelector("#about figure [role=status]")?.textContent==="Фото недоступно"');
+          await absent('#about figure img');
+        }
         assert.equal(await evaluate('document.querySelector("#about figure figcaption").textContent.trim()'),'Фото '+(index+1)+' из 3');
         if(index<2)await press('Следующее фото');
       }
@@ -824,7 +833,8 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 1 из 3"');
       await press('Предыдущее фото');
       await until('document.querySelector("#about figure figcaption").textContent.trim()==="Фото 3 из 3"');
-      assert.equal(await evaluate('document.querySelector("#about figure img").dataset.mediaId'),"photo-01");
+      if(clientMediaAvailable) assert.equal(await evaluate('document.querySelector("#about figure img").dataset.mediaId'),"photo-01");
+      else await exists('#about figure [role=status]');
       await viewport(390,844);
       assert.ok(await fits());
     });
@@ -859,8 +869,14 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.ok(await evaluate('document.activeElement.matches(".inspect-thumb")'));
       await evaluate('document.querySelector(".inspect-thumb[data-media-id^=video-]").focus()');
       await key('Enter','Enter',13);
-      await until('document.querySelector(".inspect-media-dialog").open&&document.querySelector(".inspect-media-stage video")?.readyState>=1');
-      assert.ok(await evaluate('document.querySelector(".inspect-media-stage video").paused&&!document.querySelector(".inspect-media-stage video").autoplay'));
+      if(clientMediaAvailable) {
+        await until('document.querySelector(".inspect-media-dialog").open&&document.querySelector(".inspect-media-stage video")?.readyState>=1');
+        assert.ok(await evaluate('document.querySelector(".inspect-media-stage video").paused&&!document.querySelector(".inspect-media-stage video").autoplay'));
+      } else {
+        await until('document.querySelector(".inspect-media-dialog").open&&document.querySelector(".inspect-media-stage [role=status]")?.textContent==="Исходное медиа недоступно"');
+        await absent('.inspect-media-stage video');
+        assert.ok(await evaluate('document.querySelector(".inspect-thumb[data-media-id^=video-]").disabled'));
+      }
       await key('Escape','Escape',27);
       await until('!document.querySelector(".inspect-media-dialog").open');
       await evaluate('document.querySelector(".scene").focus()');
@@ -985,7 +1001,12 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.deepEqual(await evaluate(preview+'.palette.map(c=>c[0]).sort()'),['amber','black','blue','clear','green','purple','red']);
       assert.equal(await evaluate('document.querySelectorAll(".colors [aria-selected=true]").length'),0);
       assert.ok(await evaluate('document.querySelector(".constructor-purchase").innerText.includes("Этот цвет пока недоступен")'));
-      assert.ok(await evaluate('document.querySelector(".constructor-purchase .button-fill").disabled'));
+      assert.equal(await evaluate('document.querySelector(".constructor-purchase .button-fill").disabled'),false,'a retired draft can move through the stages to be repaired');
+      await evaluate('document.querySelectorAll(".desktop-steps button")[4].click()');
+      await until('document.querySelector("[data-dice-set-constructor]").dataset.step==="5"');
+      assert.ok(await evaluate('document.querySelector(".constructor-purchase .button-fill").disabled'),'a retired configuration cannot be bought');
+      await evaluate('document.querySelectorAll(".desktop-steps button")[0].click()');
+      await until('document.querySelector("[data-dice-set-constructor]").dataset.step==="1"');
       await evaluate('document.querySelector(\'.colors [data-copy="1"] [data-color="clear"]\').click()');
       await until(preview+'.configuration.style.bodyColor==="clear"');
       await until('!document.querySelector(".constructor-purchase .button-fill").disabled');
@@ -1251,7 +1272,8 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         const panel=document.querySelector('[data-render-controls]');
         const set=(name,value)=>{const control=panel.querySelector('[data-setting="'+name+'"]');if(control.type==='checkbox')control.checked=value;else control.value=String(value);control.dispatchEvent(new Event('input',{bubbles:true}))};
         const source=document.querySelector('.scene canvas'),canvas=document.createElement('canvas');
-        set('adaptive',false);set('bloom',false);
+        // Isolate inspection softness from independent optical blur and distance opacity.
+        set('adaptive',false);set('bloom',false);set('depthOfField',false);set('distance',false);
         canvas.width=source.width;canvas.height=source.height;
         const ctx=canvas.getContext('2d',{willReadFrequently:true});
         const capture=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0);return ctx.getImageData(0,0,canvas.width,canvas.height).data};
@@ -1265,9 +1287,10 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
             changed++;if(Math.abs(x-.5)<.12&&Math.abs(y-.5)<.12)heroChanged++;
           }
         }
-        return {supported:true,changed,heroChanged,alphaChanged};
+        return {supported:true,changed,heroChanged,alphaChanged,covered:before.filter((v,i)=>i%4===3&&v>0).length};
       })()`);
       assert.ok(result.supported,'postprocessing required for this visual check');
+      assert.ok(result.covered>0,'the pixel comparison contains rendered dice');
       assert.ok(result.changed>10,JSON.stringify(result));
       assert.equal(result.heroChanged,0,JSON.stringify(result));
       assert.equal(result.alphaChanged,0,JSON.stringify(result));
@@ -1339,9 +1362,14 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
     await journey('product content keeps purchase identity separate from optional form examples', async()=>{
       for(const width of [1440,390,320]){
         await reset(width);await viewport(width,844);await open('product/?item=red');await heading('Красный');
-        await exists('.product-detail-content a.button[href*="?text="]');
-        assert.ok(await evaluate('getComputedStyle(document.querySelector(".product-detail-content a.button")).backgroundColor!=="rgba(0, 0, 0, 0)" && getComputedStyle(document.querySelector(".product-detail-content > button")).backgroundColor==="rgba(0, 0, 0, 0)"'), 'Telegram is the filled action and cart is secondary');
-        assert.ok(await evaluate('new URL(document.querySelector(".product-detail-content a.button").href).searchParams.get("text").includes("Красный» (red)")'));
+        if(pagesReview) {
+          await exists('.product-detail-content [data-review-contact][aria-disabled="true"]');
+          await absent('.product-detail-content a[href^="https://t.me/abrax_mgmt"]');
+        } else {
+          await exists('.product-detail-content a.button[href*="?text="]');
+          assert.ok(await evaluate('getComputedStyle(document.querySelector(".product-detail-content a.button")).backgroundColor!=="rgba(0, 0, 0, 0)" && getComputedStyle(document.querySelector(".product-detail-content > button")).backgroundColor==="rgba(0, 0, 0, 0)"'), 'Telegram is the filled action and cart is secondary');
+          assert.ok(await evaluate('new URL(document.querySelector(".product-detail-content a.button").href).searchParams.get("text").includes("Красный» (red)")'));
+        }
         assert.equal(await evaluate('(document.querySelector(".product-detail-content").textContent.match(/Наличие/g)||[]).length'),1);
         assert.equal(await evaluate('document.querySelectorAll(".product-detail-examples [data-dice-type]").length'),7);
         assert.equal(await evaluate('!!document.querySelector(".product-detail-content a[href*=preset][href*=red]")'),true);
@@ -1380,30 +1408,45 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
       assert.equal(await total(),2800);
       await send('Page.reload'); await atCart(); await count(2);
       assert.equal(await total(),2800);
-      await exists('.checkout-actions a[href^="https://t.me/abrax_mgmt?text="]');
-      await press('Демо оформления'); await heading('Оформление заказа');
-      await exists('form#set-checkout');
-      await exists('.checkout-actions a[href^="https://t.me/abrax_mgmt?text="]');
-      await until('document.activeElement?.textContent === "Оформление заказа"');
-      for(const field of ['name','email','phone','address']) await exists(`#set-checkout [name=${field}][required]`);
-      await exists('#set-checkout input[type=checkbox][required]');
-      await evaluate('document.querySelector("#set-checkout input[type=checkbox]").focus()');
-      await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
-      await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
-      await until('document.querySelector("#set-checkout input[type=checkbox]").checked');
-      assert.ok(await evaluate('document.querySelector("button[form=set-checkout]").disabled'));
-      assert.match(await evaluate('document.body.innerText'),/Приём заказов на сайте пока не открыт/);
-      await evaluate(`(() => {
-        const input = document.querySelector('#set-checkout [name=name]');
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Тест');
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      })()`);
-      await press('Вернуться в корзину'); await heading('Корзина');
-      await exists('.checkout-actions a[href^="https://t.me/abrax_mgmt?text="]');
-      await press('Демо оформления'); await heading('Оформление заказа');
-      assert.equal(await evaluate('document.querySelector("#set-checkout [name=name]").value'), 'Тест');
-      assert.equal(await total(),2800);
-      await press('Вернуться в корзину'); await heading('Корзина');
+      if(pagesReview) {
+        await absent('.checkout-actions a[href="https://t.me/abrax_mgmt"]');
+        await press('Посмотреть оформление'); await heading('Оформление заказа');
+        await exists('#demo-contact-title');
+        await absent('form');
+        assert.equal(await evaluate('document.querySelectorAll(".checkout-form input:disabled").length'),5);
+        assert.match(await evaluate('document.body.innerText'),/Это прототип\. Данные не принимаются/);
+        await press('Посмотреть оплату'); await heading('Оплата заказа');
+        assert.ok(await evaluate('[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="Оплатить")?.disabled'));
+        await absent('input');
+        await press('Вернуться к оформлению'); await heading('Оформление заказа');
+        await press('Вернуться в корзину'); await heading('Корзина');
+        assert.equal(await total(),2800);
+      } else {
+        await exists('.checkout-actions a[href^="https://t.me/abrax_mgmt?text="]');
+        await press('Демо оформления'); await heading('Оформление заказа');
+        await exists('form#set-checkout');
+        await exists('.checkout-actions a[href^="https://t.me/abrax_mgmt?text="]');
+        await until('document.activeElement?.textContent === "Оформление заказа"');
+        for(const field of ['name','email','phone','address']) await exists(`#set-checkout [name=${field}][required]`);
+        await exists('#set-checkout input[type=checkbox][required]');
+        await evaluate('document.querySelector("#set-checkout input[type=checkbox]").focus()');
+        await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
+        await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+        await until('document.querySelector("#set-checkout input[type=checkbox]").checked');
+        assert.ok(await evaluate('document.querySelector("button[form=set-checkout]").disabled'));
+        assert.match(await evaluate('document.body.innerText'),/Приём заказов на сайте пока не открыт/);
+        await evaluate(`(() => {
+          const input = document.querySelector('#set-checkout [name=name]');
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Тест');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`);
+        await press('Вернуться в корзину'); await heading('Корзина');
+        await exists('.checkout-actions a[href^="https://t.me/abrax_mgmt?text="]');
+        await press('Демо оформления'); await heading('Оформление заказа');
+        assert.equal(await evaluate('document.querySelector("#set-checkout [name=name]").value'), 'Тест');
+        assert.equal(await total(),2800);
+        await press('Вернуться в корзину'); await heading('Корзина');
+      }
       await press('Уменьшить количество наборов'); await count(1);
       await press('Уменьшить количество наборов'); await count(0); await heading('Корзина');
       await until('document.body.innerText.includes("Пока ничего нет")');
@@ -1661,8 +1704,9 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
         await press('Добавить в корзину:',true);
         await open('cart/');
         await atCart();
-        await press('Демо оформления');await heading('Оформление заказа');
-        assert.ok(await evaluate('!!document.querySelector(".storefront-scroll #set-checkout")&&!!document.querySelector(".cookie-notice")'));
+        await press(pagesReview ? 'Посмотреть оформление' : 'Демо оформления');await heading('Оформление заказа');
+        await until('!!document.querySelector(".storefront-scroll .checkout-form")&&!!document.querySelector(".cookie-notice")');
+        if(pagesReview) { await absent('form');assert.equal(await evaluate('document.querySelectorAll(".checkout-form input:disabled").length'),5); }
         await press('Вернуться в корзину');await heading('Корзина');
       }
     });

@@ -3,6 +3,21 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 
+export function createBrowserCaseFilter({ pattern, shard } = {}) {
+  const match = shard?.match(/^([1-9]\d*)\/([1-9]\d*)$/);
+  const index = shard ? Number(match?.[1]) : 1;
+  const count = shard ? Number(match?.[2]) : 1;
+  if (!Number.isSafeInteger(index) || !Number.isSafeInteger(count) || index > count) {
+    throw new Error('Invalid browser shard: ' + shard);
+  }
+  const expression = pattern ? new RegExp(pattern) : null;
+  let position = 0;
+  return name => {
+    const assigned = position++ % count === index - 1;
+    return assigned && (!expression || expression.test(name));
+  };
+}
+
 export function evaluationValue(result) {
   if (result.exceptionDetails) {
     throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text || 'Runtime.evaluate failed');

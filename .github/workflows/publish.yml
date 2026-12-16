@@ -9,7 +9,28 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+      - run: xvfb-run -a npm run test:navigation
+        env:
+          ABRAXDICE_TEST_SHARD: ${{ matrix.shard }}/4
   publish:
+    needs: browser
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -26,7 +47,6 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
-      - run: xvfb-run -a npm run test:navigation
       # GitHub Pages caches HTML for 600s, but old hashed assets vanish after deployment.
       # Keep recent assets so previously cached HTML can still hydrate.
       - name: Restore previously deployed Next.js assets
