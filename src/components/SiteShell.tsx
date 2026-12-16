@@ -10,6 +10,7 @@ import { DEFAULT_SET_COLOR, DEFAULT_SET_INK, SET_ACCENT_KEY, readSetAccent } fro
 import { CartProvider, useCart } from './CartState';
 import CookieBanner from './CookieBanner';
 import ScrollProgress from './ScrollProgress';
+import LoadingFeedback from './LoadingFeedback';
 import SiteFooter from './SiteFooter';
 import { ConstructorSidebarAction, DesktopSidebar, HomeColorContext, MobileDock, MobileDrawerPanel } from './SiteNavigation';
 import type { BodyColor } from '@/lib/setPrototype';
@@ -165,5 +166,5 @@ function SiteChrome({ children }: { children: ReactNode }) {
 }
 
 export default function SiteShell({ children }: { children: ReactNode }) {
-  return <CartProvider><SiteChrome>{children}</SiteChrome></CartProvider>;
+  return <CartProvider><LoadingFeedback /><SiteChrome>{children}</SiteChrome></CartProvider>;
 }

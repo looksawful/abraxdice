@@ -1,5 +1,5 @@
 @layer components {
-  /* A single lightweight placeholder, sized within the existing viewer. */
+  /* All scenes, page boundaries and initial boot share the same indicator. */
   [data-dice-viewer] > canvas { opacity: 0; }
   [data-dice-viewer][data-state="ready"] > canvas { opacity: 1; }
   .dice-loader {
@@ -10,9 +10,17 @@
     place-items: center;
     color: var(--clr-text);
     font-size: var(--fs-small);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    /* Fast/cached work never flashes an indicator. Completion is never delayed. */
+    transition: opacity var(--duration-180) var(--ease-standard), visibility 0s var(--duration-180);
+  }
+  .dice-loader[data-active="true"] {
     opacity: 1;
     visibility: visible;
-    pointer-events: none;
+    transition: none;
+    animation: dice-loader-entrance var(--duration-160) step-end;
   }
   .dice-loader-content {
     position: relative;
@@ -28,11 +36,51 @@
     transform-origin: center;
   }
   .dice-loader span { opacity: .65; }
-  .dice-loader[data-active="false"] { opacity: 0; visibility: hidden; }
+  .dice-loader[data-scope="initial"] {
+    position: fixed;
+    z-index: 1000;
+    overflow: hidden;
+    background: var(--clr-black);
+  }
+  .dice-loader[data-scope="initial"] .dice-loader-content { inline-size: min(80vw, 32rem); }
+  .dice-loader[data-scope="initial"] svg {
+    position: absolute;
+    inset-block-start: 50%;
+    inline-size: min(95vw, 36rem);
+    color: var(--set-color);
+    opacity: .12;
+    translate: 0 -50%;
+  }
+  .dice-loader-brand {
+    position: relative;
+    font-family: var(--ff-heading, inherit);
+    font-size: clamp(1.5rem, 5vw, 2.5rem);
+    font-weight: 400;
+    letter-spacing: .12em;
+  }
+  .dice-loader[data-scope="initial"] svg { animation: none; }
+  .dice-loader[data-scope="initial"] span { position: relative; font-size: .75rem; letter-spacing: .08em; }
+  /* A failed app bundle must still leave the server-rendered site usable. */
+  .dice-loader[data-scope="initial"][data-active="true"] { animation: dice-loader-entrance var(--duration-160) step-end, initial-loader-release 0s 8s forwards; }
+  html[data-shell-ready="true"] .dice-loader[data-scope="initial"] { opacity: 0; visibility: hidden; animation: none; }
+  .page-loading { position: relative; min-block-size: 12rem; }
+  img[data-media-state="loading"], video[data-media-state="loading"] {
+    background: linear-gradient(110deg, transparent 20%, rgb(255 255 255 / .06) 45%, transparent 70%) 0 0 / 220% 100% var(--clr-neutral-800);
+    animation: media-loading-entrance var(--duration-160) step-end;
+  }
+  img[data-media-state="fallback"] { background-color: var(--clr-neutral-800); }
+  @keyframes dice-loader-entrance { from { opacity: 0; visibility: hidden; } }
   @keyframes dice-loader-turn { to { transform: rotate(360deg); } }
+  @keyframes initial-loader-release { to { opacity: 0; visibility: hidden; } }
+  @keyframes media-loading-entrance { from { background-image: none; background-color: transparent; } }
+  @keyframes media-loading-shimmer { to { background-position: -220% 0; } }
   @media (prefers-reduced-motion: no-preference) {
-    .dice-loader { transition: opacity var(--duration-loader) var(--ease-standard), visibility var(--duration-loader); }
     .dice-loader[data-active="true"] svg { animation: dice-loader-turn var(--duration-loader-turn) var(--ease-linear) infinite; }
     [data-dice-viewer] > canvas { transition: opacity var(--duration-reveal) var(--ease-standard); }
+    img[data-media-state="loading"], video[data-media-state="loading"] { animation: media-loading-entrance var(--duration-160) step-end, media-loading-shimmer var(--duration-loader-turn) var(--ease-linear) var(--duration-160) infinite; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dice-loader { transition: opacity 0s, visibility 0s; }
+    .dice-loader[data-active="true"] { transition: none; }
   }
 }

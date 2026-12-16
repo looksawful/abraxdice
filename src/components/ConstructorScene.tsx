@@ -1,6 +1,7 @@
 'use client';
 import type { Ref, ReactNode } from 'react';
 import GrainientAtmosphere from './GrainientAtmosphere';
+import DiceLoader from './DiceLoader';
 import type { DiceType } from '@/lib/catalog';
 import { getDiceShapes, type SetConfiguration } from '@/lib/setPrototype';
 import { inspectDetails } from '@/content/constructor';
@@ -13,7 +14,7 @@ const copy = { ...sceneCopy, screen: constructorCopy.legacyTitle,
   inkLabel: stages[3].label, inkQuestion: stages[3].question,
   fillerLabel: stages[4].label, fillerQuestion: stages[4].question,
 };
-export default function ConstructorScene({ rootRef, inspectedDie, configuration, inspectorContent, inspectorPreview }: {rootRef?: Ref<HTMLDivElement>; inspectedDie: DiceType | null; configuration: SetConfiguration; inspectorContent?: ReactNode; inspectorPreview?: ReactNode}) {
+export default function ConstructorScene({ rootRef, inspectedDie, configuration, inspectorContent, inspectorPreview, loading = false }: {loading?: boolean; rootRef?: Ref<HTMLDivElement>; inspectedDie: DiceType | null; configuration: SetConfiguration; inspectorContent?: ReactNode; inspectorPreview?: ReactNode}) {
  const details = inspectedDie ? inspectDetails[inspectedDie] : null;
  const title = inspectedDie === 'd4' ? copy.d4TitlePrefix + getDiceShapes('d4').find(form => form.id === configuration.forms.d4)?.name : details?.title;
   return <div ref={rootRef} className="constructor-scene">
@@ -38,6 +39,7 @@ export default function ConstructorScene({ rootRef, inspectedDie, configuration,
 <nav className="trajectory-controls" aria-label="Варианты траектории (отладка)" hidden inert aria-hidden="true"></nav>
 <div className="scene-viewport">
 <section className="scene" aria-busy="true" aria-label={copy.sceneGroup}>
+{loading && <DiceLoader active scope="page" label={constructorCopy.loading} />}
 <svg className="dice-lines" viewBox="60.8976 91.2563 214 214" aria-hidden="true" style={{"display":"none"}}>
 <ellipse cx="132.119" cy="184.01" rx="88.8333" ry="0.42" transform="rotate(-68.2874 132.119 184.01)" fill="#D9D9D9" />
 <ellipse cx="156.729" cy="161.402" rx="88.8332" ry="0.42" transform="rotate(-16.8588 156.729 161.402)" fill="#D9D9D9" />
