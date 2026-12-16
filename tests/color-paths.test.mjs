@@ -409,7 +409,19 @@ test('near-edge reversal brakes locally instead of compressing a multi-stage ret
  assert.equal(motion.progress,0);
 });
 
-import { createInspectTap, inspectNeighbor } from '../src/lib/diceMotion.ts';
+import { createInspectTap, inspectNeighbor, inspectionPose, GRAB } from '../src/lib/diceMotion.ts';
+
+test('both scenes share inspection framing and temporary grab',()=>{
+ const source=poseAt('ribbon',0,5);
+ const front=inspectionPose(source,5,5,false);
+ assert.equal(front.x,0);assert.equal(front.y,0);assert.equal(front.z,1.1);
+ assert.ok(front.screenRadius>source.screenRadius);
+ const grab=inspectionPose(source,5,5,true);
+ assert.equal(grab.x,source.x);assert.equal(grab.y,source.y);
+ assert.ok(grab.radius>=source.radius&&grab.radius<=source.radius*GRAB.scale);
+ assert.deepEqual(inspectionPose(source,4,5,true),source);
+ assert.equal(inspectionPose(source,4,5,false).z,-.6);
+});
 
 test('inspection requires two nearby taps on the same moving target within the interval',()=>{
  const tap=createInspectTap();

@@ -691,6 +691,22 @@ export function fillerStagePose(review: DicePose & {visible:boolean}, group: Dic
   return {...projectedPose(mixed.x,mixed.y,mixed.z,review.radius+(group.radius-review.radius)*scaleProgress,mixed.t),visible:true};
 }
 
+export const INSPECT = {enter:900,exchange:700,exit:900,brake:500,dim:.18,idle:1200,faceTurn:700} as const;
+export const GRAB = {delay:220,enter:260,exit:320,dim:.28,scale:1.16} as const;
+
+/** Shared inspection framing; the scene supplies its own visible-area fit. */
+export function inspectionPose(pose:DicePose,index:number,selected:number,grab:boolean,fit=1):DicePose {
+  if(grab){
+    if(index!==selected)return pose;
+    const factor=1-pose.z/CAMERA_DISTANCE;
+    const radius=Math.min(pose.radius*GRAB.scale,Math.max(pose.radius,(.50-Math.max(Math.abs(pose.screenX),Math.abs(pose.screenY)))*factor));
+    return projectedPose(pose.x,pose.y,pose.z,radius,pose.t);
+  }
+  if(index===selected)return projectedPose(0,0,1.1,.255*fit,pose.t);
+  const rear=numeralOrbitPose((index===7?0:index)*6/7,0),z=-.6,factor=1-z/CAMERA_DISTANCE;
+  return projectedPose(rear.screenX*factor,-rear.screenY*factor,z,.045,rear.t);
+}
+
 // Double-tap is explicit and never delays the initial single-tap focus.
 export function createInspectTap(){
  let last:{index:number;time:number;x:number;y:number}|null=null;

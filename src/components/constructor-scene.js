@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, createStageMotion, pickerFocusScale, createInspectTap, inspectNeighbor, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta, CAMERA_DISTANCE, CAMERA_HALF_SPAN, facePreviewOrder, facePreviewAt, numeralSwapPose, blendDicePose } from "@/lib/diceMotion";
+import { PATHS, DEFAULT_PATH, createDiceMotion, constructorScrollAt, createStageMotion, pickerFocusScale, createInspectTap, inspectNeighbor, constructorFocusProgress, constructorDiePose, numeralOrbitPose, numeralStagePose, fillerStagePose, scrollProgressAt, horizontalWheelDelta, CAMERA_DISTANCE, CAMERA_HALF_SPAN, facePreviewOrder, facePreviewAt, numeralSwapPose, blendDicePose, INSPECT, GRAB, inspectionPose } from "@/lib/diceMotion";
 import { bodyColors, availableBodyColors, numeralColors, numeralFonts, availableFillers as fillers, cloneSet, fillerPreviewImage, getDiceShapes, getEngravedSetModel } from "@/lib/setPrototype";
 import { cubeOutlinePaths } from "@/lib/cubeOutline";
 import { sceneCopy } from "@/content/constructor";
@@ -8,7 +8,7 @@ import { loadCastDie } from "@/lib/castDice";
 import { colorRimLight } from "@/lib/rimLight";
 import { createDicePostprocessing, mountRenderControls } from "@/lib/dicePostprocessing";
 import { createStudioEnvironment, TWIN_STRIPS } from "@/lib/studioEnvironment";
-import { frameSetModel } from "@/lib/setPreview";
+import { frameSetModel, frameQuaternion, rotateLocal } from "@/lib/setPreview";
 import { gsap } from 'gsap';
 /**
  * The existing scene and its imperative pointer/scroll animations are mounted
@@ -551,7 +551,7 @@ for(const name of ['pointerup','pointercancel','lostpointercapture'])listen(font
 screen.dataset.focusDie='d20';screen.dataset.font=activeFont;
 // The moving Color scene uses the same visible-mesh hit test as Numerals.
 let colorPointer=null,colorFocusIndex=5;
-const grabHit=host.querySelector('.grab-hit'),GRAB_DELAY=220;
+const grabHit=host.querySelector('.grab-hit'),GRAB_DELAY=GRAB.delay;
 function chooseColorFocus(index){
  if(!groupReady()||index==null)return;
  const slot=index===7?0:index;
@@ -1045,7 +1045,6 @@ if(renderer){
  let previousNumeralTime=0;
  let numeralTime=0,faceTime=0,swap=null,fontRevision=0,fillerOffset=null,shapeOffset=null,manualFace=null,inspectedShape=null;
  // Inspection is local to the same scene. A seekable GSAP clock is advanced by the render loop.
- const INSPECT={enter:900,exchange:700,exit:900,brake:500,dim:.18,idle:1200,faceTurn:700},GRAB={enter:260,exit:320,dim:.28,scale:1.16};
  let inspection=null,removeRenderControls=()=>{};
  onDispose.push(()=>{inspection?.tween.kill();for(const die of dice)die.cast?.dispose();world.environment?.dispose();studioMap?.dispose();environment?.dispose();removeRenderControls();post.dispose()});
  const physicalIndex=slot=>slot===0&&preview.scrollState.shape==='pyramid'?7:slot;
@@ -1102,22 +1101,18 @@ if(renderer){
    if(!exiting){
     if(r.grab){
      if(hero&&from?.pose){
-      const p=pose,factor=1-p.z/CAMERA_DISTANCE;
-      const radius=Math.min(p.radius*GRAB.scale,Math.max(p.radius,(.50-Math.max(Math.abs(p.screenX),Math.abs(p.screenY)))*factor));
-      target={...p,radius,screenRadius:radius/factor};
+      target={...inspectionPose(pose,i,r.slot,true),visible:true};
       targetQ=r.rotation;
      }else targetDim=GRAB.dim;
     }else if(hero){
      const sceneBox=sceneEl.getBoundingClientRect(),viewBox=sceneEl.parentElement.getBoundingClientRect();
      const fit=Math.min(1,viewBox.height/Math.max(1,sceneBox.height*.88));
-     const z=1.1,radius=.255*fit;
-     target={...pose,x:0,y:0,z,radius,screenX:0,screenY:0,screenRadius:radius/(1-z/CAMERA_DISTANCE),visible:true};
+     target={...inspectionPose(pose,i,physicalIndex(r.slot),false,fit),visible:true};
      targetQ=inspectRotation(r,die);
     }else{
      // A frozen logical slot on the rear ring, not the original foreground pose.
      // Seven fixed positions avoid shuffling the other five on each exchange.
-     const rear=numeralOrbitPose((i===7?0:i)*6/7,0),z=-.6,factor=1-z/CAMERA_DISTANCE,radius=.045;
-     target={...rear,x:rear.screenX*factor,y:-rear.screenY*factor,z,radius,screenRadius:radius/factor,visible:true};
+     target={...inspectionPose(pose,i,physicalIndex(r.slot),false),visible:true};
      targetDim=INSPECT.dim;
     }
    }
@@ -1169,11 +1164,6 @@ rendererControls.endGrab=()=>{
   inspection.rotation=dice[physicalIndex(inspection.slot)].object.quaternion.clone();
   inspection.manual=true;inspection.resume=null;
  };
- const yawAxis=new THREE.Vector3(0,1,0),pitchAxis=new THREE.Vector3(1,0,0);
- function rotateLocal(q,dx,dy){
-  q.premultiply(new THREE.Quaternion().setFromAxisAngle(yawAxis,dx*.012))
-   .premultiply(new THREE.Quaternion().setFromAxisAngle(pitchAxis,dy*.012)).normalize();
- }
  const numeralHero=()=>dice[physicalIndex(preview.focusIndex)];
  rendererControls.isNumeralHero=(x,y)=>rendererControls.pickRenderedDie(x,y)===physicalIndex(preview.focusIndex);
  rendererControls.startNumeralRotation=()=>{
@@ -1213,12 +1203,6 @@ rendererControls.endGrab=()=>{
   inspection.order=nearestFace(die,inspection.rotation);
   inspection.idle=INSPECT.idle;inspection.resume={from:inspection.rotation.clone(),elapsed:0};
  };
- function frameQuaternion(frame){
-  const n=new THREE.Vector3(...frame.normal).normalize(),u=new THREE.Vector3(...frame.up);
-  u.addScaledVector(n,-u.dot(n)).normalize();
-  const r=new THREE.Vector3().crossVectors(u,n);
-  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r,u,n)).invert();
- }
  function faceQuaternion(die){
   if(!die.faceOrder?.length)return null;
   const r=manualFace?.die===die?manualFace:null;

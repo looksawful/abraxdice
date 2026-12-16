@@ -1,4 +1,4 @@
-import { Box3, Group, Mesh, Vector3, type Object3D } from 'three';
+import { Box3, Group, Mesh, Vector3, Quaternion, Matrix4, type Object3D } from 'three';
 
 /** A centered unit sphere gives every die the same safe frame at every rotation. */
 export function frameSetModel(model: Object3D): Group {
@@ -34,3 +34,17 @@ export const numeralPaint = {
   white: { standard: '#f1f0eb', clear: '#f1f0eb' },
   black: { standard: '#161616', clear: '#161616' },
 };
+
+
+export function frameQuaternion(frame:{normal:readonly number[];up:readonly number[]}){
+  const n=new Vector3().fromArray(frame.normal).normalize(),u=new Vector3().fromArray(frame.up);
+  u.addScaledVector(n,-u.dot(n)).normalize();
+  const r=new Vector3().crossVectors(u,n);
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(r,u,n)).invert();
+}
+
+const yawAxis=new Vector3(0,1,0),pitchAxis=new Vector3(1,0,0);
+export function rotateLocal(q:Quaternion,dx:number,dy:number){
+  q.premultiply(new Quaternion().setFromAxisAngle(yawAxis,dx*.012))
+   .premultiply(new Quaternion().setFromAxisAngle(pitchAxis,dy*.012)).normalize();
+}
