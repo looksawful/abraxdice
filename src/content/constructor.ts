@@ -1,5 +1,5 @@
 import type { DiceType } from '@/lib/catalog';
-import { diceCatalog } from '@/lib/setPrototype';
+import { diceCatalog } from '../lib/setPrototype.ts';
 
 export const stages = [
   {
