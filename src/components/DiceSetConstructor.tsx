@@ -51,7 +51,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
   },[cart.ready,cart.items,loaded,editId,presetId,storageKey]);
   useEffect(()=>{
     if(!loaded||!sceneHost.current)return;
-    const scene=mountConstructor(sceneHost.current,basePath,()=>current.current,currentStage.current,(next,nextStage)=>{
+    const scene=mountConstructor(sceneHost.current,basePath,()=>current.current,currentStage.current,(next: SetConfiguration,nextStage: number)=>{
       current.current=next;
       setDraft(next);setStage(nextStage);setReady(true);
       if(!error){
@@ -67,7 +67,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
         if(url.searchParams.has('step'))url.searchParams.set('step',String([1,2,3,3,4][nextStage]));
         window.history.replaceState(window.history.state,'',url);
       }
-    }, (die,mediaFirst)=>setInspection(previous=>previous.die===die&&previous.mediaFirst===mediaFirst?previous:{die,mediaFirst}));
+    }, (die: DiceType | null,mediaFirst: boolean)=>setInspection(previous=>previous.die===die&&previous.mediaFirst===mediaFirst?previous:{die,mediaFirst}));
     controller.current=scene;
     return()=>{controller.current=null;scene.dispose()};
   },[loaded,error,storageKey]);
