@@ -26,6 +26,45 @@
   .thumbnail :global(.icon) { position: absolute; filter: drop-shadow(var(--shadow-media-icon)); }
   .thumbnail:disabled { opacity: var(--opacity-disabled); }
   .thumbnail:focus-visible { outline-offset: -3px; }
+  .lightbox {
+    --lightbox-gutter: clamp(.75rem, 3vw, 2rem);
+    --lightbox-control-size: max(3rem, var(--size-hit-area));
+    --lightbox-control-clearance: calc(var(--lightbox-gutter) + var(--lightbox-control-size));
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0; padding: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    border: 0; background: transparent;
+    color: var(--clr-white);
+    pointer-events: auto;
+  }
+  .lightbox[open] { display: grid; place-items: center; }
+  .lightbox::backdrop { background: color-mix(in srgb, var(--clr-media-backdrop) 35%, var(--clr-black)); }
+  .lightboxClose {
+    position: absolute;
+    inset-block-start: max(var(--lightbox-gutter), env(safe-area-inset-top));
+    inset-inline-end: max(var(--lightbox-gutter), env(safe-area-inset-right));
+    display: grid; place-items: center;
+    inline-size: var(--lightbox-control-size); block-size: var(--lightbox-control-size);
+    padding: 0; border: 0; border-radius: 50%;
+    background: var(--clr-media-backdrop); color: inherit;
+    cursor: pointer;
+  }
+  .lightboxClose:hover { background: var(--clr-surface-overlay); }
+  .lightboxClose svg { inline-size: 1.75rem; block-size: 1.75rem; }
+  .lightboxStage { display: contents; }
+  .lightboxStage :is(img, video) {
+    display: block;
+    inline-size: auto; block-size: auto;
+    max-inline-size: min(calc(100vw - 2 * var(--lightbox-gutter)), var(--content-max));
+    max-block-size: calc(100dvh - 2 * var(--lightbox-control-clearance));
+    object-fit: contain;
+  }
   .copy { --prose-heading-gap: var(--space-1); min-inline-size: 0; }
   .copy p { text-wrap: pretty; }
 }

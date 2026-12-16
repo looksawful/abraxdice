@@ -152,11 +152,7 @@
     }
     .inspectBuild { grid-area: build; justify-self: start; }
     .inspectBuy { grid-area: buy; justify-self: end; }
-    .inspectInfo :global(.inspect-media-dialog) { pointer-events: auto; }
   }
-  .inspectInfo :global(.inspect-media-dialog) { color: var(--clr-text); background: var(--clr-surface-overlay); padding: var(--space-3); max-inline-size: calc(100vw - 2rem); max-block-size: 90dvh; overflow: auto; }
-  .inspectInfo :global(.inspect-media-stage) :is(img,video) { max-inline-size: 100%; max-block-size: 65dvh; object-fit: contain; }
-  .inspectInfo :global(.inspect-media-dialog)::backdrop { background: var(--clr-media-backdrop); }
   :global(.hero-split):has(.inspector) > :global(:is(.hero-wordmark,.hero-copy,.hero-color-controls,.hero-action,.hero-pagination)) { visibility: hidden; }
   .orbit > :global(.dice-loader) { display: grid; }
 

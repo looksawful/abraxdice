@@ -1,7 +1,7 @@
 'use client';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PlayIcon as Play } from '@heroicons/react/24/outline';
-import { productCopy } from '@/content/shop';
+import { PlayIcon as Play, XMarkIcon } from '@heroicons/react/24/outline';
+import { lightboxLabels, productCopy } from '@/content/shop';
 import type { DiceType } from '@/lib/catalog';
 import type { SetConfiguration } from '@/lib/setPrototype';
 import { dieRepresentation, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
@@ -51,20 +51,19 @@ export default function InspectorMedia({ configuration, diceType, description, h
       </button>)}
     </div>}
     {!heading && copy}
-    <dialog ref={dialog} className="inspect-media-dialog inspect-interactive" aria-label={productCopy.photoView} onClose={() => { if (!dialog.current?.open) setSelected(null); }}
+    <dialog ref={dialog} className={styles.lightbox + ' inspect-media-dialog inspect-interactive'}
+      aria-label={productCopy.photoView} onClose={() => { if (!dialog.current?.open) setSelected(null); }}
+      onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
       onKeyDown={event => event.stopPropagation()}>
-      <header className="cluster">
-        <p>{active?.series.title}</p>
-        <button className="button button-secondary" type="button" onClick={() => dialog.current?.close()}>Закрыть</button>
-      </header>
-      {active && <div className="inspect-media-stage">
-        {unavailable.includes(active.asset.id) ? <p role="status">{productCopy.localMediaUnavailable}</p> :
+      <button className={styles.lightboxClose} type="button" aria-label={lightboxLabels.Close}
+        autoFocus onClick={() => dialog.current?.close()}><XMarkIcon aria-hidden="true" /></button>
+      {active && <div className={styles.lightboxStage + ' inspect-media-stage'}>
+        {unavailable.includes(active.asset.id) ? <span className="visually-hidden" role="status">{productCopy.localMediaUnavailable}</span> :
           active.asset.kind === 'photo' ? <SampleImage src={mediaUrl(active.asset.src)} alt={active.asset.alt} width={active.asset.width}
             height={active.asset.height} onUnavailable={() => markUnavailable(active.asset.id)} /> :
           <video key={active.asset.id} src={mediaUrl(active.asset.src)} poster={mediaUrl(active.asset.poster)} controls playsInline preload="metadata"
             aria-label={active.asset.alt} onError={() => markUnavailable(active.asset.id)} />}
       </div>}
-      {active && <p>{active.relation.kind === 'shape-reference' ? productCopy.shapeReference : productCopy.styleReference}</p>}
     </dialog>
   </div>;
 }

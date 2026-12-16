@@ -153,12 +153,6 @@ background-blend-mode:exclusion,difference,normal;}
 :where(.constructor-scene) .inspect-setting{display:grid;gap:var(--space-1);min-inline-size:0}
 :where(.constructor-scene) .inspect-setting select{min-inline-size:0;inline-size:100%;min-block-size:var(--size-hit-area);font:inherit;color:var(--clr-text);background:var(--clr-surface-field);border:var(--border-none);border-block-end:var(--border-field-indicator);border-radius:var(--radius-none);padding-inline:var(--space-1)}
 
-:where(.constructor-scene) .inspect-media-dialog{border:var(--border-none);border-radius:var(--radius-none);background:var(--clr-surface-overlay);color:var(--clr-text);padding:var(--space-3);inline-size:min(calc(100% - 2 * var(--gutter)),var(--content-max));max-block-size:calc(100dvh - 2 * var(--gutter));overflow:auto;box-shadow:var(--shadow-overlay)}
-:where(.constructor-scene) .inspect-media-dialog[open]{display:grid;gap:var(--space-2)}
-:where(.constructor-scene) .inspect-media-dialog header{--cluster-justify:space-between}
-:where(.constructor-scene) .inspect-media-dialog::backdrop{background:var(--clr-media-backdrop)}
-:where(.constructor-scene) .inspect-media-stage{display:grid;place-items:center;min-block-size:0}
-:where(.constructor-scene) .inspect-media-stage :is(img,video){max-inline-size:100%;max-block-size:65dvh;inline-size:auto;block-size:auto;object-fit:contain}
 @media not all and (min-width:58rem) and (min-height:34rem){
  :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]){grid-template-rows:auto minmax(0,min(100vw,390px,calc(var(--screen-height)*.6))) minmax(0,1fr)}
  :where(.constructor-scene) .screen[data-inspect]:not([data-inspect=group]) .scene{inline-size:min(100cqi,100cqb,390px)}

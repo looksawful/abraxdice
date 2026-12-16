@@ -250,10 +250,27 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         if(width===1440){
           await evaluate('(()=>{const reel=document.querySelector("[data-hero-inspector] .inspect-thumbs");reel.scrollLeft=reel.clientWidth})()');
           await until('document.querySelector("[data-hero-inspector] .inspect-thumbs")?.dataset.canScrollStart==="true"');
-          await evaluate('document.querySelector("[data-hero-inspector] .inspect-thumb:not([disabled])").click()');
-          await until('document.querySelector("[data-hero-inspector] .inspect-media-dialog")?.open');
-          await key('Escape',27);await until('!document.querySelector("[data-hero-inspector] .inspect-media-dialog")?.open');
-          await exists(inspector);
+        }
+        await evaluate('(()=>{const button=document.querySelector("[data-hero-inspector] .inspect-thumb:not([disabled])");button.focus();button.click()})()');
+        await until('document.querySelector("[data-hero-inspector] .inspect-media-dialog")?.open&&document.querySelector(".inspect-media-stage img")?.naturalWidth>0');
+        const lightbox=await evaluate(`(()=>{
+          const d=document.querySelector('.inspect-media-dialog'),c=d.querySelector('button'),m=d.querySelector('img'),
+            r=d.getBoundingClientRect(),x=c.getBoundingClientRect(),i=m.getBoundingClientRect(),css=getComputedStyle(d);
+          return {transparent:css.backgroundColor==='rgba(0, 0, 0, 0)'&&css.borderTopWidth==='0px',
+            dimmed:getComputedStyle(d,'::backdrop').backgroundColor!=='rgba(0, 0, 0, 0)',
+            filled:r.width===innerWidth&&r.height===innerHeight,close:!!c.querySelector('svg')&&c===document.activeElement,
+            noCopy:d.innerText.trim()==='',fits:i.width>0&&i.left>=0&&i.right<=innerWidth&&i.top>=x.bottom-1&&i.bottom<=innerHeight,
+            aligned:Math.abs(i.left+i.right-innerWidth)<2&&Math.abs(i.top+i.bottom-innerHeight)<2,
+            closeWidth:x.width};
+        })()`);
+        assert.ok(lightbox.transparent&&lightbox.dimmed&&lightbox.filled&&lightbox.close&&lightbox.noCopy&&lightbox.fits&&lightbox.aligned&&lightbox.closeWidth>=48,JSON.stringify(lightbox));
+        if(width===1440)await key('Escape',27);
+        else if(width===768)await evaluate('document.querySelector(".inspect-media-dialog").click()');
+        else await evaluate('document.querySelector(".inspect-media-dialog button").click()');
+        await until('!document.querySelector("[data-hero-inspector] .inspect-media-dialog")?.open');
+        await exists(inspector);
+        await until('document.activeElement?.classList.contains("inspect-thumb")');
+        if(width===1440){
           await evaluate('document.activeElement?.blur()');
           await key('Escape',27);
         }else if(width===390||width===768){
