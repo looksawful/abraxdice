@@ -1,4 +1,5 @@
 import type { DiceType } from '@/lib/catalog';
+import { diceCatalog } from '@/lib/setPrototype';
 
 export const stages = [
   {
@@ -62,8 +63,8 @@ export const sceneCopy = {
   "fontGallery": "Листайте горизонтально для смены шрифта, нажмите на кубик для увеличения",
   "colorPicker": "Цвет корпуса, прокрутите для выбора",
   "shapePicker": "Форма D4",
-  "crystalLabel": "Crystal",
-  "pyramidLabel": "Pyramid",
+  "crystalLabel": diceCatalog.d4.defaultShape.name,
+  "pyramidLabel": diceCatalog.d4.additionalShapes[0].name,
   "fontPicker": "Шрифт цифр",
   "fillerPicker": "Наполнитель, прокрутите для выбора",
   "fontClose": "Закрыть просмотр шрифта",

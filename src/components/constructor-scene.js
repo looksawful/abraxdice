@@ -134,7 +134,7 @@ for(const {id,label} of PATHS){
 let selected=palette.find(item=>item[0]==='red');
 for(const die of dice){
  const el=document.createElement('div');el.className='die';el.dataset.die=die.label;if(die.variant)el.dataset.variant=die.variant;
- const img=new Image();img.alt=die.label;
+ const img=new Image();img.alt=die.variant==='pyramid'?'D4 · '+sceneCopy.pyramidLabel:die.label;
  const loader=document.createElement('div');loader.className='dice-loader';loader.dataset.active='true';loader.setAttribute('aria-hidden','true');
  const content=document.createElement('div');content.className='dice-loader-content';
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');

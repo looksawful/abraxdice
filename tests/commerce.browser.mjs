@@ -1661,7 +1661,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         const icon=option.querySelector(".shape-choice-icon"), label=icon?.nextElementSibling;
         return [option.getAttribute("aria-label"),icon?.src.split("/").at(-1),Boolean(icon?.naturalWidth),icon?.getBoundingClientRect().right<label?.getBoundingClientRect().left];
       })`;
-      const expectedShapeIcons = [['Crystal','d4-crystal.png',true,true],['Pyramid','d4.png',true,true]];
+      const expectedShapeIcons = [['Кристалл','d4-crystal.png',true,true],['Пирамида','d4.png',true,true]];
       await sceneUntil(`[...document.querySelectorAll(".shape-choice-icon")].length===2 && [...document.querySelectorAll(".shape-choice-icon")].every(icon=>icon.complete&&icon.naturalWidth===256)`);
       assert.deepEqual(await sceneEvaluate(shapeIcons),expectedShapeIcons);
       assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.dice.length'),8);

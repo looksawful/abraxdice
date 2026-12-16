@@ -2,6 +2,7 @@ name: Publish abraxdice demo (build and deploy only)
 on:
   workflow_dispatch:
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -11,6 +12,8 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      PAGES_ARTIFACT: pages-${{ github.run_id }}-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -52,7 +55,23 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         if: ${{ github.event.repository.private == false }}
         with:
+          name: ${{ env.PAGES_ARTIFACT }}
           path: ./out
+      - name: Wait for this attempt's artifact to be visible
+        if: ${{ github.event.repository.private == false }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..12}; do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PAGES_ARTIFACT" \
+              --jq '.artifacts | map(select(.expired | not)) | length') || count=0
+            if [ "$count" = 1 ]; then exit 0; fi
+            sleep 5
+          done
+          echo "Pages artifact did not become available: $PAGES_ARTIFACT" >&2
+          exit 1
       - id: deployment
         if: ${{ github.event.repository.private == false }}
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
