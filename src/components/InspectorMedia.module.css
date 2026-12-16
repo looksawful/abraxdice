@@ -1,0 +1,36 @@
+@layer components {
+  .media { display: grid; min-inline-size: 0; gap: var(--space-2); touch-action: auto; }
+  .strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--inspect-thumbnail, clamp(4rem, 21%, 7.5rem));
+    justify-content: start;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    padding-block: var(--space-1);
+  }
+  .thumbnail {
+    position: relative;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    scroll-snap-align: start;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-none);
+    background: var(--clr-surface-media);
+    color: var(--clr-white);
+  }
+  .thumbnail img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .thumbnail :global(.icon) { position: absolute; filter: drop-shadow(var(--shadow-media-icon)); }
+  .thumbnail:disabled { opacity: var(--opacity-disabled); }
+  .thumbnail:focus-visible { outline-offset: -3px; }
+  .copy { display: grid; gap: var(--space-1); min-inline-size: 0; }
+  .copy p { margin: 0; text-wrap: pretty; }
+  .copy small { font-size: var(--fs-small); color: var(--clr-text-muted); }
+}

@@ -1,11 +1,12 @@
 'use client';
 import type { DiceType } from '@/lib/catalog';
-import { stages, constructorCopy, sceneCopy } from '@/content/constructor';
+import { stages, constructorCopy, sceneCopy, inspectDetails } from '@/content/constructor';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CubeIcon } from '@heroicons/react/24/outline';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SET_ACCENT_KEY, SET_DRAFT_KEY, availableBodyColors, canConfigureSet, cloneSet, createRandomSet, createSetDraft, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, getOrderableShapes, materials, numeralColors, numeralFonts, availableFillers, type SetConfiguration, type SetStyle } from '@/lib/setPrototype';
+import { heroInspectionDraft } from '@/lib/heroInspection';
 import { useCart } from './CartState';
 import { ConstructorSidebarAction } from './SiteNavigation';
 import ConstructorScene from './ConstructorScene';
@@ -22,11 +23,12 @@ function initialStage(params: URLSearchParams) {
 export default function DiceSetConstructor() {
   const params = useSearchParams();
   const editId = params.get('edit'), presetId = params.get('preset');
-  const draftKey = editId ? 'edit:'+editId : presetId ? 'preset:'+presetId : params.get('random') === '1' ? 'random' : 'create';
-  return <ConstructorExperience key={draftKey} editId={editId} presetId={presetId} draftKey={draftKey} startStage={initialStage(new URLSearchParams(params.toString()))} />;
+  const heroDraft = !editId && !presetId ? heroInspectionDraft(params.get('heroAccent')) : null;
+  const draftKey = editId ? 'edit:'+editId : presetId ? 'preset:'+presetId : heroDraft ? 'hero:'+heroDraft.style.bodyColor+':'+heroDraft.style.numeralColor : params.get('random') === '1' ? 'random' : 'create';
+  return <ConstructorExperience key={draftKey} editId={editId} presetId={presetId} draftKey={draftKey} startStage={initialStage(new URLSearchParams(params.toString()))} heroDraft={heroDraft} />;
 }
 
-function ConstructorExperience({ editId, presetId, draftKey, startStage }: {editId: string|null; presetId: string|null; draftKey: string; startStage: number}) {
+function ConstructorExperience({ editId, presetId, draftKey, startStage, heroDraft }: {editId: string|null; presetId: string|null; draftKey: string; startStage: number; heroDraft: SetConfiguration | null}) {
   const cart = useCart(), router = useRouter();
   const sidebarAction = useContext(ConstructorSidebarAction);
   const storageKey = SET_DRAFT_KEY+':'+draftKey;
@@ -43,11 +45,11 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
     const product = presetId ? readyMadeSets.find(item=>item.id===presetId) : undefined;
     let saved = null;
     try{saved=readSetDraft(sessionStorage.getItem(storageKey))}catch{}
-    current.current=cloneSet(saved??item?.config??(product?.config??(draftKey==='random'?createRandomSet():createSetDraft())));
+    current.current=cloneSet(saved??item?.config??(product?.config??heroDraft??(draftKey==='random'?createRandomSet():createSetDraft())));
     setDraft(current.current);
     setError(editId&&!item?constructorCopy.missingCartSet:presetId&&!product?constructorCopy.missingProduct:'');
     setLoaded(true);
-  },[cart.ready,cart.items,loaded,editId,presetId,storageKey]);
+  },[cart.ready,cart.items,loaded,editId,presetId,storageKey,heroDraft]);
   useEffect(()=>{
     if(!loaded||!sceneHost.current)return;
     const scene=mountConstructor(sceneHost.current,basePath,()=>current.current,currentStage.current,(next: SetConfiguration,nextStage: number)=>{
@@ -102,7 +104,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage }: {edit
     <ConstructorScene rootRef={sceneHost} inspectedDie={inspectedDie} configuration={draft}
       inspectorPreview={inspectedDie&&inspection.mediaFirst&&<InspectorStaticMedia key={inspectedDie+':'+draft.forms[inspectedDie]} configuration={draft} diceType={inspectedDie} />}
       inspectorContent={inspectedDie && <>
-        <InspectorMedia key={inspectedDie+':'+draft.forms[inspectedDie]} configuration={draft} diceType={inspectedDie} />
+        <InspectorMedia key={inspectedDie+':'+draft.forms[inspectedDie]} configuration={draft} diceType={inspectedDie} description={inspectDetails[inspectedDie].description} />
         <div className="inspect-interactive inspect-purchase cluster">
           <strong aria-live="polite">{formatSetPrice(priceForSet(draft))} / набор</strong>
           <button type="button" className="button button-black" disabled={!canFinish} onClick={finish}>{editId?constructorCopy.save:constructorCopy.buy}</button>

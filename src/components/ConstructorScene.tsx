@@ -72,7 +72,7 @@ export default function ConstructorScene({ rootRef, inspectedDie, configuration,
 <div className="filler-options picker-track" data-layout="carousel" role="listbox" aria-label={copy.fillerPicker} aria-orientation="horizontal" tabIndex={0}></div>
 </section>
 <div className="inspect-info" hidden aria-live="polite">
- <div><p data-inspect-description="">{details?.description}</p>{inspectorContent}</div>
+ <div>{inspectorContent}</div>
 </div>
 </div>
 <dialog className="font-inspect" aria-labelledby="font-inspect-title">

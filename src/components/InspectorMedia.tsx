@@ -6,12 +6,12 @@ import type { DiceType } from '@/lib/catalog';
 import type { SetConfiguration } from '@/lib/setPrototype';
 import { dieRepresentation, mediaForSet, mediaUrl } from '@/lib/catalogMedia';
 import SampleImage from './SampleImage';
+import styles from './InspectorMedia.module.css';
 
-export default function InspectorMedia({ configuration, diceType }: { configuration: SetConfiguration; diceType: DiceType }) {
+export default function InspectorMedia({ configuration, diceType, description }: { configuration: SetConfiguration; diceType: DiceType; description: string }) {
   const { photos, videos } = mediaForSet(configuration, diceType);
   const related = [...photos, ...videos];
   const [selected, setSelected] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
   const [unavailable, setUnavailable] = useState<readonly string[]>([]);
   const dialog = useRef<HTMLDialogElement>(null);
   const active = related.find(({ asset }) => asset.id === selected);
@@ -20,11 +20,9 @@ export default function InspectorMedia({ configuration, diceType }: { configurat
     setSelected(id);
     dialog.current?.showModal();
   };
-  return <details className="inspect-interactive inspect-media stack">
-    <summary>{productCopy.shapeExamples} {diceType.toUpperCase()}</summary>
-    <small>{productCopy.examplesHint}</small>
-    {related.length > 0 && <div className="inspect-thumbs" role="group" aria-label={productCopy.photoView}>
-      {(showAll ? related : related.slice(0, 4)).map(({ asset, relation, series }) => <button key={asset.id} type="button" className="inspect-thumb" data-media-id={asset.id}
+  return <div className={styles.media + ' inspect-media'}>
+    {related.length > 0 && <div className={styles.strip + ' inspect-interactive inspect-thumbs'} role="group" aria-label={productCopy.inspectorMedia} tabIndex={0}>
+      {related.map(({ asset, relation, series }) => <button key={asset.id} type="button" className={styles.thumbnail + ' inspect-thumb'} data-media-id={asset.id}
         data-media-relation={relation.kind} disabled={unavailable.includes(asset.id)}
         aria-label={asset.kind === 'video' ? asset.alt : productCopy.photoPrefix + asset.alt}
         title={series.title} onClick={() => open(asset.id)}>
@@ -33,10 +31,11 @@ export default function InspectorMedia({ configuration, diceType }: { configurat
         {asset.kind === 'video' && <Play className="icon" aria-hidden="true" />}
       </button>)}
     </div>}
-    {related.length > 4 && <button className="text-action" type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
-      {showAll ? productCopy.fewerExamples : productCopy.allExamples + ' (' + related.length + ')'}
-    </button>}
-    <dialog ref={dialog} className="inspect-media-dialog" aria-label={productCopy.photoView} onClose={() => { if (!dialog.current?.open) setSelected(null); }}
+    <div className={styles.copy}>
+      <p data-inspect-description="">{description}</p>
+      {related.length > 0 && <small>{productCopy.examplesHint}</small>}
+    </div>
+    <dialog ref={dialog} className="inspect-media-dialog inspect-interactive" aria-label={productCopy.photoView} onClose={() => { if (!dialog.current?.open) setSelected(null); }}
       onKeyDown={event => event.stopPropagation()}>
       <header className="cluster">
         <p>{active?.series.title}</p>
@@ -51,7 +50,7 @@ export default function InspectorMedia({ configuration, diceType }: { configurat
       </div>}
       {active && <p>{active.relation.kind === 'shape-reference' ? productCopy.shapeReference : productCopy.styleReference}</p>}
     </dialog>
-  </details>;
+  </div>;
 }
 
 /** A static reference, never a second renderer or a claim that the sample is this set. */

@@ -21,25 +21,66 @@
   .orbit[data-grab="true"] > canvas { cursor: grabbing; }
   .orbit[data-inspect="inspect"] > canvas { touch-action: pinch-zoom; }
   .inspector { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .inspector::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    block-size: 59%;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--clr-black) 86%, transparent) 55%, var(--clr-black));
+    pointer-events: none;
+  }
   .inspectHeading {
     position: absolute; inset: var(--hero-pad) var(--hero-pad) auto;
-    display: flex; align-items: center; justify-content: space-between;
-    gap: var(--space-2); pointer-events: auto;
+    display: grid; place-items: center;
+    min-block-size: 3rem;
+    padding-inline: 3.25rem;
+    text-align: center;
   }
-  .inspectHeading h2 { font-size: clamp(1.25rem, 3cqi, 2rem); }
-  .inspectHeading button { min-width: 44px; min-height: 44px; font-size: 1.5rem; }
+  .inspectHeading h2 { font: 400 clamp(1.25rem, 3.2cqi, 2.75rem)/1.1 var(--ff-hero-display); text-wrap: balance; }
+  .inspectHeading .inspectClose {
+    position: absolute; inset: 0 0 auto auto;
+    display: grid; place-items: center;
+    inline-size: 3rem; block-size: 3rem; min-block-size: 3rem; padding: 0;
+    border: 0; border-radius: 50%;
+    color: var(--clr-white); background: var(--clr-media-backdrop); pointer-events: auto;
+  }
+  .inspectClose svg { inline-size: 1.75rem; block-size: 1.75rem; }
+  .inspectClose:hover { background: var(--clr-surface-overlay); }
   .inspectInfo {
-    position: absolute; inset: auto var(--hero-pad) var(--hero-pad);
-    max-block-size: 37%; overflow: auto; overscroll-behavior: contain;
-    display: grid; gap: var(--space-2); pointer-events: auto;
-    max-inline-size: 38rem; margin-inline: auto;
+    position: absolute; inset: auto clamp(.5rem, 3cqi, var(--hero-pad)) var(--hero-pad);
+    max-block-size: 50%; overflow: auto; overscroll-behavior: contain;
+    display: grid; grid-template: "media media" auto "build buy" auto / minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2); pointer-events: auto;
+    max-inline-size: 74rem; margin-inline: auto; padding: var(--space-1);
   }
-  .inspectInfo :global(.inspect-thumbs) {
-    display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--space-1);
+  .inspectGallery { grid-area: media; min-inline-size: 0; max-inline-size: 40rem; inline-size: 100%; justify-self: center; }
+  .inspectBuild { grid-area: build; }
+  .inspectBuy { grid-area: buy; }
+  .inspectInfo :is(.inspectBuild,.inspectBuy) {
+    justify-content: center; min-inline-size: 0; min-block-size: 3rem;
+    padding: var(--space-1) var(--space-2); text-align: center; text-wrap: balance;
+    border-radius: var(--radius-button); color: var(--clr-white);
+    font-size: clamp(.85rem, 1.65cqi, 1.1rem); line-height: 1.15;
   }
-  .inspectInfo :global(.inspect-thumb) { position: relative; padding: 0; border: 0; background: transparent; aspect-ratio: 1; }
-  .inspectInfo :global(.inspect-thumb img) { inline-size: 100%; block-size: 100%; object-fit: cover; }
-  .inspectInfo :global(.inspect-thumb .icon) { position: absolute; inset: 0; margin: auto; }
+  .inspectInfo .inspectBuild {
+    border: 0; background: var(--hero-pigment);
+    box-shadow: 0 4px color-mix(in srgb, var(--hero-pigment), var(--clr-black) 55%);
+  }
+  .inspectInfo .inspectBuy {
+    border: 1px solid color-mix(in srgb, var(--clr-white) 38%, transparent);
+    background: var(--clr-media-backdrop);
+  }
+  .inspectInfo .inspectBuild:hover { background: color-mix(in srgb, var(--hero-pigment), var(--clr-white) 10%); }
+  .inspectInfo .inspectBuy:hover { background: var(--clr-surface-overlay); }
+  @container (width >= 58rem) {
+    .inspectInfo {
+      grid-template: "build media buy" auto / minmax(10rem, 1fr) minmax(0, 2.7fr) minmax(10rem, 1fr);
+      align-items: end;
+    }
+  }
+  @container (height < 34rem) {
+    .inspectInfo { max-block-size: 55%; --inspect-thumbnail: 3.75rem; }
+  }
   .inspectInfo :global(.inspect-media-dialog) { color: var(--clr-text); background: var(--clr-surface-overlay); padding: var(--space-3); max-inline-size: calc(100vw - 2rem); max-block-size: 90dvh; overflow: auto; }
   .inspectInfo :global(.inspect-media-stage) :is(img,video) { max-inline-size: 100%; max-block-size: 65dvh; object-fit: contain; }
   .inspectInfo :global(.inspect-media-dialog)::backdrop { background: var(--clr-media-backdrop); }

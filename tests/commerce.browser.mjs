@@ -202,6 +202,33 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await until('(()=>{const gl=document.querySelector(".grainient-atmosphere").getContext("webgl2"),p=gl.getParameter(gl.CURRENT_PROGRAM);return Math.abs(gl.getUniform(p,gl.getUniformLocation(p,"iTime"))-'+frozen+')>.001})()');
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     });
+    await journey('Hero inspector keeps an open media strip, responsive CTAs and an Escape exit',async()=>{
+      const inspector='[data-hero-inspector]';
+      const key=async (key,code)=>{for(const type of ['rawKeyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode:code})};
+      for(const width of [1440,768,390,320]){
+        await reset(width);
+        await until('document.querySelector("[data-hero-orbit]")?.dataset.state==="ready"');
+        await evaluate('document.querySelector(".hero-object canvas").focus()');
+        await key('Enter',13);await exists(inspector);
+        await until('document.querySelector("[data-hero-inspector] .inspect-thumbs")?.childElementCount>4');
+        const result=await evaluate(`(()=>{const root=document.querySelector('[data-hero-inspector]'),r=root.getBoundingClientRect(),h=root.querySelector('h2').getBoundingClientRect(),x=root.querySelector('header button').getBoundingClientRect(),s=root.querySelector('.inspect-thumbs'),p=root.querySelector('[data-inspect-description]').getBoundingClientRect(),a=root.querySelector('[data-inspect-build]'),b=root.querySelector('[data-inspect-buy]');return {r:[r.left,r.right],heading:(h.left+h.right-r.left-r.right)/2,close:x.width,gradient:getComputedStyle(root,'::before').backgroundImage,overflow:s.scrollWidth>s.clientWidth,mode:getComputedStyle(s).overflowX,copy:p.top>=s.getBoundingClientRect().bottom-.5,build:a.getAttribute('href'),buy:b.getAttribute('href'),order:a.getBoundingClientRect().left<b.getBoundingClientRect().left,details:!!root.querySelector('details')}})()`);
+        assert.ok(Math.abs(result.heading)<2&&result.close>=48,JSON.stringify(result));
+        assert.match(result.gradient,/linear-gradient/);
+        assert.ok(result.overflow&&result.mode==='auto'&&result.copy&&result.order&&!result.details,JSON.stringify(result));
+        assert.match(result.build,/\/constructor.*heroAccent=/);
+        assert.match(result.buy,/\/(product\/?\?item=|catalog)/);
+        if(width===1440){
+          await evaluate('document.querySelector("[data-hero-inspector] .inspect-thumb:not([disabled])").click()');
+          await until('document.querySelector("[data-hero-inspector] .inspect-media-dialog")?.open');
+          await key('Escape',27);await until('!document.querySelector("[data-hero-inspector] .inspect-media-dialog")?.open');
+          await exists(inspector);
+          await evaluate('document.activeElement?.blur()');
+          await key('Escape',27);
+        }else await press('Закрыть изучение кубика');
+        await absent(inspector);
+        await until('document.querySelector("[data-hero-orbit]")?.dataset.inspect==="group"');
+      }
+    });
     await journey('Fine Grain is a separate screen-resolution texture',async()=>{
       await reset(1440);
       for(const width of [1440,390]){
@@ -854,12 +881,13 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         const config=await evaluate(diag+'.configuration');
         const shape=await evaluate(diag+'.dice['+await evaluate(diag+'.inspectIndex')+'].shape');
         const media=mediaForSet(config,shape);
-        await until('JSON.stringify([...document.querySelectorAll(".inspect-thumbs [data-media-id]")].map(e=>e.dataset.mediaId))==='+JSON.stringify(JSON.stringify([...media.photos,...media.videos].slice(0,4).map(entry=>entry.asset.id))));
+        await until('JSON.stringify([...document.querySelectorAll(".inspect-thumbs [data-media-id]")].map(e=>e.dataset.mediaId))==='+JSON.stringify(JSON.stringify([...media.photos,...media.videos].map(entry=>entry.asset.id))));
       };
       await assertMedia();
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".constructor-purchase")).display'), 'none');
-      await press('Примеры формы D20');
-      await press('Все примеры',true);
+      await absent('.inspect-media summary');
+      assert.ok(await evaluate('document.querySelector(".inspect-thumbs").scrollWidth > document.querySelector(".inspect-thumbs").clientWidth'));
+      assert.ok(await evaluate('Boolean(document.querySelector(".inspect-thumbs").compareDocumentPosition(document.querySelector("[data-inspect-description]")) & Node.DOCUMENT_POSITION_FOLLOWING)'));
       assert.ok(await evaluate('[...document.querySelectorAll(".inspect-thumb")].every(e=>!e.getAttribute("aria-label").startsWith("Видео Видео"))'));
       await evaluate('document.querySelector(".inspect-thumb").focus()');
       await key('Enter','Enter',13);

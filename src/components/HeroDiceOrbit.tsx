@@ -1,6 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { XMarkIcon } from '@heroicons/react/24/outline';
+import { heroInspectionActions } from '@/lib/heroInspection';
+import { productCopy } from '@/content/shop';
 import { CAMERA_DISTANCE, CAMERA_HALF_SPAN, createDiceMotion, poseAt, createInspectTap, inspectNeighbor, inspectionPose, blendDicePose, INSPECT, GRAB, facePreviewOrder, facePreviewAt, type DicePose } from '@/lib/diceMotion';
 import type { Quaternion } from 'three';
 import { inspectDetails, sceneCopy } from '@/content/constructor';
@@ -296,10 +300,14 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         listen(canvas,'contextmenu',e=>{if(pointer?.held||inspection?.grab)e.preventDefault();});
         listen(window,'blur',()=>end());
         listen(document,'visibilitychange',()=>{if(document.hidden)end();});
+        listen(window,'keydown',event=>{
+          const e=event as KeyboardEvent;
+          if(e.key!=='Escape'||e.defaultPrevented||!inspection||document.querySelector('dialog:modal'))return;
+          e.preventDefault();
+          if(inspection.grab)end();else close();
+        });
         listen(host,'keydown',event=>{
           const e=event as KeyboardEvent;
-          if((e.target as HTMLElement)?.closest('dialog[open]'))return;
-          if(e.key==='Escape'){if(inspection){e.preventDefault();if(inspection.grab)end();else close();}return;}
           if(e.target!==canvas)return;
           if(e.key==='Enter'||e.key===' '){e.preventDefault();openInspection(selected);}
           else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
@@ -365,17 +373,24 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
     return () => { window.clearTimeout(timeout); if (!disposed) { disposed = true; cleanup(); } };
   }, [models, numeralFont]);
 
+  const actions = inspected ? heroInspectionActions(configuration, inspected) : null;
   return <div ref={root} className={styles.orbit} data-dice-viewer="" data-hero-orbit={path}
     data-model={getSetModel('d20', configuration)} data-state={state} aria-busy={state === 'loading'}>
     <DiceLoader active={state === 'loading'} />
-    {inspected && <div className={styles.inspector} data-hero-inspector={inspected}>
+    {inspected && actions && <div className={styles.inspector} data-hero-inspector={inspected}>
       <header className={styles.inspectHeading}>
         <h2>{inspectDetails[inspected].title}</h2>
-        <button type="button" className="button button-secondary" aria-label={sceneCopy.inspectClose} onClick={()=>closeInspection.current?.()}>×</button>
+        <button type="button" className={'button ' + styles.inspectClose} aria-label={sceneCopy.inspectClose} onClick={()=>closeInspection.current?.()}>
+          <XMarkIcon aria-hidden="true" />
+        </button>
       </header>
       <div className={styles.inspectInfo}>
-        <p>{inspectDetails[inspected].description}</p>
-        <InspectorMedia key={inspected} configuration={configuration} diceType={inspected} />
+        <div className={styles.inspectGallery}>
+          <InspectorMedia key={inspected} configuration={configuration} diceType={inspected} description={inspectDetails[inspected].description} />
+        </div>
+        <Link href={actions.build} className={'button ' + styles.inspectBuild} data-inspect-build="">{productCopy.inspectorBuild}</Link>
+        <Link href={actions.readySet ? '/product?item=' + encodeURIComponent(actions.readySet.id) : '/catalog'}
+          className={'button ' + styles.inspectBuy} data-inspect-buy="">{actions.readySet ? productCopy.inspectorBuy : productCopy.inspectorCatalog}</Link>
       </div>
     </div>}
     {state === 'fallback' && <div className={styles.still} aria-hidden="true">
