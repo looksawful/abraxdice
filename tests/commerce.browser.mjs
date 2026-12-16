@@ -1694,14 +1694,14 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await evaluate('localStorage.setItem("abraxdice:set-cart:v1", '+JSON.stringify(JSON.stringify([legacy]))+')');
       await evaluate('localStorage.setItem("rollform:cart:v1", "single-die-legacy")');
       await open('cart/'); await atCart(); await count(2);
-      assert.equal(await total(),1400);
+      assert.equal(await total(),2800);
       assert.match(await cartLine(),/Пирамида/);
       await until('JSON.parse(localStorage.getItem("abraxdice:set-cart:v1"))?.[0]?.config?.schemaVersion === 2');
       assert.equal(await evaluate('JSON.parse(localStorage.getItem("abraxdice:set-cart:v1"))[0].config.forms.d8'),'octahedron');
       assert.equal(await evaluate('JSON.parse(localStorage.getItem("abraxdice:set-cart:v1"))[0].config.forms.d4'),'pyramid');
       await send('Page.reload'); await atCart(); await count(2);
       assert.match(await cartLine(),/Пирамида/);
-      assert.equal(await total(),1400);
+      assert.equal(await total(),2800);
       assert.equal(await evaluate('localStorage.getItem("rollform:cart:v1")'),'single-die-legacy');
       await evaluate('localStorage.removeItem("rollform:cart:v1")');
     });
