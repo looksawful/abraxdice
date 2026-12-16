@@ -45,6 +45,18 @@
     opacity: 0;
   }
   .grainient-atmosphere[data-state="ready"] { opacity: 1; }
+  /* A tiny static tile stays sharp independently of the WebGL render budget. */
+  .grainient-grain {
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    pointer-events: none;
+    opacity: 0;
+    background-image: url("./atmosphere-grain.png");
+    background-size: 256px 256px;
+    background-repeat: repeat;
+  }
+  .grainient-atmosphere[data-state="ready"] + .grainient-grain { opacity: 1; }
   @media (min-width: 58rem) and (min-height: 34rem) {
     :is(.hero-split, .constructor-atmosphere) { --grainient-shade: var(--clr-atmosphere-shade-desktop); }
   }

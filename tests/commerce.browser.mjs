@@ -118,6 +118,29 @@ test('abraxdice buyer journeys', { timeout: 300000 }, async t => {
 
     const heading = title => until('document.querySelector("h1")?.textContent.trim()==='+JSON.stringify(title));
 
+    await t.test('Fine Grain is a separate screen-resolution texture',async()=>{
+      await reset(1440);
+      for(const width of [1440,390]){
+        await viewport(width,900);
+        for(const route of ['', 'constructor/']){
+          await open(route);
+          await until('document.querySelector(".grainient-atmosphere")?.dataset.state==="ready"');
+          const detail=await evaluate('('+(()=>{
+            const canvas=document.querySelector('.grainient-atmosphere'),grain=canvas.nextElementSibling;
+            if(!grain?.matches('.grainient-grain'))return {missing:true};
+            const style=getComputedStyle(grain),r=grain.getBoundingClientRect(),c=canvas.getBoundingClientRect();
+            const gl=canvas.getContext('webgl2'),p=gl.getParameter(gl.CURRENT_PROGRAM),loc=gl.getUniformLocation(p,'uGrainAmount');
+            return {hidden:grain.getAttribute('aria-hidden'),pointer:style.pointerEvents,opacity:style.opacity,repeat:style.backgroundRepeat,
+              size:style.backgroundSize,image:style.backgroundImage,animation:style.animationName,
+              shaderGrain:loc?gl.getUniform(p,loc):0,cover:Math.abs(r.width-c.width)<1&&Math.abs(r.height-c.height)<1};
+          }).toString()+')()');
+          assert.ok(!detail.missing,JSON.stringify(detail));
+          assert.ok(detail.hidden==='true'&&detail.pointer==='none'&&detail.opacity==='1'&&detail.repeat==='repeat'&&detail.size==='256px 256px'&&detail.image!=='none'&&detail.animation==='none'&&detail.shaderGrain<=.0081&&detail.cover,JSON.stringify(detail));
+          const loaded=await evaluate('(()=>{const img=new Image();img.src=getComputedStyle(document.querySelector(".grainient-grain")).backgroundImage.slice(5,-2);return img.decode().then(()=>img.naturalWidth===256&&img.naturalHeight===256)})()');
+          assert.ok(loaded);
+        }
+      }
+    });
     await t.test('Grainient uses theme colors and stays within the render budget', async()=>{
       await reset(1440);
       const ready = () => until('document.querySelector(".grainient-atmosphere")?.dataset.state==="ready"');

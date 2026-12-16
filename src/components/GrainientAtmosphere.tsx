@@ -51,7 +51,7 @@ export default function GrainientAtmosphere() {
     const settings = {
       uTimeSpeed: .48, uColorBalance: -.06, uWarpStrength: 1.3, uWarpFrequency: 7,
       uWarpSpeed: 1.6, uWarpAmplitude: 7.5, uBlendSoftness: .18, uRotationAmount: 150,
-      uNoiseScale: 2, uGrainAmount: .048, uGrainScale: 1, uGrainAnimated: 0,
+      uNoiseScale: 2, uGrainAmount: .004, uGrainScale: 1, uGrainAnimated: 0,
       uContrast: 1, uGamma: 1, uSaturation: 1, uZoom: 1,
     };
     const uniforms = Object.fromEntries([...names, ...Object.keys(settings)].map(name => [name, gl.getUniformLocation(program, name)]));
@@ -134,5 +134,8 @@ export default function GrainientAtmosphere() {
     };
   }, []);
 
-  return <canvas ref={ref} className="grainient-atmosphere" aria-hidden="true" />;
+  return <>
+    <canvas ref={ref} className="grainient-atmosphere" aria-hidden="true" />
+    <span className="grainient-grain" aria-hidden="true" />
+  </>;
 }
