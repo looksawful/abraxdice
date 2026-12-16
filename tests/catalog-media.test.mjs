@@ -154,13 +154,13 @@ test('custom configurations reuse the same media relation without inventing a pr
 
 test('variant counts use the existing option vocabularies; retained fillers are readable but not offered', () => {
   assert.deepEqual(catalogVariationSummary(), {
-    orderableConfigurations: 672, allStoredConfigurations: 4992, shapeFontCombinations: 32, authoredEngravings: 28,
+    orderableConfigurations: 864, allStoredConfigurations: 5824, shapeFontCombinations: 32, authoredEngravings: 28,
   });
   const config = createSetDraft();
   config.style.filler = 'glass';
   assert.deepEqual(readSetDraft(JSON.stringify(config)), config);
   assert.equal(canConfigureSet(config), false);
-  assert.ok(previewSetPricing.fillerPerDie.glass > 0);
+  assert.equal(previewSetPricing.fillerPerDie.glass, 0);
   for (const option of catalogOptionsWithMedia()) {
     if ('src' in option.preview) assert.ok(existsSync(new URL('../public' + option.preview.src, import.meta.url)), option.title);
   }

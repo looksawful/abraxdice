@@ -1,7 +1,7 @@
 import { diceTypes, numeralFonts } from '@/lib/setPrototype';
 import { samplePhotos } from './diceSamples';
 import { launchPackagingPhoto } from './launchSets';
-import { deliveryTitle, deliveryCopy } from './delivery';
+import { deliveryCopy } from './delivery';
 
 export const hero = {
   "region": "3D-превью набора кубиков",
@@ -14,20 +14,22 @@ export const hero = {
 };
 
 export const bentoCopy = {
-  brand: 'ABRAXDICE',
+  brand: 'Мастерская кубиков для ДНД',
   title: ['Собери свой', 'набор кубиков'],
+  shapesTitle: 'Собери свой набор',
+  readyTitle: 'Или выбери готовый',
   introTitle: ['Кубы для', 'твоей игры'],
   intro: 'Игральные кубики для настольных ролевых игр.',
   shapesCount: String(diceTypes.length).padStart(2, '0'),
   shapesLabel: 'форм в наборе',
-  deliveryTitle,
+  deliveryTitle: 'Доставка и самовывоз в Москве',
   delivery: deliveryCopy.shortMethods,
   fillersTitle: 'Наполнители',
   fillers: 'Поталь, люминофор или чистая смола.',
   colorsTitle: 'Цвета',
   colors: 'Выбери цвет корпуса.',
   inkLabel: 'Цвет цифр',
-  fontsTitle: 'Шрифты',
+  fontsTitle: 'Шрифты на выбор',
   fonts: 'Цифры на гранях: ' + numeralFonts.length + ' шрифта на выбор.',
 } as const;
 

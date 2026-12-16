@@ -60,7 +60,7 @@ export default function HomeHero() {
       {slide.content}
     </div>
     <div className="hero-copy"><h1 id="hero-title">{hero.title}</h1><p className="hero-lead">{hero.lead}</p></div>
-    <div className="hero-color-controls" role="group" aria-label={hero.colorControls}>
+    <div className="hero-color-controls" hidden role="group" aria-label={hero.colorControls}>
       {colorChoices.map(({ id, name, poster }) => <button key={id} type="button" className="hero-thumb"
         data-set-color={id} aria-label={name} aria-pressed={config.style.bodyColor === id} onClick={() => choose(id)}>
         <img src={mediaUrl(poster)} width={62} height={62} alt="" decoding="async" />

@@ -106,7 +106,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage, heroDra
       inspectorContent={inspectedDie && <>
         <InspectorMedia key={inspectedDie+':'+draft.forms[inspectedDie]} configuration={draft} diceType={inspectedDie} description={inspectDetails[inspectedDie].description} />
         <div className="inspect-interactive inspect-purchase cluster">
-          <strong aria-live="polite">{formatSetPrice(priceForSet(draft))} / набор</strong>
+          <strong aria-live="polite">{formatSetPrice(priceForSet(draft), true)} / набор</strong>
           <button type="button" className="button button-black" disabled={!canFinish} onClick={finish}>{editId?constructorCopy.save:constructorCopy.buy}</button>
         </div>
         <details className="inspect-interactive inspect-settings">
@@ -131,7 +131,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage, heroDra
         aria-valuemin={1} aria-valuemax={stages.length} aria-valuenow={stage+1} aria-valuetext={stages[stage].label}>
         {stages.map(({id},index)=><span key={id} aria-hidden="true" data-current={stage===index}/>)}
       </div>
-      <strong className="constructor-sr-only" aria-live="polite">{formatSetPrice(priceForSet(draft))}</strong>
+      <strong className="constructor-sr-only" aria-live="polite">{formatSetPrice(priceForSet(draft), true)}</strong>
       {!availableBodyColors.some(color=>color.id===draft.style.bodyColor)&&<p role="status">{constructorCopy.unavailableColor}</p>}
       {!availableFillers.some(filler=>filler.id===draft.style.filler)&&<p role="status">{constructorCopy.unavailableFiller}</p>}
       {error&&<p role="alert">{error}</p>}

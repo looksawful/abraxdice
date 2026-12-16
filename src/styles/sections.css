@@ -159,7 +159,7 @@
     }
     .hero-wordmark { inline-size: min(34cqi, 22.625rem); }
     .hero-split .hero-action { justify-self: end; inline-size: min(100%, var(--hero-action-width)); }
-    .hero-color-controls {
+    .hero-color-controls:not([hidden]) {
       grid-area: choices;
       justify-self: start;
       display: flex;

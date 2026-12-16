@@ -14,6 +14,8 @@ import ContactContent from './ContactContent';
 import Benefits from './Benefits';
 import DeliveryInfo from './DeliveryInfo';
 
+const showHomepageContacts = false;
+
 export default function Storefront() {
   const [photo, setPhoto] = useState(1);
   const [unavailablePhotos, setUnavailablePhotos] = useState<readonly string[]>([]);
@@ -51,10 +53,10 @@ export default function Storefront() {
           <p>{about.text}</p>
         </div>
       </section>
-      <section className="wrapper section stack" id="contacts">
+      {showHomepageContacts && <section className="wrapper section stack" id="contacts">
         <h2 className="section-title">{contactsTitle}</h2>
         <ContactContent />
-      </section>
+      </section>}
     </div>
   </>;
 }

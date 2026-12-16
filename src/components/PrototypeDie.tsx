@@ -2,11 +2,12 @@
 
 import { viewerCopy } from '@/content/common';
 import { useEffect, useRef, useState } from 'react';
-import { setModelUrl, type Filler, type NumeralColor } from '@/lib/setPrototype';
+import { setModelUrl, type BodyColor, type Filler, type NumeralColor } from '@/lib/setPrototype';
 import styles from './PrototypeDie.module.css';
 import DiceLoader from './DiceLoader';
+import { resinMarbleField } from '@/lib/diceTransitionShaders';
 
-export default function PrototypeDie({ model, color, ink, fallback, label, clear = false, filler = 'none', passive = false, inline = false }: { model: string; color: string; ink: NumeralColor; fallback: string; label: string; clear?: boolean; filler?: Filler; passive?: boolean; inline?: boolean }) {
+export default function PrototypeDie({ model, color, ink, fallback, label, bodyColor, clear = false, filler = 'none', passive = false, inline = false }: { model: string; color: string; ink: NumeralColor; fallback: string; label: string; bodyColor?: BodyColor; clear?: boolean; filler?: Filler; passive?: boolean; inline?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const colorRef = useRef(color);
   const inkRef = useRef(ink);
@@ -59,6 +60,29 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 5, 7); scene.add(key);
         const rim = new THREE.DirectionalLight(0xd8e5ff, 2.4); rim.position.set(-5, 2, -2); scene.add(rim);
         const body = new THREE.MeshPhysicalMaterial({ metalness: 0 });
+        const resin = { value: bodyColor === 'clear' || bodyColor === 'black' || bodyColor === 'red-white' || bodyColor === 'red-green' ? 1 : 0 };
+        const secondary = { value: new THREE.Color(bodyColor === 'red-green' ? '#2b7c54' : '#f2e6df') };
+        const marble = { value: bodyColor === 'red-white' || bodyColor === 'red-green' ? 1 : 0 };
+        if (resin.value) body.onBeforeCompile = shader => {
+          shader.uniforms.uPreviewSecondary = secondary;
+          shader.uniforms.uPreviewMarble = marble;
+          shader.vertexShader = 'varying vec3 vResinPoint;\n' + shader.vertexShader.replace(
+            '#include <begin_vertex>', '#include <begin_vertex>\nvResinPoint = position;',
+          );
+          shader.fragmentShader = `varying vec3 vResinPoint; uniform vec3 uPreviewSecondary; uniform float uPreviewMarble;
+            ${resinMarbleField}
+` + shader.fragmentShader
+            .replace('#include <color_fragment>', `#include <color_fragment>
+              float resinVein = uPreviewMarble * resinMarble(vResinPoint);
+              diffuseColor.rgb = mix(diffuseColor.rgb, uPreviewSecondary, resinVein);`)
+            .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+              float resinGrain = fract(sin(dot(floor(vResinPoint * 180.0), vec3(13.71, 71.19, 43.13))) * 43758.5);
+              roughnessFactor *= mix(.82, 1.18, resinGrain);`)
+            .replace('#include <transmission_fragment>', THREE.ShaderChunk.transmission_fragment.replace(
+              'material.attenuationColor = attenuationColor;',
+              'material.attenuationColor = mix(attenuationColor, uPreviewSecondary, resinVein);',
+            ));
+        };
         const paint = new THREE.MeshStandardMaterial({ metalness: 0.35, roughness: 0.42 });
         // Symbolic inclusions, awaiting calibrated photographs/material samples.
         const inclusionColors: Record<Filler, string> = { none: '#ffffff', glow: '#d6f5a2', moss: '#436d35', glass: '#d9e5ed', foil: '#e2b65b', glitter: '#e5c4e8', 'black-streaks': '#17171a', 'white-streaks': '#faf7f0', stones: '#9a6c86', 'glitter-red': '#d7444d', 'glitter-green': '#519e53', 'glitter-rainbow': '#e5c4e8', 'glitter-clear': '#e2e8eb' };
@@ -120,9 +144,15 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
         host.addEventListener('keydown', keys);
         recolor.current = (next, nextInk, isClear) => {
           body.color.set(next);
-          body.transparent = !isClear && filler !== 'none';
+          body.transmission = resin.value ? (bodyColor === 'red-white' ? .66 : .9) : 0;
+          body.thickness = resin.value ? .75 : 0;
+          body.ior = 1.52;
+          body.attenuationDistance = resin.value ? (bodyColor === 'black' ? .7 : 1.6) : Infinity;
+          body.attenuationColor.set(bodyColor === 'black' ? '#807983' : bodyColor === 'clear' ? '#fafafa' : next);
+          if (bodyColor === 'clear' || bodyColor === 'black') body.color.set('#fff8f4');
+          body.transparent = !resin.value && !isClear && filler !== 'none';
           body.opacity = body.transparent ? 0.72 : 1;
-          body.roughness = isClear ? 0.3 : 0.42;
+          body.roughness = resin.value ? .16 : isClear ? .3 : .42;
           body.depthWrite = !body.transparent;
           body.needsUpdate = true;
           paint.color.set(numeralPaint[nextInk][isClear ? 'clear' : 'standard']);
@@ -192,7 +222,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, clear
       }
     })();
     return () => { disposed = true; window.clearTimeout(slowLoad); cleanup?.(); };
-  }, [model, filler, passive, inline]);
+  }, [model, filler, passive, inline, bodyColor]);
 
   return <div ref={hostRef} className={styles.viewer} tabIndex={passive ? undefined : 0} data-dice-viewer="" data-passive={passive} data-inline={inline} data-clear={clear} data-model={model} data-state={state} aria-busy={state === 'loading'} aria-label={passive ? label : label + (inline ? viewerCopy.inlineControls : viewerCopy.prototypeControls)}>
     <DiceLoader active={state === 'loading'} />

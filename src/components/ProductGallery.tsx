@@ -9,13 +9,15 @@ import ProductCard from './ProductCard';
 
 const photographedSets = readyMadeSets.filter(product => Boolean(mediaForSet(product).photos.length));
 
-export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' | 'compact' }) {
+export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' | 'compact' | 'compact-reel' }) {
+  const scrollable = mode === 'reel' || mode === 'compact-reel';
+  const compact = mode === 'compact' || mode === 'compact-reel';
   const scrollerRef = useRef<HTMLDivElement>(null);
   const positionRef = useRef(0);
   const [looping, setLooping] = useState(false);
 
   useEffect(() => {
-    if (mode !== 'reel') return;
+    if (!scrollable) return;
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => {
       const scroller = scrollerRef.current;
@@ -30,10 +32,10 @@ export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' | 'comp
     sync();
     preference.addEventListener('change', sync);
     return () => preference.removeEventListener('change', sync);
-  }, [mode]);
+  }, [scrollable]);
 
   useLayoutEffect(() => {
-    if (mode !== 'reel') return;
+    if (!scrollable) return;
     const scroller = scrollerRef.current;
     if (!scroller) return;
     const cards = Array.from(scroller.querySelectorAll<HTMLElement>('.product'));
@@ -226,17 +228,17 @@ export default function ProductGallery({ mode }: { mode: 'grid' | 'reel' | 'comp
       scroller.classList.remove('is-dragging');
       if (!nativeTimeline) cards.forEach(card => card.style.removeProperty('scale'));
     };
-  }, [mode, looping]);
+  }, [scrollable, looping]);
 
   return (
-    <div ref={scrollerRef} className={mode === 'reel' ? 'product-scroller reel' : mode === 'compact' ? 'product-grid product-grid-compact' : 'product-grid grid'}
-      {...(mode === 'reel' ? { role: 'region', 'aria-label': catalogCopy.reelLabel, tabIndex: 0,
+    <div ref={scrollerRef} className={scrollable ? 'product-scroller reel' + (compact ? ' product-scroller-compact' : '') : compact ? 'product-grid product-grid-compact' : 'product-grid grid'}
+      {...(scrollable ? { role: 'region', 'aria-label': catalogCopy.reelLabel, tabIndex: 0,
         'data-looping': looping ? 'true' : 'false',
         'data-can-scroll-start': 'false', 'data-can-scroll-end': 'true' } : {})}>
-      {(mode === 'reel' && looping ? [0, 1, 2] : [1]).map(copy =>
+      {(scrollable && looping ? [0, 1, 2] : [1]).map(copy =>
         <div className="product-strip" data-copy={copy} key={copy} aria-hidden={copy !== 1 || undefined}>
-          {(mode === "reel" ? photographedSets : mode === "compact" ? readyMadeSets.slice(0, 8) : readyMadeSets).map(product =>
-            <ProductCard key={product.id} product={product} duplicate={copy !== 1} presentation={mode === "reel" ? "photo" : mode === "compact" ? "compact" : "catalog"} />)}
+          {(scrollable ? photographedSets : compact ? readyMadeSets.slice(0, 8) : readyMadeSets).map(product =>
+            <ProductCard key={product.id} product={product} duplicate={copy !== 1} presentation={compact ? "compact" : scrollable ? "photo" : "catalog"} />)}
         </div>)}
     </div>
   );

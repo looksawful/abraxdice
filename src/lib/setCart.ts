@@ -37,6 +37,6 @@ export function cartOrderMessage(items: SetCartItem[]): string {
   if (!items.length) return '';
   return ['Хочу заказать:', ...items.map(item => {
     const product = cartReadySet(item);
-    return `${product ? product.title + ' (' + product.id + ')' : 'Свой набор: ' + describeSet(item.config)} × ${item.quantity} — ${formatSetPrice(cartSetPrice(item) * item.quantity)}`;
-  }), 'Итого без доставки: ' + formatSetPrice(setCartTotal(items))].join('\n');
+    return `${product ? product.title + ' (' + product.id + ')' : 'Свой набор: ' + describeSet(item.config)} × ${item.quantity} — ${formatSetPrice(cartSetPrice(item) * item.quantity, !product)}`;
+  }), 'Итого без доставки: ' + formatSetPrice(setCartTotal(items), items.some(item => !cartReadySet(item)))].join('\n');
 }

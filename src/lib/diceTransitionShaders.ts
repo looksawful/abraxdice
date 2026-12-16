@@ -61,3 +61,12 @@ export const pigmentRefraction = `
     dyeDensity = mix(uDyeDensity, uNextDye, fill);
   }
 `;
+
+export const resinMarbleField = `
+// A soft pour boundary with folded bands, evaluated in die-local coordinates.
+      float resinMarble(vec3 p) {
+        float fold = sin(p.y * 4.0 - p.z * 2.4 + .67 * sin(p.x * 3.8 + p.z));
+        float vein = p.x + .36*p.y - .22*p.z + .45*fold + .12*sin(p.z*8.0 + p.y*7.0);
+        return smoothstep(-.16, .15, vein);
+      }
+`;

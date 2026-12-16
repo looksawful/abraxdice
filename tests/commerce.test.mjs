@@ -21,11 +21,11 @@ test('a new set is red, complete, and old D4 drafts migrate without importing si
   assert.ok(diceTypes.every(diceType => getDiceShapes(diceType).length > 0));
 });
 
-test('only filler affects the current price, and current pricing is used without saved quote values', () => {
+test('custom estimate uses the base price unless explicit rates are provided', () => {
   const draft = createSetDraft();
   assert.equal(priceForSet({ ...draft, style: { ...draft.style, bodyColor: 'blue', numeralFont: 'gothica', numeralColor: 'silver' }, forms: { ...draft.forms, d4: 'pyramid' } }), priceForSet(draft));
-  assert.equal(priceForSet({ ...draft, style: { ...draft.style, filler: 'foil' } }, { ...previewSetPricing, fillerPerDie: { ...previewSetPricing.fillerPerDie, foil: 10000 } }), 140000);
-  assert.equal(priceForSet({ ...draft, style: { ...draft.style, filler: 'foil' } }, { ...previewSetPricing, fillerPerDie: { ...previewSetPricing.fillerPerDie, foil: 2500 } }), 87500);
+  assert.equal(priceForSet({ ...draft, style: { ...draft.style, filler: 'foil' } }, { ...previewSetPricing, fillerPerDie: { ...previewSetPricing.fillerPerDie, foil: 10000 } }), 210000);
+  assert.equal(priceForSet({ ...draft, style: { ...draft.style, filler: 'foil' } }, { ...previewSetPricing, fillerPerDie: { ...previewSetPricing.fillerPerDie, foil: 2500 } }), 157500);
   const cart = addSetItem([], draft, 'one');
   assert.equal(setCartTotal(cart, { ...previewSetPricing, base: 90000 }), 90000);
 });
@@ -261,7 +261,7 @@ test('quantity caps at 99; malformed persisted rows do not pollute valid rows', 
   let cart = addSetItem([], draft, 'one');
   for (let i = 0; i < 105; i++) cart = addSetItem(cart, draft, 'unused');
   assert.equal(cart[0].quantity, 99);
-  assert.equal(setCartTotal(cart), 99 * 70000);
+  assert.equal(setCartTotal(cart), 99 * 140000);
   assert.deepEqual(readSetCart('broken JSON'), []);
   assert.deepEqual(readSetCart(JSON.stringify([...cart, {...cart[0], id:'bad', quantity:100}, {...cart[0], id:'bad2', config:{...draft, forms:{d4:'stela'}}}])), cart);
 });
@@ -287,5 +287,5 @@ test('a ready-set purchase keeps its identity and price instead of merging with 
   assert.equal(restored.length, 2);
   assert.equal(restored[1].quantity, 2);
   assert.equal(cartReadySet(restored[1]).dice.length, 6);
-  assert.equal(setCartTotal(restored), 310000);
+  assert.equal(setCartTotal(restored), 380000);
 });

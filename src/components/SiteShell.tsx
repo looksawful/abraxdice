@@ -12,7 +12,7 @@ import CookieBanner from './CookieBanner';
 import ScrollProgress from './ScrollProgress';
 import LoadingFeedback from './LoadingFeedback';
 import SiteFooter from './SiteFooter';
-import { ConstructorSidebarAction, DesktopSidebar, HomeColorContext, MobileDock, MobileDrawerPanel } from './SiteNavigation';
+import { ConstructorSidebarAction, DesktopSidebar, HomeColorContext, MobileDock, MobileDrawerPanel, MobileMenuTrigger } from './SiteNavigation';
 import type { BodyColor } from '@/lib/setPrototype';
 
 function SiteChrome({ children }: { children: ReactNode }) {
@@ -118,10 +118,11 @@ function SiteChrome({ children }: { children: ReactNode }) {
   const path = pathname.replace(/\/$/, '') || '/';
   const isHome = path === '/';
   const isConstructor = path === '/constructor';
+  const isCartFlow = ['/cart', '/checkout', '/payment'].includes(path);
   const badgeCount = items.length;
   const content = <>
-    <main ref={mainRef}>{children}</main>
-    {!isConstructor && <SiteFooter />}
+    <main ref={mainRef} className={isCartFlow ? 'cart-main' : undefined}>{children}</main>
+    {!isConstructor && !isCartFlow && <SiteFooter />}
   </>;
 
   return <ConstructorSidebarAction.Provider value={constructorAction}>
@@ -131,7 +132,7 @@ function SiteChrome({ children }: { children: ReactNode }) {
         data-sidebar-collapsed={sidebarCollapsed ? '' : undefined}>
         <DesktopSidebar path={path} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(value => !value)}
           actionRef={isConstructor ? setConstructorAction : undefined} />
-        {!isHome && !isConstructor && !['/cart', '/checkout', '/payment'].includes(path) && <div className="site-aurora" aria-hidden="true" />}
+        {!isHome && !isConstructor && !isCartFlow && <div className="site-aurora" aria-hidden="true" />}
         <header className="topbar topbar-surface topbar-home">
           <div className="topbar-inner">
             {isHome && <ScrollProgress scrollerRef={storefrontScroll} />}
@@ -148,7 +149,8 @@ function SiteChrome({ children }: { children: ReactNode }) {
           {content}
         </div>
         <CookieBanner />
-        <MobileDock path={path} open={false} onToggle={openMenu} />
+        <MobileDock path={path} />
+        <MobileMenuTrigger onToggle={openMenu} />
         <dialog id="site-menu" ref={menuDialog} className="topbar-menu home-drawer" aria-label={navigationCopy.mainLabel}
           onCancel={event => { event.preventDefault(); setMenuOpen(false); }}
           onClose={() => {
@@ -158,7 +160,8 @@ function SiteChrome({ children }: { children: ReactNode }) {
             menuOpener.current = null;
           }}>
           <MobileDrawerPanel path={path} onClose={() => setMenuOpen(false)} />
-          <MobileDock path={path} open onToggle={() => setMenuOpen(false)} onNavigate={() => setMenuOpen(false)} />
+          <MobileMenuTrigger open onToggle={() => setMenuOpen(false)} />
+          <MobileDock path={path} onNavigate={() => setMenuOpen(false)} />
         </dialog>
       </div>
     </HomeColorContext.Provider>

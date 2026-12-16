@@ -12,7 +12,7 @@ test('Telegram cart draft identifies ready sets, quantities and the total withou
   ]);
   assert.match(message, /Красный \(red\).*2/);
   assert.match(message, /Свой набор.*1/);
-  assert.match(message.replace(/[\s\u00a0\u202f]/g, ''), /Итогобездоставки:3500₽/);
+  assert.match(message.replace(/[\s\u00a0\u202f]/g, ''), /Итогобездоставки:от4200₽/);
   assert.ok(!message.includes('localhost') && !message.includes('127.0.0.1'));
 });
 

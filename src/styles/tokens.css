@@ -271,9 +271,9 @@
 }
 
 @layer tokens {
-  :is(:root, .product, .storefront-shell, .hero, .hero-thumb, .bento-tile)[data-set-color="red"] { --atmosphere-pigment: #50090a; }
+  :is(:root, .product, .storefront-shell, .hero, .hero-thumb, .bento-tile):is([data-set-color="red"], [data-set-color="red-white"]) { --atmosphere-pigment: #50090a; }
   :is(:root, .product, .storefront-shell, .hero, .hero-thumb, .bento-tile)[data-set-color="black"] { --atmosphere-pigment: #17171b; }
-  :is(:root, .product, .storefront-shell, .hero, .hero-thumb, .bento-tile)[data-set-color="green"] { --atmosphere-pigment: #0a3522; }
+  :is(:root, .product, .storefront-shell, .hero, .hero-thumb, .bento-tile):is([data-set-color="green"], [data-set-color="red-green"]) { --atmosphere-pigment: #0a3522; }
   :is(:root, .product, .storefront-shell, .hero, .hero-thumb, .bento-tile)[data-set-color="blue"] { --atmosphere-pigment: #0a2450; }
   :is(:root, .product, .storefront-shell, .hero, .hero-thumb, .bento-tile)[data-set-color="purple"] { --atmosphere-pigment: #331541; }
   :is(:root, .product, .storefront-shell, .hero, .hero-thumb, .bento-tile)[data-set-color="amber"] { --atmosphere-pigment: #513008; }

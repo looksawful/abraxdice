@@ -87,7 +87,7 @@ export default function ProductMediaGallery({ product, children }: { product: Re
           <div className={'product-detail-main ' + styles.stage}>
             {representation.kind === 'model' ? <PrototypeDie key={representation.modelId} model={representation.modelId}
               color={bodyColors.find(color => color.id === product.config.style.bodyColor)!.preview}
-              clear={product.config.style.bodyColor === 'clear'} ink={product.config.style.numeralColor}
+              bodyColor={product.config.style.bodyColor} clear={product.config.style.bodyColor === 'clear'} ink={product.config.style.numeralColor}
               filler={product.config.style.filler} fallback={mediaUrl(representation.poster)}
               label={scope.toUpperCase() + ' · ' + representation.shapeName} /> : <p className={styles.missingModel}>{productCopy.modelUnavailable}</p>}
           </div>

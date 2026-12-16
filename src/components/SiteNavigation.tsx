@@ -23,7 +23,7 @@ const links = [
   { href: '/#about', label: about.title, Icon: InformationCircleIcon },
   { href: '/contacts', label: contactsTitle, Icon: EnvelopeIcon },
 ] as const;
-const dockLinks = [links[0], { href: '/cart', label: topbarCopy.cart, Icon: ShoppingBagIcon }, links[2], links[4]] as const;
+const dockLinks = [links[0], links[4], links[2], { href: '/cart', label: topbarCopy.cart, Icon: ShoppingBagIcon }] as const;
 
 export function NavigationEmblem() {
   return <img src={mediaUrl('/brand/packaging/abrax-emblem-white.svg')} width={573} height={488} alt="" />;
@@ -61,24 +61,23 @@ export function DesktopSidebar({ path, collapsed, onToggle, actionRef }: {
   </aside>;
 }
 
-export function MobileDock({ path, open, onToggle, onNavigate }: {
-  path: string;
-  open: boolean;
-  onToggle: (trigger: HTMLButtonElement) => void;
-  onNavigate?: () => void;
-}) {
+export function MobileMenuTrigger({ open = false, onToggle }: { open?: boolean; onToggle: (trigger: HTMLButtonElement) => void }) {
+  return <button className={'mobile-menu-trigger' + (open ? ' topbar-menu-close' : '')} type="button"
+    aria-label={open ? navigationCopy.closeMenu : navigationCopy.menu}
+    aria-haspopup="dialog" aria-controls="site-menu" aria-expanded={open}
+    onClick={event => onToggle(event.currentTarget)}>
+    <span className="mobile-dock-emblem"><NavigationEmblem /></span>
+  </button>;
+}
+
+export function MobileDock({ path, onNavigate }: { path: string; onNavigate?: () => void }) {
   const link = ({ href, label, Icon }: (typeof dockLinks)[number]) => <Link key={href} href={href} onClick={onNavigate}
     aria-label={label} aria-current={path === href ? 'page' : undefined}>
     <Icon className="icon" aria-hidden="true" /><span>{label}</span>
   </Link>;
   return <nav className="mobile-dock" aria-label={navigationCopy.mainLabel}>
     {dockLinks.slice(0, 2).map(link)}
-    <button className={'mobile-dock-trigger' + (open ? ' topbar-menu-close' : '')} type="button"
-      aria-label={open ? navigationCopy.closeMenu : navigationCopy.menu}
-      aria-haspopup="dialog" aria-controls="site-menu" aria-expanded={open}
-      onClick={event => onToggle(event.currentTarget)}>
-      <span className="mobile-dock-emblem"><NavigationEmblem /></span>
-    </button>
+    <span className="mobile-dock-emblem mobile-dock-mark" aria-hidden="true"><NavigationEmblem /></span>
     {dockLinks.slice(2).map(link)}
   </nav>;
 }

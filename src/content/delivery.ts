@@ -17,7 +17,7 @@ const costNote = 'Стоимость доставки рассчитываетс
 export const pickupMap = {
   latitude: 55.706812,
   longitude: 37.514546,
-  get embed() { return 'https://yandex.ru/map-widget/v1/?ll=' + this.longitude + '%2C' + this.latitude + '&z=18&pt=' + this.longitude + '%2C' + this.latitude + '%2Cpm2rdm4&lang=ru_RU'; },
+  image: '/media/pickup-map.svg',
   get directions() { return 'https://yandex.ru/maps/?l=map&pt=' + this.longitude + '%2C' + this.latitude + '&z=18'; },
 } as const;
 
@@ -48,11 +48,9 @@ export const deliveryCopy = {
   "addressTitle": "Самовывоз",
   "address": pickupAddress + ". Время и точку встречи согласуем в Telegram.",
   "mapCaption": `${pickup.metro} · выход № ${pickup.exit}`,
-  "openMap": "Открыть на карте",
+  "openMap": "Открыть в Яндекс Картах",
   "conditionsTitle": "Условия доставки",
   "conditions": courier.name + ". Стоимость и срок уточним при заказе.",
-  "mapActivate": "Управлять картой",
-  "mapDeactivate": "Отключить управление картой",
   "mapTitle": pickupLocation,
   "legacyLink": "Перейти к доставке"
 };

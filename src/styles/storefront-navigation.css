@@ -3,7 +3,6 @@
   .storefront-shell {
     --dock-inset: max(.75rem, env(safe-area-inset-bottom));
     --dock-height: 5.25rem;
-    --dock-radius: 1.25rem;
     grid-template-areas: "notice" "content" "dock";
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
@@ -32,10 +31,10 @@
     .storefront-shell { --dock-height: 3.125rem; }
     .storefront-shell .mobile-dock a { min-block-size: 2.75rem; }
     .storefront-shell .mobile-dock-emblem { inline-size: 2.75rem; }
-    .storefront-shell .mobile-dock::before { inset-block-start: .5rem; }
   }
   .mobile-dock {
     position: relative;
+    z-index: 1;
     isolation: isolate;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -49,10 +48,10 @@
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 1.5rem 0 0;
-    border: var(--border-default);
-    border-radius: var(--dock-radius);
-    background: var(--clr-surface-base);
+    inset: auto calc(-1 * var(--page-panel-inset, .75rem)) calc(-1 * var(--dock-inset));
+    block-size: calc(100% + var(--dock-inset) + 1.5rem);
+    background: linear-gradient(to bottom, transparent, var(--clr-page-depth) 1.5rem);
+    pointer-events: none;
   }
   .mobile-dock a {
     display: grid;
@@ -69,25 +68,29 @@
   }
   .mobile-dock .icon { --icon-size: 1.25rem; color: var(--clr-white); }
   .mobile-dock a[aria-current] { color: var(--clr-white); font-weight: var(--fw-semibold); }
-  .mobile-dock-trigger, .home-drawer .mobile-dock-trigger {
+  .mobile-dock-mark { align-self: center; justify-self: center; }
+  .storefront-shell .mobile-menu-trigger {
     display: grid;
-    position: relative;
-    inset: auto;
-    align-self: start;
-    justify-self: stretch;
-    justify-items: center;
-    inline-size: 100%;
+    place-items: center;
+    position: fixed;
+    z-index: 5;
+    inset: max(.75rem, env(safe-area-inset-top)) max(var(--page-panel-inset), env(safe-area-inset-right)) auto auto;
+    inline-size: auto;
     block-size: auto;
     padding: 0;
-    background: transparent;
     border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
   }
+  .storefront-shell:has([data-hero-inspector]) > .mobile-menu-trigger { visibility: hidden; }
+  .home-drawer-panel { scroll-padding-block-start: 4rem; }
   .mobile-dock-emblem {
     display: grid;
     place-items: center;
     inline-size: clamp(2.75rem, 14vi, 3.375rem);
     aspect-ratio: 1;
-    border: var(--border-default);
+    border: 0;
     border-radius: 50%;
     background: var(--atmosphere-pigment);
   }
@@ -164,7 +167,7 @@
     }
     .storefront-shell[data-sidebar-collapsed] { --sidebar-width: 4.5rem; }
     .storefront-shell > .cookie-notice-slot { padding: .75rem 0 0; }
-    .storefront-shell > .mobile-dock { display: none; }
+    .storefront-shell > :is(.mobile-dock, .mobile-menu-trigger) { display: none; }
     .site-constructor { --constructor-panel-edge: .75rem; }
     .site-constructor > .storefront-scroll, .site-constructor > .cookie-notice-slot {
       margin-inline-end: var(--constructor-panel-edge);

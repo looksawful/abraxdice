@@ -112,7 +112,7 @@ test('confirmed material options round trip as stable configurations',()=>{
   Object.assign(draft.style,{bodyColor:color.id,numeralColor:ink.id,filler});
   assert.deepEqual(readSetDraft(JSON.stringify(draft)),draft);
   assert.ok(describeSet(draft).includes(ink.name));
-  assert.equal(priceForSet(draft),filler==='none'?70000:140000);
+  assert.equal(priceForSet(draft),140000);
  }
 });
 
@@ -126,8 +126,8 @@ test('every filler including the four glitter colors has a valid local preview i
 
 import { availableBodyColors, availableFillers, getDiceShapes, getEngravedSetModel, numeralFonts } from '../src/lib/setPrototype.ts';
 
-test('only seven approved body colors are offered; deferred draft and cart colors remain readable',()=>{
- const approved=['amber','black','blue','clear','green','purple','red'];
+test('only approved solid and two-tone body colors are offered; deferred draft and cart colors remain readable',()=>{
+ const approved=['amber','black','blue','clear','green','purple','red','red-green','red-white'];
  assert.deepEqual(availableBodyColors.map(c=>c.id).sort(),approved);
  for(const id of ['water-blue','water-turquoise','yellow','brown','warm-red']){
   const draft=createSetDraft();draft.style.bodyColor=id;
@@ -137,7 +137,11 @@ test('only seven approved body colors are offered; deferred draft and cart color
  }
  const neutral=createSetDraft();neutral.style.bodyColor='clear';
  assert.equal(canConfigureSet(neutral),true);
- assert.equal(availableBodyColors.find(c=>c.id==='clear').opaque,true);
+ for(const id of ['red-white','red-green']) {
+  const draft=createSetDraft();draft.style.bodyColor=id;
+  assert.equal(canConfigureSet(draft),true);
+  assert.equal(readSetDraft(JSON.stringify(draft)).style.bodyColor,id);
+ }
 });
 
 test('only approved fillers are offered while retired configurations remain readable', () => {

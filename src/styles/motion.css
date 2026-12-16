@@ -1,8 +1,6 @@
 /* Static-first: decorative motion is opt-in. */
 @layer motion {
   @media (prefers-reduced-motion: no-preference) {
-    .delivery-map-activate:active span { transform: scale(0.98)
-    }
     .button {
         transition: color var(--duration-control), background-color var(--duration-control), transform var(--duration-control) var(--ease-standard)
     }

@@ -4,13 +4,15 @@ import { diceTypes, type DiceType } from './catalog.ts';
 // Physical choices and provisional on-screen optics share stable IDs.
 // Only these colors are currently offered. Preserve retired IDs for saved configurations.
 export const availableBodyColors = [
-  { id: 'black', name: 'Чёрный', swatch: '#000000', preview: '#333438', shell: '#000000', previewSwatch: '#000000', tint: '#55515e', rim: [.78,.87,1], thumbnail: 'black' },
+  { id: 'black', name: 'Чёрный', swatch: '#000000', preview: '#333438', shell: '#000000', previewSwatch: '#000000', tint: '#85818a', rim: [.78,.87,1], thumbnail: 'black' },
   { id: 'green', name: 'Зелёный', swatch: '#196641', preview: '#186b45', shell: '#196641', previewSwatch: '#1E6542', tint: '#58d096', rim: [.38,1,.66], thumbnail: 'green' },
   { id: 'red', name: 'Красный', swatch: '#a62d35', preview: '#a62d35', shell: '#A62D35', previewSwatch: '#A52F37', tint: '#dc5965', rim: [1,.39,.36], thumbnail: 'red' },
   { id: 'blue', name: 'Синий', swatch: '#215ba8', preview: '#245da9', shell: '#215BA8', previewSwatch: '#205DA6', tint: '#6aa7ed', rim: [.37,.67,1], thumbnail: 'blue' },
   { id: 'purple', name: 'Фиолетовый', swatch: '#70468b', preview: '#70468b', shell: '#70468b', previewSwatch: '#6F488A', tint: '#b18bce', rim: [.68,.4,1], thumbnail: 'purple' },
   { id: 'amber', name: 'Янтарный', swatch: '#c48625', preview: '#c48625', shell: '#c48625', previewSwatch: '#C3862E', tint: '#efbf79', rim: [1,.68,.33], thumbnail: 'amber' },
-  { id: 'clear', name: 'Бесцветный', swatch: '#c8ced2', preview: '#d7dfe4', shell: '#c8ced2', previewSwatch: '#C8CED2', tint: '#e5e6e8', rim: [1,1,1], thumbnail: 'black', opaque: true },
+  { id: 'clear', name: 'Бесцветный', swatch: '#c8ced2', preview: '#d7dfe4', shell: '#c8ced2', previewSwatch: '#C8CED2', tint: '#fafafa', rim: [1,1,1], thumbnail: 'black' },
+  { id: 'red-white', name: 'Красно-белый', swatch: '#a62d35', preview: '#a62d35', shell: '#A62D36', previewSwatch: 'linear-gradient(135deg,#a62d35 43%,#f1e8e4 57%)', tint: '#dc5965', rim: [1,.68,.67], thumbnail: 'red' },
+  { id: 'red-green', name: 'Красно-зелёный', swatch: '#196641', preview: '#a62d35', shell: '#A62D37', previewSwatch: 'linear-gradient(135deg,#a62d35 43%,#196641 57%)', tint: '#dc5965', rim: [.73,1,.75], thumbnail: 'green' },
 ] as const;
 export const bodyColors = [
   ...availableBodyColors,
@@ -262,7 +264,7 @@ export function sameSet(a: SetConfiguration, b: SetConfiguration): boolean {
 }
 export type SetPricing = { base: number; fillerPerDie: Record<Exclude<Filler, 'none'>, number> };
 // Preview values in kopecks, awaiting the seller's real price list. Never an accepted order quote.
-export const previewSetPricing: SetPricing = { base: 70000, fillerPerDie: { glow: 10000, moss: 10000, glass: 10000, foil: 10000, glitter: 10000, 'black-streaks': 10000, 'white-streaks': 10000, stones: 10000, 'glitter-red': 10000, 'glitter-green': 10000, 'glitter-rainbow': 10000, 'glitter-clear': 10000 } };
+export const previewSetPricing: SetPricing = { base: 140000, fillerPerDie: { glow: 0, moss: 0, glass: 0, foil: 0, glitter: 0, 'black-streaks': 0, 'white-streaks': 0, stones: 0, 'glitter-red': 0, 'glitter-green': 0, 'glitter-rainbow': 0, 'glitter-clear': 0 } };
 export function priceForSet(configuration: SetConfiguration, pricing: SetPricing = previewSetPricing): number {
   return pricing.base + (configuration.style.filler === 'none' ? 0 : diceTypes.length * pricing.fillerPerDie[configuration.style.filler]);
 }
@@ -272,7 +274,7 @@ export function describeSet(configuration: SetConfiguration): string {
     numeralColors.find(item => item.id === numeralColor)?.name, fillers.find(item => item.id === filler)?.name,
     ...diceTypes.filter(diceType => getDiceShapes(diceType).length > 1).map(diceType => diceType.toUpperCase() + ': ' + getDiceShapes(diceType).find(shape => shape.id === configuration.forms[diceType])?.name)].join(' · ');
 }
-export const formatSetPrice = (kopecks: number) => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(kopecks / 100);
+export const formatSetPrice = (kopecks: number, minimum = false) => (minimum ? "от " : "") + new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(kopecks / 100);
 export type ReadyMadeSet = Readonly<{ id: string; title: string; config: Readonly<{ schemaVersion: typeof SET_CONFIGURATION_VERSION; forms: Readonly<DiceForms>; style: Readonly<SetStyle> }>; stockQuantity: number | null; priceKopecks: number; dice: readonly DiceType[]; photo: (typeof launchSets)[number]['photo'] }>;
 
 /** The 3D configuration is a visual reference, not the maker's recipe. */
@@ -286,7 +288,7 @@ export const readyMadeSets: readonly ReadyMadeSet[] = launchSets.map(set => ({
   config: Object.freeze({
     schemaVersion: SET_CONFIGURATION_VERSION,
     forms: Object.freeze({ ...originalSetForms }),
-    style: Object.freeze({ material: 'resin', bodyColor: set.accent, numeralFont: 'nova-flat', numeralColor: 'gold', filler: 'none' } as const),
+    style: Object.freeze({ material: 'resin', bodyColor: set.id === 'red-white' || set.id === 'red-green' ? set.id : set.accent, numeralFont: 'nova-flat', numeralColor: 'gold', filler: 'none' } as const),
   }),
 }));
 

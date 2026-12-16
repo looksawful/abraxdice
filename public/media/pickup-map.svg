@@ -1,0 +1,26 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" role="img" aria-labelledby="title desc">
+<title id="title">Схема выхода № 4 метро «Ломоносовский проспект»</title>
+<desc id="desc">Выход отмечен на северо-западной стороне Мичуринского проспекта, к северо-востоку от его пересечения с Ломоносовским проспектом.</desc>
+<defs><pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#39413f" stroke-opacity=".32"/></pattern></defs>
+<path fill="#171c1b" d="M0 0h1000v620H0z"/>
+<path fill="url(#grid)" d="M0 0h1000v620H0z"/>
+<path fill="#263930" d="M212 0h788v88L372 391 173 190z"/>
+<path fill="none" stroke="#4b6253" stroke-width="2" d="M258 0l-36 113 176 225M370 0l222 249M420 103l312 72"/>
+<path fill="none" stroke="#2c3433" stroke-width="2" d="M0 249l159 133-152 62M528 620l-95-105 288-145 279 102M790 279l210 118M782 620l-105-187"/>
+<path d="M-20 177L439 625M130 620L1040 177" fill="none" stroke="#67726e" stroke-width="91"/>
+<path d="M-20 177L439 625M130 620L1040 177" fill="none" stroke="#414b48" stroke-width="83"/>
+<path d="M-20 177L439 625M130 620L1040 177" fill="none" stroke="#9ba8a2" stroke-width="2" stroke-dasharray="11 12" opacity=".65"/>
+<g fill="#e1e9e4" font-family="Arial, sans-serif" font-size="29" font-weight="600" letter-spacing=".35">
+<text x="109" y="302" transform="rotate(44 109 302)">Ломоносовский просп.</text>
+<text x="672" y="348" transform="rotate(-26 672 348)">Мичуринский просп.</text>
+</g>
+<g transform="translate(510 302)">
+<circle r="38" fill="#f3d9b6" opacity=".16"/>
+<circle r="28" fill="#f3d9b6"/>
+<text y="10" text-anchor="middle" fill="#272019" font-family="Arial, sans-serif" font-size="31" font-weight="700">4</text>
+</g>
+<g fill="#e1e9e4" font-family="Arial, sans-serif" font-size="27">
+<text x="38" y="57" letter-spacing="1.5">СХЕМА САМОВЫВОЗА</text>
+<text x="510" y="242" text-anchor="middle" font-weight="700">Выход № 4</text>
+</g>
+</svg>

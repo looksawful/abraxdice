@@ -73,7 +73,8 @@ export default function CartView() {
     setCheckout(next);
   }
   const title = showingCheckout || (previewState && previewState !== 'loading') ? cartCopy.checkout : topbarCopy.cart;
-  return <section className="wrapper cart-page stack">
+  const focusedState = Boolean(previewState || !ready || !items.length);
+  return <section className="wrapper cart-page stack" data-cart-focused={focusedState ? '' : undefined}>
     {showingCheckout && !previewState && <button className="cart-back" type="button" onClick={() => goToCheckout(false)}><ChevronLeft className="icon" aria-hidden="true" />{cartCopy.back}</button>}
     <h1 className="page-title" ref={headingRef} tabIndex={-1}>{title}</h1>
     {ready && persistence !== 'local' && <p className="checkout-note" role="status">{persistence === 'session' ? cartCopy.session : cartCopy.memory}</p>}
@@ -106,7 +107,7 @@ export default function CartView() {
         const description = product?.title ?? describeSet(item.config);
         return <article className="cart-entry" key={item.id} data-cart-id={item.id}>
         <div className="cart-entry-media"><img src={mediaUrl(product?.photo.src ?? setThumbnail('d20', item.config))} alt={product?.title ?? productCopy.d20Alt} width={160} height={160} /></div>
-        <div className="stack cart-entry-copy"><div className="cart-entry-title"><h2>{product?.title ?? productCopy.setTitle}</h2>{!product && <Link className="cart-icon" href={'/constructor?edit=' + encodeURIComponent(item.id)} aria-label={cartCopy.editPrefix + describeSet(item.config)}><Pencil className="icon" aria-hidden="true" /></Link>}</div><p>{product ? (product.dice.length === 6 ? productCopy.setSix : productCopy.setTitle) : description}</p><p className="cart-price">{formatSetPrice(cartSetPrice(item))}{cartCopy.perSet}</p></div>
+        <div className="stack cart-entry-copy"><div className="cart-entry-title"><h2>{product?.title ?? productCopy.setTitle}</h2>{!product && <Link className="cart-icon" href={'/constructor?edit=' + encodeURIComponent(item.id)} aria-label={cartCopy.editPrefix + describeSet(item.config)}><Pencil className="icon" aria-hidden="true" /></Link>}</div><p>{product ? (product.dice.length === 6 ? productCopy.setSix : productCopy.setTitle) : description}</p><p className="cart-price">{formatSetPrice(cartSetPrice(item), !product)}{cartCopy.perSet}</p></div>
         <div className="cart-entry-actions">
           <div className="quantity cluster" aria-label={cartCopy.quantityPrefix + description}><button type="button" aria-label={cartCopy.decrease} onClick={() => change(item.id, -1)}><Minus className="icon" aria-hidden="true" /></button><span aria-live="polite">{item.quantity}</span><button type="button" aria-label={cartCopy.increase} disabled={item.quantity >= 99} onClick={() => change(item.id, 1)}><Plus className="icon" aria-hidden="true" /></button></div>
           <button type="button" className="cart-icon" aria-label={cartCopy.removePrefix + description} onClick={() => remove(item.id)}><X className="icon" aria-hidden="true" /></button>
@@ -115,7 +116,7 @@ export default function CartView() {
       <aside className="cart-summary stack" aria-labelledby="cart-total-heading">
         <div className="cart-pricing stack">
           <h2 id="cart-total-heading">{cartCopy.total}</h2>
-          <p className="cart-total" aria-live="polite">{formatSetPrice(total)}</p>
+          <p className="cart-total" aria-live="polite">{formatSetPrice(total, items.some(item => !cartReadySet(item)))}</p>
           <p className="checkout-note">{cartCopy.deliverySeparate} {!showingCheckout && <Link href="/delivery">{deliveryTitle}</Link>}</p>
           {!showingCheckout && <p className="checkout-note">{isPagesReview ? checkoutDemoCopy.disabledCart : cartCopy.notOpen}</p>}
         </div>

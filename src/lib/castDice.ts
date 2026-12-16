@@ -8,14 +8,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import type { DiceConfig } from './catalog';
-import { bodyColors, availableBodyColors, numeralColors, setModelUrl, type CastShell, type NumeralColor } from './setPrototype.ts';
+import { bodyColors, numeralColors, setModelUrl, type CastShell, type NumeralColor } from './setPrototype.ts';
 import { rimFilters } from './rimLight';
 import { acquireCastFinish } from './bakedFinish.ts';
 import { buildFoilInclusions, foilClusterCount, foilFacetsPerCluster } from './foilInclusions.ts';
 
-import { numeralDissolve, numeralHighlight, numeralUniforms, pigmentRefraction, pigmentUniforms } from './diceTransitionShaders';
+import { numeralDissolve, numeralHighlight, numeralUniforms, pigmentRefraction, pigmentUniforms, resinMarbleField } from './diceTransitionShaders';
 
-const opaqueShell = availableBodyColors.find(color=>color.id==='clear')!.shell;
 const castTints = Object.fromEntries(bodyColors.map(color => [color.shell,color.tint])) as Record<CastShell,string>;
 
 const redTint = new Color(castTints['#A62D35']);
@@ -211,10 +210,11 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
   const foil = { value: 0 };
   const foilTriangles = { value: null as DataTexture | null };
   const foilBounds = { value: new Float32Array(foilClusterCount*4) };
-  const opaqueBody = { value: 0 }, opaqueColor = { value: new Color(opaqueShell) };
+  const marble = { value: new Vector3() };
+  const marbleProfile = (shell: CastShell) => shell === '#A62D36' ? new Vector3(1,0,0) : shell === '#A62D37' ? new Vector3(0,1,0) : new Vector3();
   const paint = {
     uNextTint: { value: new Color() },
-    uNextOpaqueBody: { value: 0 },
+    uNextMarble: { value: new Vector3() },
     uNextBlackBody: { value: 0 },
     uNextDye: { value: new Vector3() },
     uNextRim: { value: new Vector3() },
@@ -229,12 +229,11 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
     shader.uniforms.uRimFilter = { value: rimFilter };
     shader.uniforms.uDyeDensity = { value: dyeDensity };
     shader.uniforms.uCastScale = { value: castScale };
-    shader.uniforms.uOpaqueBody = opaqueBody;
+    shader.uniforms.uMarble = marble;
     shader.uniforms.uBlackBody = blackBody;
     shader.uniforms.uFoil = foil;
     shader.uniforms.uFoilTriangles = foilTriangles;
     shader.uniforms.uFoilBounds = foilBounds;
-    shader.uniforms.uOpaqueColor = opaqueColor;
     if (animated) Object.assign(shader.uniforms, paint);
     shader.vertexShader = 'varying vec3 vCastPosition;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nvCastPosition = position;',
@@ -246,14 +245,15 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
       uniform vec3 uRimFilter;
       uniform vec3 uDyeDensity;
       uniform float uCastScale;
-      uniform float uOpaqueBody;
+      uniform vec3 uMarble;
       uniform float uBlackBody;
       uniform float uFoil;
       uniform sampler2D uFoilTriangles;
       uniform vec4 uFoilBounds[${foilClusterCount}];
-      uniform vec3 uOpaqueColor;
-      ${animated ? 'uniform float uNextOpaqueBody; uniform float uNextBlackBody;' : ''}
+      ${animated ? 'uniform vec3 uNextMarble; uniform float uNextBlackBody;' : ''}
       ${animated ? pigmentUniforms : ''}
+
+      ${resinMarbleField}
 
       float pathThroughCast(vec3 start, vec3 ray) {
         float distance = 4.0;
@@ -349,8 +349,9 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
         `)
     ).replace('#include <color_fragment>', `
       #include <color_fragment>
-      float castOpaque = ${animated ? 'mix(uOpaqueBody, uNextOpaqueBody, uPaintFlow)' : 'uOpaqueBody'};
-      diffuseColor.rgb = mix(diffuseColor.rgb, uOpaqueColor, castOpaque);
+      vec3 marbleMode = ${animated ? 'mix(uMarble, uNextMarble, uPaintFlow)' : 'uMarble'};
+      float whiteVein = marbleMode.x * resinMarble(vCastPosition / uCastScale);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82,.74,.72), whiteVein);
       float blackBody = ${animated ? 'mix(uBlackBody, uNextBlackBody, uPaintFlow)' : 'uBlackBody'};
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.060, .063, .067), blackBody);
     `).replace('#include <roughnessmap_fragment>', `
@@ -371,6 +372,14 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
         vec3 dyeDensity = uDyeDensity;
         float seam = 0.;
         ${animated ? pigmentRefraction : ''}
+        if (marbleMode.x + marbleMode.y > .001) {
+          vec3 travel = ray * material.thickness;
+          float pour = .44 * resinMarble((p + travel * .17) / uCastScale)
+            + .35 * resinMarble((p + travel * .49) / uCastScale)
+            + .21 * resinMarble((p + travel * .83) / uCastScale);
+          material.attenuationColor = mix(material.attenuationColor, vec3(.90,.82,.80), pour * marbleMode.x);
+          material.attenuationColor = mix(material.attenuationColor, vec3(.15,.64,.32), pour * marbleMode.y);
+        }
         float opticalDepth = material.thickness / material.attenuationDistance;
         float haze = 1.0 - exp(-opticalDepth * 0.22);
         float castModelScale = length(modelMatrix[0].xyz);
@@ -379,11 +388,21 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
         vec4 transmitted =`).replace('n, v, material.roughness,', 'n, v, transmissionRoughness,')
         .replace('material.transmissionAlpha = mix', `
           float stain = 0.0;
+          float marbleStain = 0.0;
           for (int step = 0; step < 6; step++) {
             vec3 point = p + ray * material.thickness * ((float(step) + 0.5) / 6.0);
-            stain += dyeConcentration(point / uCastScale);
+            float concentration = dyeConcentration(point / uCastScale);
+            stain += concentration;
+            if (marbleMode.x + marbleMode.y > .001) {
+              float phase = resinMarble(point / uCastScale);
+              marbleStain += concentration * phase;
+            }
           }
-          transmitted.rgb *= exp(-opticalDepth * (stain / 6.0) * dyeDensity) * (1.0 - .22 * seam);
+          vec3 secondDensity = mix(dyeDensity, vec3(.18,.36,1.40), marbleMode.x);
+          secondDensity = mix(secondDensity, vec3(2.85,.40,1.65), marbleMode.y);
+          vec3 absorbed = ((stain - marbleStain) * dyeDensity + marbleStain * secondDensity) / 6.0;
+          transmitted.rgb *= exp(-opticalDepth * absorbed) * (1.0 - .22 * seam);
+          transmitted.rgb = mix(transmitted.rgb, vec3(.73,.65,.63), whiteVein * .34);
           vec3 start = p / uCastScale;
           float path = material.thickness / uCastScale;
           vec3 light = normalize(toLocal * vec3(-0.8, 0.6, 0.25));
@@ -398,8 +417,8 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
           // An internal glint stays legible even where the transmitted background is dark.
           vec3 bubbleLight = 0.10 * sqrt(material.attenuationColor);
           transmitted.rgb += bubbleLight * bubbles.x;
-          // Keep the color transition smooth while fully suppressing transmitted light in neutral resin.
-          material.transmission *= 1.0 - min(1.0, castOpaque + .90 * blackBody);
+          // Dark and milky areas still transmit light; density carries the tint.
+          material.transmission *= 1.0 - .14 * blackBody - .25 * whiteVein;
                     #ifdef USE_ENVMAP
           if (uFoil > .5) {
             vec3 foilNormal;
@@ -411,7 +430,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
               float grazingFoil = pow(1.-abs(dot(flakeNormal,flakeView)),5.);
               vec3 fresnel = mix(vec3(1.,.687,.283),vec3(1.),grazingFoil);
               // Foil remains near the skin in dense resin, and is darker at depth.
-              float visibility = exp(-foilDepth*(1.1 + 6.*blackBody + 8.*castOpaque));
+              float visibility = exp(-foilDepth*(1.1 + 2.0*blackBody + 2.0*whiteVein));
               transmitted.rgb *= 1.-.78*visibility;
               totalDiffuse *= 1.-.3*visibility;
               totalSpecular += getIBLRadiance(flakeView,flakeNormal,foilRoughness)*fresnel*visibility;
@@ -488,7 +507,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
     engraved: usesEngraving,
     effects,
     paintProgress: paint.uPaintFlow,
-    get bodyOpacity(){return opaqueBody.value},
+    get bodyOpacity(){return .14 * blackBody.value},
     setFoil(enabled: boolean) {
       if (enabled && !foilTriangles.value) {
         const {vertices,bounds} = buildFoilInclusions(planes,castScale,config.shape+':'+(shapeModel??''));
@@ -503,8 +522,8 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
     setShell(shell: CastShell) {
       blackBody.value = shell === '#000000' ? 1 : 0;
       paint.uNextBlackBody.value = blackBody.value;
-      opaqueBody.value = shell === opaqueShell ? 1 : 0;
-      paint.uNextOpaqueBody.value = opaqueBody.value;
+      marble.value.copy(marbleProfile(shell));
+      paint.uNextMarble.value.copy(marble.value);
       const [r, g, b] = rimFilters[shell];
       rimFilter.set(r, g, b);
       setDye(dyeDensity, surface.attenuationColor.set(castTints[shell]));
@@ -513,7 +532,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
     },
     preparePaint(shell: CastShell) {
       paint.uNextBlackBody.value = shell === '#000000' ? 1 : 0;
-      paint.uNextOpaqueBody.value = shell === opaqueShell ? 1 : 0;
+      paint.uNextMarble.value.copy(marbleProfile(shell));
       const [r, g, b] = rimFilters[shell];
       setDye(paint.uNextDye.value, paint.uNextTint.value.set(castTints[shell]));
       paint.uNextRim.value.set(r, g, b);

@@ -1,12 +1,9 @@
-'use client';
-
 import { deliveryCopy, pickupMap } from '@/content/delivery';
 import { contactsCopy, orderTelegram } from '@/content/contacts';
 import OrderContact from './OrderContact';
-import { useState } from 'react';
+import { mediaUrl } from '@/lib/catalogMedia';
 
 export default function DeliveryInfo() {
-  const [mapActive, setMapActive] = useState(false);
   return <section id="delivery" className="wrapper section delivery-info" aria-labelledby="delivery-title">
     <div className="delivery-copy stack">
       <div className="prose">
@@ -21,23 +18,13 @@ export default function DeliveryInfo() {
       </div>
     </div>
     <div className="delivery-map">
-      <div className="delivery-map-frame" data-active={mapActive ? 'true' : 'false'}>
-        <button type="button" className="delivery-map-activate" aria-pressed={mapActive}
-          onClick={() => setMapActive(active => !active)}
-          onKeyDown={event => {
-            if (event.key === 'Escape' && mapActive) {
-              event.preventDefault();
-              setMapActive(false);
-            }
-          }}>
-          {mapActive ? deliveryCopy.mapDeactivate : deliveryCopy.mapActivate}
-        </button>
-        <iframe title={deliveryCopy.mapTitle}
-          src={pickupMap.embed}
-          loading="lazy" tabIndex={mapActive ? 0 : -1} referrerPolicy="strict-origin-when-cross-origin" />
+      <div className="delivery-map-frame">
+        <img src={mediaUrl(pickupMap.image)} alt={deliveryCopy.mapTitle} width={1000} height={620}
+          loading="lazy" decoding="async" />
       </div>
       <div className="delivery-map-caption">
-        <span>{deliveryCopy.mapCaption}</span>{' · '}<a href={pickupMap.directions}>{deliveryCopy.openMap}</a>
+        <span>{deliveryCopy.mapCaption}</span>
+        <a href={pickupMap.directions} target="_blank" rel="noopener noreferrer">{deliveryCopy.openMap}</a>
       </div>
     </div>
   </section>;

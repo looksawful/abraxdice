@@ -61,7 +61,7 @@ export const sampleSeries = {
   'launch-amber': launchSeries('Янтарный', 'amber', 'amber'),
   'launch-black': launchSeries('Чёрный', 'black', 'black'),
   'launch-blue': launchSeries('Синий', 'blue', 'blue'),
-  'launch-red-white': launchSeries('Красно-белый', 'red-white', 'red'),
+  'launch-red-white': launchSeries('Красно-белый', 'red-white', 'red-white'),
   'blue-nova-white': series('Синие кубики с белыми цифрами', 'seven-dice-visible', {
     bodyColor: observed('blue'), numeralFont: observed('nova-flat'), numeralColor: observed('white'), filler: unknown,
   }, 'Синий просвет сквозь плотный корпус. Белая краска по виду; точный состав и наличие наполнителя не подтверждены.'),
