@@ -80,6 +80,14 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
     const exists = selector => until('!!document.querySelector('+JSON.stringify(selector)+')');
     const absent = selector => until('!document.querySelector('+JSON.stringify(selector)+')');
     const viewport = (width,height=900) => send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    const setHeroColor = async color => {
+      await evaluate('('+((color)=>{
+        const key='abraxdice:set-accent:v1',newValue=color+':gold';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue,storageArea:localStorage}));
+      }).toString()+')('+JSON.stringify(color)+')');
+      await until('document.querySelector(".hero")?.dataset.setColor==='+JSON.stringify(color));
+    };
     async function open(route) {
       const url=new URL(route,base);
       await send('Page.navigate',{url:url.href});
@@ -349,8 +357,8 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       const check=async()=>{await ready();const a=await inspect();assert.ok(a.themeMatches&&a.covers&&a.width*a.height<=360000&&a.opacity==='1'&&a.darkShare>=.60&&a.accentShare>=.03&&a.accentShare<=.35,JSON.stringify(a));return a;};
       await check();
       await evaluate('window.originalAtmosphere=document.querySelector(".grainient-atmosphere"); true');
-      for(const color of ['Зелёный','Синий','Фиолетовый','Красный']){
-        await press(color); await delay(150); await check();
+      for(const color of ['green','blue','purple','red']){
+        await setHeroColor(color); await delay(150); await check();
         assert.equal(await evaluate('window.originalAtmosphere===document.querySelector(".grainient-atmosphere")'),true);
       }
       for(const width of [1440,390]){
@@ -619,9 +627,8 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await delay(6500);
       assert.equal(await evaluate('document.querySelector(".hero").dataset.setColor'),initial);
       await evaluate('window.beforeHeroCanvas=document.querySelector(".hero-object canvas")');
-      await press('Зелёный');
-      await until('document.querySelector(".hero").dataset.setColor==="green"');
-      assert.equal(await evaluate('document.querySelector(".hero-thumb[aria-pressed=true]").dataset.setColor'),'green');
+      await setHeroColor('green');
+      assert.equal(await evaluate('document.querySelector(".hero-color-controls").getClientRects().length'),0);
       assert.equal(await evaluate('!window.beforeHeroCanvas || window.beforeHeroCanvas===document.querySelector(".hero-object canvas")'),true);
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     });
