@@ -17,6 +17,7 @@
     display: block;
   }
 
+  .orbit > canvas { pointer-events: auto; touch-action: pan-y; cursor: grab; }
   .orbit > :global(.dice-loader) { display: grid; }
 
   .still img {

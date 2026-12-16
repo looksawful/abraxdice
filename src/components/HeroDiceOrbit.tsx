@@ -58,7 +58,11 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         // Intentional 30 Hz orbit; adapt against its own frame budget.
         const post = createDicePostprocessing(renderer, scene, camera, .76, 1000/30);
         post.settings.distance = false;
-        renderer.domElement.setAttribute('aria-hidden', 'true');
+        const canvas = renderer.domElement;
+        canvas.tabIndex = 0;
+        canvas.setAttribute('role','group');
+        canvas.setAttribute('aria-label','Семь кубиков. Нажмите на кубик или выберите стрелками.');
+        let selected = 5;
         host.append(renderer.domElement);
         scene.add(new three.HemisphereLight(0xffffff, 0xb9b2ad, TWIN_STRIPS.fill));
         scene.environmentIntensity = TWIN_STRIPS.environmentIntensity;
@@ -117,6 +121,52 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
           if (disposed || !ready || reduced.matches || document.hidden || !inView) stop();
           else if (!frame) frame = requestAnimationFrame(tick);
         };
+        const raycaster=new three.Raycaster();
+        const hit=(x:number,y:number)=>{
+          if(!ready)return null;
+          const b=canvas.getBoundingClientRect();
+          raycaster.setFromCamera(new three.Vector2((x-b.left)/b.width*2-1,-((y-b.top)/b.height)*2+1),camera);
+          scene.updateMatrixWorld(true);
+          for(const h of raycaster.intersectObjects(pivots,true)){
+            for(let node:typeof h.object|null=h.object;node;node=node.parent){
+              const index=pivots.indexOf(node as typeof pivots[number]);if(index>=0)return index;
+            }
+          }
+          return null;
+        };
+        const focus=(index:number)=>{
+          selected=index;host.dataset.focusDie=order[index];
+          motion.focusDie(index,reduced.matches,initialPhase);render();
+        };
+        const abort=new AbortController();
+        const listen=(target:EventTarget,type:string,fn:EventListener)=>target.addEventListener(type,fn,{signal:abort.signal});
+        let pointer:{id:number;index:number|null;x:number;y:number}|null=null;
+        listen(canvas,'pointerdown',event=>{
+          const e=event as PointerEvent;
+          if(!ready||e.button!==0||!e.isPrimary||pointer)return;
+          pointer={id:e.pointerId,index:hit(e.clientX,e.clientY),x:e.clientX,y:e.clientY};
+          canvas.setPointerCapture(e.pointerId);
+        });
+        const end=(event:Event)=>{
+          const e=event as PointerEvent,d=pointer;
+          if(!d||e.pointerId!==d.id)return;
+          pointer=null;
+          if(canvas.hasPointerCapture(d.id))canvas.releasePointerCapture(d.id);
+          if(e.type!=='pointerup')return;
+          const dx=e.clientX-d.x,dy=e.clientY-d.y;
+          if(Math.hypot(dx,dy)<8&&d.index!==null)focus(d.index);
+          else if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)){
+            selected=motion.stepGroup(dx<0?1:-1,initialPhase,reduced.matches);host.dataset.focusDie=order[selected];render();
+          }
+        };
+        for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,type,end);
+        listen(window,'blur',()=>{if(pointer){const id=pointer.id;pointer=null;if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}});
+        listen(canvas,'keydown',event=>{
+          const e=event as KeyboardEvent;
+          if(!ready||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+          e.preventDefault();
+          selected=motion.stepGroup(e.key==='ArrowRight'?1:-1,initialPhase,reduced.matches);host.dataset.focusDie=order[selected];render();
+        });
         const size = new ResizeObserver(resize); size.observe(renderer.domElement);
         const visibility = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; schedule(); });
         visibility.observe(host);
@@ -126,6 +176,7 @@ export default function HeroDiceOrbit({ configuration, color }: { configuration:
         document.addEventListener('visibilitychange', schedule);
         cleanup = () => {
           if (repaint.current === updateMaterials) repaint.current = null;
+          abort.abort();
           stop(); size.disconnect(); visibility.disconnect();
           reduced.removeEventListener('change', schedule);
           document.removeEventListener('visibilitychange', schedule);
