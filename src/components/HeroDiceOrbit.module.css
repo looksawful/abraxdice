@@ -51,11 +51,12 @@
   .inspectClose:hover { background: var(--clr-surface-overlay); }
   .inspectInfo {
     position: absolute; inset: auto clamp(.5rem, 3cqi, var(--hero-pad)) var(--hero-pad);
-    max-block-size: 55%; overflow: auto; overscroll-behavior: contain;
+    max-block-size: 65%; overflow: auto; overscroll-behavior: contain;
     scrollbar-width: none;
     display: grid;
-    grid-template: "copy copy" auto "build buy" auto "media media" auto / minmax(0, 1fr) minmax(0, 1fr);
-    row-gap: var(--space-2); column-gap: clamp(.75rem, 3cqi, var(--space-4));
+    grid-template: "copy" auto "actions" auto "media" auto / minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-2) clamp(.75rem, 3cqi, var(--space-4));
     pointer-events: auto;
     margin-inline: auto; padding: var(--space-1);
   }
@@ -67,11 +68,18 @@
   }
   .inspectInfo h2 { font: 400 clamp(1.25rem, 3.2cqi, 2.75rem)/1.1 var(--ff-hero-display); text-wrap: balance; }
   .inspectInfo :global(.inspect-media-copy) p { font-size: clamp(.875rem, 1.9cqi, 1.0625rem); }
-  .inspectInfo :global(.inspect-thumbs) { grid-area: media; --reel-fade-size: clamp(1.5rem, 6cqi, 5rem); }
-  .inspectBuild { grid-area: build; justify-self: start; }
-  .inspectBuy { grid-area: buy; justify-self: end; }
+  .inspectInfo :global(.inspect-thumbs) {
+    grid-area: media; justify-self: center;
+    inline-size: min(100%, clamp(9.75rem, 18cqi, 16rem));
+  }
+  .inspectInfo :global(.inspect-media-actions) {
+    grid-area: actions;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
   .inspectInfo :is(.inspectBuild,.inspectBuy) {
-    justify-content: center; min-inline-size: min(100%, 10rem); max-inline-size: 100%; min-block-size: 3rem;
+    justify-content: center; min-inline-size: 0; max-inline-size: 100%; min-block-size: 3rem;
     padding: var(--space-1) var(--space-2); text-align: center; text-wrap: balance;
     border-radius: var(--radius-button); color: var(--clr-white);
     font-size: clamp(.85rem, 1.65cqi, 1.1rem); line-height: 1.15;
@@ -86,14 +94,16 @@
   }
   .inspectInfo .inspectBuild:hover { background: color-mix(in srgb, var(--hero-pigment), var(--clr-white) 10%); }
   .inspectInfo .inspectBuy:hover { background: var(--clr-surface-overlay); }
-  @container (width >= 58rem) {
+  @container (width >= 41rem) {
     .inspectInfo {
-      grid-template: "build copy buy" auto "media media media" auto / minmax(10rem, 1fr) minmax(0, 2.4fr) minmax(10rem, 1fr);
-      align-items: end;
+      --inspect-media-gap: clamp(1rem, 5cqi, var(--space-4));
+      grid-template: "media copy" 1fr "media actions" 1fr / minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: var(--inspect-media-gap);
+      align-items: start;
     }
-  }
-  @container (height < 34rem) {
-    .inspectInfo { max-block-size: 55%; --inspect-thumbnail: 3.75rem; }
+    .inspectInfo :global(.inspect-thumbs) { justify-self: end; align-self: center; }
+    .inspectInfo :global(.inspect-media-copy) { justify-self: start; align-self: end; text-align: start; }
+    .inspectInfo :global(.inspect-media-actions) { inline-size: min(100%, 23rem); }
   }
   .inspectInfo :global(.inspect-media-dialog) { color: var(--clr-text); background: var(--clr-surface-overlay); padding: var(--space-3); max-inline-size: calc(100vw - 2rem); max-block-size: 90dvh; overflow: auto; }
   .inspectInfo :global(.inspect-media-stage) :is(img,video) { max-inline-size: 100%; max-block-size: 65dvh; object-fit: contain; }

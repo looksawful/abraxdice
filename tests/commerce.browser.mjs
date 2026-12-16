@@ -202,7 +202,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await until('(()=>{const gl=document.querySelector(".grainient-atmosphere").getContext("webgl2"),p=gl.getParameter(gl.CURRENT_PROGRAM);return Math.abs(gl.getUniform(p,gl.getUniformLocation(p,"iTime"))-'+frozen+')>.001})()');
       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     });
-    await journey('Hero inspector keeps an open media strip, responsive CTAs and an Escape exit',async()=>{
+    await journey('Hero inspector keeps a photo grid, responsive CTAs and an Escape exit',async()=>{
       const inspector='[data-hero-inspector]';
       const key=async (key,code)=>{for(const type of ['rawKeyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode:code})};
       for(const width of [1440,768,390,320]){
@@ -210,13 +210,30 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         await until('document.querySelector("[data-hero-orbit]")?.dataset.state==="ready"');
         await evaluate('document.querySelector(".hero-object canvas").focus()');
         await key('Enter',13);await exists(inspector);
-        await until('document.querySelector("[data-hero-inspector] .inspect-thumbs")?.childElementCount>4');
-        const result=await evaluate(`(()=>{const root=document.querySelector('[data-hero-inspector]'),r=root.getBoundingClientRect(),h=root.querySelector('h2').getBoundingClientRect(),x=root.querySelector('header button').getBoundingClientRect(),icon=root.querySelector('header button svg').getBoundingClientRect(),s=root.querySelector('.inspect-thumbs'),p=root.querySelector('[data-inspect-description]').getBoundingClientRect(),a=root.querySelector('[data-inspect-build]'),b=root.querySelector('[data-inspect-buy]');return {r:[r.left,r.right],heading:(h.left+h.right-r.left-r.right)/2,close:x.width,glyphCenter:[(icon.left+icon.right-x.left-x.right)/2,(icon.top+icon.bottom-x.top-x.bottom)/2],gradient:getComputedStyle(root,'::before').backgroundImage,overflow:s.scrollWidth>s.clientWidth,mode:getComputedStyle(s).overflowX,bar:getComputedStyle(s).scrollbarWidth,mask:getComputedStyle(s).maskImage,atStart:s.dataset.canScrollStart,atEnd:s.dataset.canScrollEnd,copy:p.bottom<=s.getBoundingClientRect().top+.5&&!root.textContent.includes('Другие расцветки'),build:a.getAttribute('href'),buy:b.getAttribute('href'),order:b.getBoundingClientRect().left-a.getBoundingClientRect().right>6,details:!!root.querySelector('details')}})()`);
-        assert.ok(Math.abs(result.heading)<2&&result.close>=48&&result.glyphCenter.every(value=>Math.abs(value)<1),JSON.stringify(result));
+        await until('document.querySelector("[data-hero-inspector] .inspect-thumbs")?.childElementCount>0');
+        const result=await evaluate(`(()=>{
+          const root=document.querySelector('[data-hero-inspector]'),h=root.querySelector('h2'),
+            close=root.querySelector('header button').getBoundingClientRect(),
+            icon=root.querySelector('header button svg').getBoundingClientRect(),
+            photos=root.querySelector('.inspect-thumbs'),grid=photos.getBoundingClientRect(),
+            copy=root.querySelector('.inspect-media-copy').getBoundingClientRect(),
+            build=root.querySelector('[data-inspect-build]'),buy=root.querySelector('[data-inspect-buy]');
+          return {die:root.dataset.heroInspector,title:h.textContent,close:close.width,
+            glyphCenter:[(icon.left+icon.right-close.left-close.right)/2,(icon.top+icon.bottom-close.top-close.bottom)/2],
+            gradient:getComputedStyle(root,'::before').backgroundImage,overflow:photos.scrollWidth>photos.clientWidth,
+            columns:getComputedStyle(photos).gridTemplateColumns.split(' ').length,count:photos.childElementCount,
+            noReel:!photos.classList.contains('reel'),
+            mediaLeft:grid.right<=copy.left,mobileStack:copy.bottom<=grid.top,
+            build:build.getAttribute('href'),buy:buy.getAttribute('href'),
+            actionsGap:buy.getBoundingClientRect().left-build.getBoundingClientRect().right,
+            details:!!root.querySelector('details')};
+        })()`);
+        assert.equal(result.title,result.die.toUpperCase());
+        assert.ok(result.close>=48&&result.glyphCenter.every(value=>Math.abs(value)<1),JSON.stringify(result));
         assert.match(result.gradient,/linear-gradient/);
-        assert.ok(result.overflow&&result.mode==='auto'&&result.bar==='none'&&result.copy&&result.order&&!result.details,JSON.stringify(result));
-        assert.match(result.mask,/linear-gradient/);
-        assert.equal(result.atStart,'false');assert.equal(result.atEnd,'true');
+        assert.ok(!result.overflow&&result.columns===3&&result.count<=9&&result.noReel&&!result.details,JSON.stringify(result));
+        assert.ok(width>=768?result.mediaLeft:result.mobileStack,JSON.stringify(result));
+        assert.ok(result.actionsGap>=6,JSON.stringify(result));
         assert.match(result.build,/\/constructor.*heroAccent=/);
         assert.match(result.buy,/\/(product\/?\?item=|catalog)/);
         if(width===1440){
@@ -237,12 +254,8 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
             }
             await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
           };
-          if(width===390){
-            await drag('[data-hero-inspector] .inspect-thumbs',-125,4);
-            await until('document.querySelector("[data-hero-inspector] .inspect-thumbs")?.dataset.canScrollStart === "true"');
-            await exists(inspector);
-            await drag('.hero-object canvas',5,98);
-          }else await drag('[data-hero-inspector] header',5,98);
+          if(width===390)await drag('.hero-object canvas',5,98);
+          else await drag('[data-hero-inspector] header',5,98);
           await send('Emulation.setTouchEmulationEnabled',{enabled:false});
         }else await press('Закрыть изучение кубика');
         await absent(inspector);
