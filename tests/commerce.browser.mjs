@@ -418,7 +418,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
           const opening=document.querySelector('.bento-die').getBoundingClientRect();
           return {counts,named,fits,buttons,overflow:document.documentElement.scrollWidth>innerWidth||grid.scrollWidth>grid.clientWidth+1,clipped:opening.left<r.left||opening.right>r.right};
         }).toString()+')()');
-        assert.deepEqual(result.counts,[3,7,4,4]);
+        assert.deepEqual(result.counts,[2,7,4,4]);
         assert.ok(result.named&&result.fits&&!result.overflow&&!result.clipped&&result.buttons.every(n=>n>=44),JSON.stringify({width,...result}));
       }
     });
@@ -1236,7 +1236,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await sceneUntil('document.querySelector(".scene .die[data-load-state=ready]") || document.querySelector(".scene .die[data-load-state=fallback] img")?.complete');
       assert.ok(await fits());
     };
-    await journey('desktop fillers form a unique three-item grid and keep selection across layouts',async()=>{
+    await journey('desktop fillers form a unique two-item grid and keep selection across layouts',async()=>{
       await reset(1440);
       await open('constructor/?stage=5');await step(5);
       await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics?.fillerLayout==="grid"');
@@ -1252,23 +1252,22 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
               rects:[...root.querySelectorAll('.picker-item')].map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,inside:r.left>=bounds.left&&r.right<=bounds.right+.5&&r.top>=bounds.top&&r.bottom<=bounds.bottom+.5}}),
               overflow:root.scrollHeight>root.clientHeight||root.scrollWidth>root.clientWidth};
           })()`);
-          assert.deepEqual(layout.ids,['none','glow','foil']);
+          assert.deepEqual(layout.ids,['none','foil']);
           assert.equal(layout.overflow,false,`${width}x${height} ${motion}`);
           assert.ok(layout.rects.every(r=>r.inside));
           assert.equal(layout.rects[0].y,layout.rects[1].y);
-          assert.ok(layout.rects[0].x<layout.rects[1].x&&layout.rects[0].y<layout.rects[2].y);
+          assert.ok(layout.rects[0].x<layout.rects[1].x);
         }
       }
-      for(const id of ['none','glow','foil']){
+      for(const id of ['none','foil']){
         await sceneEvaluate('document.getElementById("filler-'+id+'").click()');
         await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==='+JSON.stringify(id));
         assert.equal(await price(),1400);
       }
       await sceneSelect('filler','none');
-      await key('ArrowRight',39);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="glow"');
-      await key('ArrowRight',39);assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'glow');
+      await key('ArrowRight',39);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="foil"');
+      await key('ArrowRight',39);assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'foil');
       await key('ArrowLeft',37);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="none"');
-      await key('ArrowDown',40);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="foil"');
       await key('Home',36);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="none"');
       await key('End',35);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="foil"');
       const point=await evaluate(`(()=>{const r=document.querySelector('.filler-options').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
@@ -1278,7 +1277,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'foil');
       await viewport(1440,900);await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.fillerLayout==="grid"');
       assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler'),'foil');
-      assert.equal(await sceneEvaluate('document.querySelectorAll(".filler-options .picker-item").length'),3);
+      assert.equal(await sceneEvaluate('document.querySelectorAll(".filler-options .picker-item").length'),2);
     });
 
     await journey('mobile dock labels have readable sizes and fit at 320px',async()=>{

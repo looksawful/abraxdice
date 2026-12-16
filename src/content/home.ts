@@ -23,7 +23,7 @@ export const bentoCopy = {
   deliveryTitle: 'Доставка',
   delivery: deliveryCopy.shortMethods,
   fillersTitle: 'Наполнители',
-  fillers: 'Поталь, люминофор или чистая смола.',
+  fillers: 'Поталь или чистая смола.',
   colorsTitle: 'Цвета',
   colors: 'Выбери цвет корпуса.',
   inkLabel: 'Цвет цифр',

@@ -267,7 +267,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
   assert.equal(await evaluate('document.querySelector(".trajectory-controls").hidden'),true);
   assert.equal(await evaluate('document.querySelector(".constructor-scene")?.dataset.activeTrajectory'),'ribbon');
   assert.equal(await evaluate('document.querySelector(".filler-options").dataset.layout'),'grid');
-  assert.equal(await evaluate('document.querySelectorAll(".filler-options .picker-item").length'),3);
+  assert.equal(await evaluate('document.querySelectorAll(".filler-options .picker-item").length'),2);
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".filler-options")).scrollSnapType'),'none');
   assert.equal(await evaluate('document.querySelectorAll(".filler-layout-controls").length'),0);
 
@@ -513,16 +513,16 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
 
   await wheel('.font-scroll',0,120);await stage('filler','.filler-panel');
   assert.equal(await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.groupDirection'),-1);
-  await evaluate('document.getElementById("filler-glow").click()');
-  await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="glow"');
+  await evaluate('document.getElementById("filler-foil").click()');
+  await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="foil"');
   const fillerDie=await evaluate('document.querySelector(".screen").dataset.fillerFocusDie');
   assert.ok(fillerDie,'changing filler starts the review');
   await evaluate('document.querySelector(".filler-options").focus({preventScroll:true})');
-  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
-  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
-  await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="foil"');
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowLeft',code:'ArrowLeft',windowsVirtualKeyCode:37});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowLeft',code:'ArrowLeft',windowsVirtualKeyCode:37});
+  await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="none"');
   assert.equal(await evaluate('document.querySelector(".screen").dataset.fillerFocusDie'),fillerDie);
-  assert.equal(await evaluate('document.querySelector(".filler-options").getAttribute("aria-activedescendant")'),'filler-foil');
+  assert.equal(await evaluate('document.querySelector(".filler-options").getAttribute("aria-activedescendant")'),'filler-none');
   await until(atFront(fillerDie));
   const heldFiller=await evaluate(groupPoses);
   const orientation='JSON.stringify(document.querySelector(".constructor-scene")?.constructorDiagnostics.dice.find(d=>d.shape==='+JSON.stringify(fillerDie)+'&&d.object.visible).object.quaternion.toArray())';
@@ -535,9 +535,9 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
   const departedPhase='(('+poseOf(fillerDie)+'.t%(2*Math.PI)+2*Math.PI)%(2*Math.PI))';
   await until(departedPhase+'>2*Math.PI-.22&&'+departedPhase+'<2*Math.PI-.035');
   const nextFillerDie=await evaluate('(()=>{const slots=document.querySelector(".constructor-scene")?.constructorDiagnostics.dice.slice(0,7);const i=slots.findIndex(d=>d.shape==='+JSON.stringify(fillerDie)+');return slots[(i+1)%7].shape})()');
-  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
-  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
-  await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="glow"');
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  await until('document.querySelector(".constructor-scene")?.constructorDiagnostics.filler==="foil"');
   assert.equal(await evaluate('document.querySelector(".screen").dataset.fillerFocusDie'),nextFillerDie);
   await until(atFront(nextFillerDie));
   console.log('PASS Filler selects the next approaching die after the previous one departs');

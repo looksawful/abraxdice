@@ -145,8 +145,11 @@ test('only approved solid and two-tone body colors are offered; deferred draft a
 });
 
 test('only approved fillers are offered while retired configurations remain readable', () => {
-  assert.deepEqual(availableFillers.map(filler => filler.id), ['none', 'glow', 'foil']);
-  assert.equal(availableFillers.find(filler => filler.id === 'glow').name, 'Люминофор');
+  assert.deepEqual(availableFillers.map(filler => filler.id), ['none', 'foil']);
+  assert.equal(fillers.find(filler => filler.id === 'glow').name, 'Люминофор');
+  const unavailable = createSetDraft();
+  unavailable.style.filler = 'glow';
+  assert.equal(canConfigureSet(unavailable), false);
   for (const { id } of fillers) {
     const draft = createSetDraft();
     draft.style.filler = id;
