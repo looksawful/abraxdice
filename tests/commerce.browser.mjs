@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { stages, sceneCopy, constructorCopy } from '../src/content/constructor.ts';
 import { siteTitle } from '../src/content/common.ts';
 import { mediaForSet } from '../src/lib/catalogMedia.ts';
-import { evaluationValue, cartTotal, waitForValue, localBase } from './browser-assertions.mjs';
+import { evaluationValue, cartTotal, waitForValue, localBase, createBrowserCaseFilter } from './browser-assertions.mjs';
 
 // Run against a running dev server, static preview, or deployed project site.
 // ABRAXDICE_TEST_URL=http://localhost:3000/ npm run test:navigation
@@ -19,8 +19,8 @@ assert.ok(executable, 'Set CHROME_PATH to an installed Chrome/Chromium executabl
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
-  const caseFilter = process.env.ABRAXDICE_TEST_CASE ? new RegExp(process.env.ABRAXDICE_TEST_CASE) : null;
-  const journey = (name, body) => t.test(name, { skip: Boolean(caseFilter && !caseFilter.test(name)) }, body);
+  const selected = createBrowserCaseFilter({ pattern: process.env.ABRAXDICE_TEST_CASE, shard: process.env.ABRAXDICE_TEST_SHARD });
+  const journey = (name, body) => t.test(name, { skip: !selected(name) }, body);
   const base = process.env.ABRAXDICE_TEST_URL || await localBase(t);
   const pagesReview = new URL(base).pathname === '/abraxdice/';
   // Client originals are deliberately local-only; the export must expose their fallback.
