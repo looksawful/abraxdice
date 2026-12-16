@@ -717,12 +717,12 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         if(width===1440){
           await press('О нас');
           await until('location.hash==="#about"');
-          await until('(()=>{const a=document.querySelector("#about").getBoundingClientRect(),s=document.querySelector(".storefront-scroll").getBoundingClientRect();return a.bottom>s.top&&a.top<s.bottom})()');
+          await until('(()=>{const a=document.querySelector("#about")?.getBoundingClientRect(),s=document.querySelector(".storefront-scroll")?.getBoundingClientRect();return !!a&&!!s&&a.bottom>s.top&&a.top<s.bottom})()');
           await press('Наборы');
           await until('location.pathname.endsWith("/catalog/")');
           await evaluate('history.back()');
           await until('location.hash==="#about" && !!document.querySelector(".storefront-scroll")');
-          await until('(()=>{const a=document.querySelector("#about").getBoundingClientRect(),s=document.querySelector(".storefront-scroll").getBoundingClientRect();return a.bottom>s.top&&a.top<s.bottom})()');
+          await until('(()=>{const a=document.querySelector("#about")?.getBoundingClientRect(),s=document.querySelector(".storefront-scroll")?.getBoundingClientRect();return !!a&&!!s&&a.bottom>s.top&&a.top<s.bottom})()');
         }
         await open('');await absent(notice);
       }
