@@ -5,8 +5,8 @@ import { deliveryCopy } from './delivery';
 
 export const hero = {
   "region": "3D-превью набора кубиков",
-  "title": "КУБЫ ДЛЯ НРИ*",
-  "footnote": "* Для Dungeons & Dragons, Pathfinder, Call of Cthulhu и других настольных ролевых игр.",
+  "title": "Магазин кубов",
+  "subtitle": "для настольных ролевых игр",
   "colorControls": "Цвет набора",
   "slideControls": "Выбрать слайд",
   "brand": "ABRAX",

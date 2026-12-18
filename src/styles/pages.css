@@ -85,7 +85,7 @@
     padding-block: clamp(2rem, 10svh, 8rem);
   }
   .not-found-code {
-    font: clamp(6rem, 16vi, 12rem)/1 var(--ff-hero-display);
+    font: var(--fw-heavy) clamp(6rem, 16vi, 12rem)/1 var(--ff-body);
     color: var(--clr-text-muted);
   }
   .not-found > p { max-inline-size: 42ch; }

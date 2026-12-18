@@ -16,10 +16,12 @@
   font-display: swap;
 }
 
-/* Russo One, Cyrillic storefront headings; SIL OFL 1.1. */
+/* Onest, localized landing and Hero headings; SIL OFL 1.1. */
 @font-face {
-  font-family: "Russo One";
-  src: url("./fonts/russo-one.ttf") format("truetype");
+  font-family: Onest;
+  src: url("./fonts/onest-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -70,7 +72,7 @@
     --clr-page-depth: #080909;
     --clr-atmosphere-shade-mobile: var(--clr-page-depth);
     --clr-atmosphere-shade-desktop: #080505;
-    --ff-hero-display: "Russo One", var(--ff-body);
+    --ff-landing-heading: Onest, var(--ff-body);
     --image-star-spectrum: linear-gradient(180deg,#FF0004 33.03%,#FFC400 100%),linear-gradient(15.01deg,#000000 5.41%,#0000FF 18.79%,#000000 32.16%,#000000 45.54%,#00FF00 58.92%,#000000 72.3%,#000000 85.67%,#FF0000 94.59%),conic-gradient(from 180deg at 50% 50%,#00A2FF 0deg,#000000 36deg,#000000 90deg,#00FF00 144deg,#000000 198deg,#000000 252deg,#0000FF 306deg,#00A1FF 360deg);
     --filter-clear-die: grayscale(1) brightness(2);
 

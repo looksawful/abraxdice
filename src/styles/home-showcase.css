@@ -49,7 +49,7 @@
     background-color: var(--clr-surface-raised);
     text-decoration: none;
   }
-  .bento-tile h3 { font: 400 var(--bento-font-heading)/1.14 var(--ff-hero-display); text-wrap: balance; }
+  .bento-tile h3 { font: var(--fw-bold) var(--bento-font-heading)/1.14 var(--ff-landing-heading); text-wrap: balance; }
   .bento-tile p { color: var(--clr-text-muted); font-size: var(--bento-font-body); line-height: 1.25; }
   .bento-build {
     grid-area: build;
@@ -57,7 +57,7 @@
     text-align: center;
     background-color: var(--atmosphere-pigment);
   }
-  .bento-build h2 { font: 400 var(--bento-font-title)/1.15 var(--ff-hero-display); }
+  .bento-build h2 { font: var(--fw-bold) var(--bento-font-title)/1.15 var(--ff-landing-heading); }
   .bento-intro { grid-area: intro; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: .45rem; }
   .bento-intro .bento-brand { font-weight: var(--fw-bold); }
   .bento-intro img { display: block; inline-size: min(100%, clamp(5rem, 24cqi, 13.3125rem)); block-size: 100%; min-block-size: 0; object-fit: contain; margin-inline: auto; }
@@ -68,7 +68,7 @@
     text-align: center;
     background-color: var(--clr-surface-recessed);
   }
-  .bento-shapes .bento-shape-count { color: inherit; font: 400 clamp(2rem, 8cqi, 3.75rem)/.95 var(--ff-hero-display); }
+  .bento-shapes .bento-shape-count { color: inherit; font: var(--fw-bold) clamp(2rem, 8cqi, 3.75rem)/.95 var(--ff-landing-heading); }
   .bento-shapes h3 { font: inherit; font-size: var(--bento-font-body); color: var(--clr-text-muted); }
   .bento-shape-choices {
     display: flex;
@@ -184,7 +184,7 @@
     padding: clamp(2rem, 5vi, 4rem) var(--page-panel-inset);
   }
   .ready-made-compact .ready-made-sets-heading { --wrapper-gutter: 0px; text-align: center; }
-  .ready-made-compact h2 { font: 400 clamp(1.75rem, 4vi, 3.25rem)/1.12 var(--ff-hero-display); }
+  .ready-made-compact h2 { font: var(--fw-bold) clamp(1.75rem, 4vi, 3.25rem)/1.12 var(--ff-landing-heading); }
   .ready-made-compact .ready-made-sets-heading p { margin-block-start: .6rem; color: var(--clr-text-muted); font-size: var(--fs-small); }
   .product-grid-compact {
     display: grid;

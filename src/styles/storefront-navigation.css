@@ -295,7 +295,7 @@
     margin-inline: auto;
   }
   .how-to-buy-home .section-title {
-    font: 400 clamp(2rem, 4.8cqi, 3.25rem)/1.12 var(--ff-hero-display);
+    font: var(--fw-bold) clamp(2rem, 4.8cqi, 3.25rem)/1.12 var(--ff-landing-heading);
     text-wrap: balance;
   }
   .order-route { position: relative; }
