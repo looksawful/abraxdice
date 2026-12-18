@@ -5,6 +5,12 @@ export const topbarCopy = {
   "cartCountPrefix": "Корзина, товаров: "
 };
 
+export const notFoundCopy = {
+  title: 'Страница не найдена',
+  detail: 'Возможно, ссылка устарела. Выберите готовый набор или вернитесь на главную.',
+  catalog: 'В каталог',
+} as const;
+
 export const navigationCopy = {
   "contentLabel": "Содержимое главной",
   "home": "Главная",

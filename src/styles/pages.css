@@ -77,6 +77,18 @@
   .nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 0.4em; }
 
   .page-section { padding-block: clamp(3rem, 8vw, 7rem); }
+  .not-found {
+    --cluster-justify: center;
+    align-items: center;
+    text-align: center;
+    text-wrap: balance;
+    padding-block: clamp(2rem, 10svh, 8rem);
+  }
+  .not-found-code {
+    font: clamp(6rem, 16vi, 12rem)/1 var(--ff-hero-display);
+    color: var(--clr-text-muted);
+  }
+  .not-found > p { max-inline-size: 42ch; }
   .page-heading { padding-block-end: clamp(2rem, 5vw, 4rem); }
   .page-title { font-size: var(--fs-heading); font-weight: var(--fw-heavy); line-height: var(--lh-heading); letter-spacing: var(--tracking-heading); text-wrap: balance; }
   .breadcrumbs { font-size: var(--fs-small); line-height: var(--lh-small); }

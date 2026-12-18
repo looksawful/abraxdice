@@ -468,6 +468,16 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         await until('(()=>{const img=document.querySelector(".product-detail-main[data-media-id=pouches] img");return img?.naturalWidth>0&&img.src.endsWith("/pouches.jpg")})()');
       }
     });
+    await journey('exported 404 offers home and catalog at both viewport sizes', async () => {
+      for (const width of [390, 1440]) {
+        await viewport(width);
+        await open('404.html');
+        await heading('Страница не найдена');
+        const links = await evaluate('[...document.querySelectorAll(".not-found a")].map(a=>a.pathname)');
+        assert.deepEqual(links, [new URL('catalog/', base).pathname, new URL('.', base).pathname]);
+        assert.ok(await fits());
+      }
+    });
     await journey('unknown set links do not substitute a different product', async () => {
       await reset(390); await open('product/?item=missing-audit-set');
       await heading('Набор не найден');
