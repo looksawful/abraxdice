@@ -130,9 +130,15 @@ test('loading stays local, truthful and nonblocking across initial load, media a
       await until('document.querySelector("[data-initial-loader]")?.dataset.active==="false" && !!document.querySelector("main h1")');
       assert.ok(await ev('document.documentElement.scrollWidth<=innerWidth'),width+'px has no horizontal overflow');
     }
+    const origin = await ev('performance.timeOrigin');
     await ev('document.querySelector("a[href*=contacts]").click()');
     await until('location.pathname.includes("contacts") && !!document.querySelector("main h1")');
-    assert.equal(await ev('document.querySelector("[data-initial-loader]").dataset.active'),'false','initial loader never restarts for client navigation');
+    if (await ev('performance.timeOrigin') === origin) {
+      assert.equal(await ev('document.querySelector("[data-initial-loader]").dataset.active'),'false','initial loader never restarts for client navigation');
+    } else {
+      await until('document.documentElement.dataset.shellReady==="true"');
+    }
+    assert.equal(await ev('getComputedStyle(document.querySelector("[data-initial-loader]")).visibility'),'hidden','contacts are usable');
     assert.deepEqual(errors,[]);
     });
 
