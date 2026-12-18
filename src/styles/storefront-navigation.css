@@ -3,6 +3,7 @@
   .storefront-shell {
     --dock-inset: max(.75rem, env(safe-area-inset-bottom));
     --dock-height: 5.25rem;
+    --mobile-menu-size: clamp(2.75rem, 14vi, 3.375rem);
     grid-template-areas: "notice" "content" "dock";
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
@@ -11,6 +12,12 @@
   .storefront-shell > .cookie-notice-slot {
     scrollbar-gutter: auto;
     padding-block: max(.5rem, env(safe-area-inset-top)) .5rem;
+  }
+  @media (width < 58rem) or (height < 34rem) {
+    .storefront-shell .cookie-notice {
+      padding-inline-end: calc(var(--mobile-menu-size) + var(--space-2) + env(safe-area-inset-right));
+      min-block-size: calc(var(--mobile-menu-size) + .5rem);
+    }
   }
   .storefront-shell .storefront-scroll { scrollbar-gutter: auto; scrollbar-width: none; }
   .storefront-shell[data-home] .storefront-scroll { container-type: size; }
@@ -28,9 +35,8 @@
     overflow: clip;
   }
   @media (max-height: 34rem) {
-    .storefront-shell { --dock-height: 3.125rem; }
+    .storefront-shell { --dock-height: 3.125rem; --mobile-menu-size: 2.75rem; }
     .storefront-shell .mobile-dock a { min-block-size: 2.75rem; }
-    .storefront-shell .mobile-dock-emblem { inline-size: 2.75rem; }
   }
   .mobile-dock {
     position: relative;
@@ -88,7 +94,7 @@
   .mobile-dock-emblem {
     display: grid;
     place-items: center;
-    inline-size: clamp(2.75rem, 14vi, 3.375rem);
+    inline-size: var(--mobile-menu-size);
     aspect-ratio: 1;
     border: 0;
     border-radius: 50%;

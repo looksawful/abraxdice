@@ -428,6 +428,17 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         await send('Storage.clearDataForOrigin', { origin: new URL(base).origin, storageTypes: 'local_storage' });
         await open(''); await exists(notice);
         await until('document.querySelector(".hero-action") !== null');
+        if (width < 928) {
+          const clear = await evaluate('(' + (() => {
+            const menu = document.querySelector('.storefront-shell > .mobile-menu-trigger').getBoundingClientRect();
+            const notice = document.querySelector('.cookie-notice');
+            return [...notice.querySelectorAll('p, a, button')].every(node => {
+              const r = node.getBoundingClientRect();
+              return r.right <= menu.left || r.top >= menu.bottom;
+            });
+          }).toString() + ')()');
+          assert.ok(clear, 'menu clears cookie text and actions at ' + width);
+        }
         assert.equal(await evaluate('(' + (() => {
           const action = document.querySelector('.hero-action');
           const {x,y,width,height} = action.getBoundingClientRect();
