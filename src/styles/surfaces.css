@@ -3,7 +3,6 @@
 @layer layouts {
   :where(.topbar-surface,
     .topbar-links,
-    .cookie-banner,
     .product,
     .cart-entry,
     .cart-summary,

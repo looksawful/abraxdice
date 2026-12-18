@@ -1,28 +1,5 @@
 /* Component appearances and states. Layout algorithms live in patterns.css. */
 @layer components {
-  .cookie-banner {
-    --stack-space: var(--space-2);
-    position: fixed;
-    z-index: 40;
-    inset-inline-start: max(var(--space-2), env(safe-area-inset-left));
-    inset-block-end: max(var(--space-2), env(safe-area-inset-bottom));
-    inline-size: min(36rem, calc(100% - 2 * var(--space-2) - env(safe-area-inset-left) - env(safe-area-inset-right)));
-    max-block-size: calc(100dvh - 2 * var(--space-2));
-    overflow: auto;
-    padding: var(--space-3);
-    color: var(--clr-text);
-    --surface-fill: var(--clr-surface-notice);
-    --surface-border: var(--border-notice);
-    --surface-radius: var(--radius-notice);
-    --surface-shadow: var(--shadow-notice);
-    font-size: var(--fs-small);
-  }
-  .cookie-banner-actions {
-    --cluster-justify: space-between;
-    --cluster-gap: var(--space-1);
-  }
-  .cookie-banner-actions a { text-decoration: underline; text-underline-offset: 0.2em; }
-  .cookie-banner-actions .button { gap: 0; justify-content: center; min-block-size: 2.75rem; }
   .cookie-notice {
     display: flex;
     flex-wrap: wrap;

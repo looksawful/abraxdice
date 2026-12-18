@@ -2,7 +2,7 @@
 
 import { faqTitle, faq, about, aboutPhotos } from '@/content/home';
 import { mediaUrl } from '@/lib/catalogMedia';
-import { contactsTitle, orderTelegram } from '@/content/contacts';
+import { orderTelegram } from '@/content/contacts';
 import OrderContact from './OrderContact';
 import { useState } from 'react';
 import { ChevronLeftIcon as ChevronLeft, ChevronRightIcon as ChevronRight } from '@heroicons/react/24/outline';
@@ -10,11 +10,8 @@ import HomeHero from './HomeHero';
 import SampleImage from './SampleImage';
 import ReadyMadeSets from './ReadyMadeSets';
 import HowToBuy from './HowToBuy';
-import ContactContent from './ContactContent';
 import Benefits from './Benefits';
 import DeliveryInfo from './DeliveryInfo';
-
-const showHomepageContacts = false;
 
 export default function Storefront() {
   const [photo, setPhoto] = useState(1);
@@ -55,10 +52,6 @@ export default function Storefront() {
           <p>{about.text}</p>
         </div>
       </section>
-      {showHomepageContacts && <section className="wrapper section stack" id="contacts">
-        <h2 className="section-title">{contactsTitle}</h2>
-        <ContactContent />
-      </section>}
     </div>
   </>;
 }
