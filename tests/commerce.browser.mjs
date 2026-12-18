@@ -1626,14 +1626,14 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await sceneUntil('document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.style.filler==="foil" && document.querySelector(".constructor-scene")?.constructorDiagnostics.configuration.forms.d4==="pyramid"');
       assert.equal(await price(),1400);
       await press('В корзину');await atCart();await count(1);
-      assert.match(await cartLine(),/Синий.*AvQest.*Серебро.*Поталь.*Пирамида/);
+      assert.match(await cartLine(),/Синий.*AvQest.*Серебро.*Поталь.*Стела/);
       assert.equal(await total(),1400);assert.ok(await fits());
       const originalId=await evaluate('document.querySelector("main article").dataset.cartId');
       await press('Изменить набор:',true);await step(1);
       await sceneSelect('color','green');await accent('green','silver');
       for(let n=2;n<=5;n++){await press('Далее');await step(n)}
       await press('Сохранить изменения');await atCart();await count(1);
-      assert.match(await cartLine(),/Зелёный.*AvQest.*Серебро.*Поталь.*Пирамида/);
+      assert.match(await cartLine(),/Зелёный.*AvQest.*Серебро.*Поталь.*Стела/);
       assert.equal(await evaluate('document.querySelector("main article").dataset.cartId'),originalId);
       assert.equal(await total(),1400);
       await send('Page.reload');await atCart();await count(1);await accent('green','silver');
@@ -1660,7 +1660,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
         const icon=option.querySelector(".shape-choice-icon"), label=icon?.nextElementSibling;
         return [option.getAttribute("aria-label"),icon?.src.split("/").at(-1),Boolean(icon?.naturalWidth),icon?.getBoundingClientRect().right<label?.getBoundingClientRect().left];
       })`;
-      const expectedShapeIcons = [['Кристалл','d4-crystal.png',true,true],['Пирамида','d4.png',true,true]];
+      const expectedShapeIcons = [['Кристалл','d4-crystal.png',true,true],['Стела','d4.png',true,true]];
       await sceneUntil(`[...document.querySelectorAll(".shape-choice-icon")].length===2 && [...document.querySelectorAll(".shape-choice-icon")].every(icon=>icon.complete&&icon.naturalWidth===256)`);
       assert.deepEqual(await sceneEvaluate(shapeIcons),expectedShapeIcons);
       assert.equal(await sceneEvaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.dice.length'),8);
@@ -1715,12 +1715,12 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await evaluate('localStorage.setItem("rollform:cart:v1", "single-die-legacy")');
       await open('cart/'); await atCart(); await count(2);
       assert.equal(await total(),2800);
-      assert.match(await cartLine(),/Пирамида/);
+      assert.match(await cartLine(),/Стела/);
       await until('JSON.parse(localStorage.getItem("abraxdice:set-cart:v1"))?.[0]?.config?.schemaVersion === 2');
       assert.equal(await evaluate('JSON.parse(localStorage.getItem("abraxdice:set-cart:v1"))[0].config.forms.d8'),'octahedron');
       assert.equal(await evaluate('JSON.parse(localStorage.getItem("abraxdice:set-cart:v1"))[0].config.forms.d4'),'pyramid');
       await send('Page.reload'); await atCart(); await count(2);
-      assert.match(await cartLine(),/Пирамида/);
+      assert.match(await cartLine(),/Стела/);
       assert.equal(await total(),2800);
       assert.equal(await evaluate('localStorage.getItem("rollform:cart:v1")'),'single-die-legacy');
       await evaluate('localStorage.removeItem("rollform:cart:v1")');

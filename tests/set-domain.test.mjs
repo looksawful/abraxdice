@@ -60,7 +60,7 @@ test('ready-made configurations are immutable snapshots independent of a draft',
 test('Crystal and Pyramid keep the approved D4 model identities across serialization', () => {
   const draft = createSetDraft();
   assert.equal(draft.schemaVersion, 2);
-  assert.deepEqual(getOrderableShapes('d4').map(({id, name}) => [id, name]), [['crystal', 'Кристалл'], ['pyramid', 'Пирамида']]);
+  assert.deepEqual(getOrderableShapes('d4').map(({id, name}) => [id, name]), [['crystal', 'Кристалл'], ['pyramid', 'Стела']]);
   assert.equal(draft.forms.d4, 'crystal');
   assert.equal(getSetModel('d4', draft), 'd4-1');
   const pyramid = setForm(draft, 'd4', 'pyramid');

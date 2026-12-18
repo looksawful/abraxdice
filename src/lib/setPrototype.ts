@@ -79,7 +79,7 @@ export type ShapePolicy = ShapeDefinition['shapePolicy'];
 
 export const diceCatalog = {
   d4: { shapePolicy: 'expandable', defaultShape: { id: 'crystal', name: 'Кристалл', orderAvailability: 'available' },
-    additionalShapes: [{ id: 'pyramid', name: 'Пирамида', orderAvailability: 'available' }] },
+    additionalShapes: [{ id: 'pyramid', name: 'Стела', orderAvailability: 'available' }] },
   d6: { shapePolicy: 'expandable', defaultShape: { id: 'cube', name: 'Куб', orderAvailability: 'available' }, additionalShapes: [] },
   d8: { shapePolicy: 'expandable', defaultShape: { id: 'octahedron', name: 'Октаэдр', orderAvailability: 'available' }, additionalShapes: [] },
   d10: { shapePolicy: 'expandable', defaultShape: { id: 'pentagonal-trapezohedron', name: 'Пятиугольный трапецоэдр', orderAvailability: 'available' }, additionalShapes: [] },

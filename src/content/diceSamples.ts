@@ -80,9 +80,9 @@ export const sampleSeries = {
   'red-renata-gold': series('Красный D% с золотыми цифрами', 'detail-series', {
     bodyColor: observed('red'), numeralFont: observed('renata-cat'), numeralColor: observed('gold'), filler: unknown,
   }, 'Глубокий красный в проходящем свете; видны десятки 10 и 70, это D%, не D10.'),
-  'green-renata-gold': series('Зелёная пирамида с золотыми цифрами', 'detail-series', {
+  'green-renata-gold': series('Зелёная стела с золотыми цифрами', 'detail-series', {
     bodyColor: observed('green'), numeralFont: observed('renata-cat'), numeralColor: observed('gold'), filler: unknown,
-  }, 'D4 · Пирамида, зелёный корпус. Другие кубики на фоне не подтверждают состав конкретного набора.'),
+  }, 'D4 · Стела, зелёный корпус. Другие кубики на фоне не подтверждают состав конкретного набора.'),
   'amber-renata-d6': series('Янтарный D6 с золотыми цифрами', 'detail-series', {
     bodyColor: observed('amber'), numeralFont: observed('renata-cat'), numeralColor: observed('gold'), filler: unknown,
   }, 'Янтарно-оранжевый корпус; видны тёмные волокнистые линии, точный состав не определён.'),
@@ -159,14 +159,14 @@ export const sampleMedia: readonly SampleMedia[] = [
   photo(12, {"sha256":"8c5f8ff1f43dcf7cc94f780c7e315cf548143185479bd51bc65834b0fa74b3db","names":["photo_12_2026-12-10_14-05-53.jpg"],"width":2560,"height":1920}, "Фирменные мешочки и кубики, общий ракурс", packaging('blue-nova-white', 'red-renata-gold', 'green-renata-gold')),
   photo(13, {"sha256":"d4049faf5c4f3ab2122a402d7827910f459085f9ccb569f94d7dcb2cbb84d48f","names":["photo_13_2026-12-10_14-05-53.jpg"],"width":2560,"height":1920}, "Крупный план фирменных мешочков", packaging('red-renata-gold')),
   photo(14, {"sha256":"246b441bf96a07c22093f4b9e49f735e4212f185f94804eac6e187da14a0cbae","names":["photo_14_2026-12-10_14-05-53.jpg"],"width":2560,"height":1920}, "Логотипы на коричневом и чёрном мешочках, красные кубики", packaging('red-renata-gold')),
-  photo(15, {"sha256":"563317faee91af6cf0a0b6a0937742976a6ef303f1e250df15aad4541122ff58","names":["photo_15_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Жёлто-зелёный D4 · Пирамида в руке, золотая 4", detail('yellow-green-renata', pyramid)),
-  photo(16, {"sha256":"bce59ed4923506907bdbbe109d2d16bed68a7b59c5bf551e670130e75e7c9342","names":["photo_16_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Жёлто-зелёный D4 · Пирамида, золотая 2", detail('yellow-green-renata', pyramid)),
+  photo(15, {"sha256":"563317faee91af6cf0a0b6a0937742976a6ef303f1e250df15aad4541122ff58","names":["photo_15_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Жёлто-зелёный D4 · Стела в руке, золотая 4", detail('yellow-green-renata', pyramid)),
+  photo(16, {"sha256":"bce59ed4923506907bdbbe109d2d16bed68a7b59c5bf551e670130e75e7c9342","names":["photo_16_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Жёлто-зелёный D4 · Стела, золотая 2", detail('yellow-green-renata', pyramid)),
   photo(17, {"sha256":"45f3aae89e2d6ad2602426d4b9e707bcc377985726742b2baf8aaacb25927c18","names":["photo_17_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Жёлто-зелёный D12 с золотыми цифрами", detail('yellow-green-renata', one('d12'))),
   photo(18, {"sha256":"feff8d22e1c6615f3b4fa96428c6fe76768210d1508da511433723199bcae496","names":["photo_18_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Красный D% с золотыми цифрами, десятки 10 и 70", detail('red-renata-gold', one('d%'))),
   photo(19, {"sha256":"c5a3d4eb3813343aa42ed9f895df92c5bab2b337b4840a82a3a34f2aaf59a914","names":["photo_19_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Синий D8 с белыми цифрами 3 и 2", detail('blue-nova-white', one('d8'))),
   photo(20, {"sha256":"c03bbf589ebad7fb20f90507c554fbeca8976032e77605a9cf00655053b4950a","names":["photo_20_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Синий D8, другой ракурс", detail('blue-nova-white', one('d8'))),
   photo(21, {"sha256":"61f94b34e10c54a2d7aaeaf7fea8664017f1902ff09ed4d41b8e933681fb97c2","names":["photo_21_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Жёлто-зелёный D8 с золотыми цифрами", detail('yellow-green-renata', one('d8'))),
-  photo(22, {"sha256":"6bee5fbf9a4caa3c5aede9949c7c2aedcf7971f39acec0e635b0cf5e28715afc","names":["photo_22_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Зелёный D4 · Пирамида с золотой 4", detail('green-renata-gold', pyramid)),
+  photo(22, {"sha256":"6bee5fbf9a4caa3c5aede9949c7c2aedcf7971f39acec0e635b0cf5e28715afc","names":["photo_22_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Зелёный D4 · Стела с золотой 4", detail('green-renata-gold', pyramid)),
   photo(23, {"sha256":"ca57816da8f9f86fbce3c96349a9861358e3f96692bd8a5ee5ef54f686b7dcd1","names":["photo_23_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Янтарный D6 в руке, золотая 6", detail('amber-renata-d6', one('d6'))),
   photo(24, {"sha256":"ceadae6b8b7cebeb6a4dd6e54ad8845697b20dd470a8af37069883826dd0ebc5","names":["photo_24_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Янтарный D6 при проходящем свете", detail('amber-renata-d6', one('d6'))),
   photo(25, {"sha256":"804cccec079766f21da305ce9b83ced9085b0ddad2fffa1e5b5b599ab91a1e6e","names":["photo_25_2026-12-10_14-05-53.jpg"],"width":1920,"height":2560}, "Янтарно-красный D20 в руке, золотая 20", detail('warm-amber-renata', one('d20'))),
