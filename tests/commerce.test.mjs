@@ -50,6 +50,8 @@ test('cart parsing rejects duplicate identities and malformed quantities, and ro
   const cart = addSetItem([], createSetDraft(), 'one');
   assert.deepEqual(readSetCart(JSON.stringify(cart)), cart);
   assert.equal(readSetCart(JSON.stringify([...cart, ...cart])).length, 1);
+  const missing = { ...cart[0], readySetId: 'unknown' };
+  assert.deepEqual(readSetCart(JSON.stringify([missing, ...cart])), cart);
   assert.deepEqual(readSetCart(JSON.stringify([{ ...cart[0], quantity: 1.5 }])), []);
 });
 

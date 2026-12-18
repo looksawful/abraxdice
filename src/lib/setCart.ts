@@ -20,9 +20,9 @@ export function readSetCart(raw: string | null): SetCartItem[] {
         || !Number.isInteger(value.quantity) || value.quantity < 1 || value.quantity > 99) return [];
       const config = readSetDraft(JSON.stringify(value.config));
       if (!config) return [];
-      seen.add(value.id);
       const product = readyMadeSets.find(set => set.id === value.readySetId);
       if (value.readySetId !== undefined && !product) return [];
+      seen.add(value.id);
       return [{ id: value.id, config: product ? cloneSet(product.config) : config, quantity: value.quantity, ...(product ? { readySetId: product.id } : {}) }];
     });
   } catch { return []; }
