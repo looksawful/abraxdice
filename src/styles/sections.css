@@ -84,7 +84,7 @@
     font: 400 clamp(2rem, 8.3cqi, 5.5625rem)/1.05 var(--ff-hero-display);
     text-wrap: balance;
   }
-  .hero-lead { color: var(--clr-text-muted); font-size: clamp(.95rem, 2.4cqi, 1.375rem); }
+  .hero-footnote { color: var(--clr-white); font-size: clamp(.75rem, 1.5cqi, .875rem); line-height: 1.4; max-inline-size: 46ch; justify-self: center; text-wrap: pretty; }
   .hero-split .hero-action {
     grid-area: action;
     inline-size: min(100%, var(--hero-action-width));
@@ -198,6 +198,6 @@
     .hero-wordmark { inline-size: min(100%, 10rem); }
     .hero-copy { gap: .25rem; }
     .hero-copy h1 { font-size: clamp(1.55rem, 8cqi, 2rem); }
-    .hero-lead { font-size: .9rem; }
+    .hero-footnote { font-size: .75rem; }
   }
 }

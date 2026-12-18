@@ -50,6 +50,8 @@ export default function Storefront() {
         <div className="editorial-copy prose">
           <img className="about-logo" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/brand/packaging/abrax-lockup-on-dark.svg`} width={1108} height={861} alt={about.logoAlt} loading="lazy" />
           <h2 className="section-title">{about.title}</h2>
+          <h3>{about.storyTitle}</h3>
+          {about.story.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
           <p>{about.text}</p>
         </div>
       </section>

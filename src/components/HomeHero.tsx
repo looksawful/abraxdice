@@ -60,7 +60,7 @@ export default function HomeHero() {
     <div className="hero-object" role="region" aria-label={slide.label} data-slide={slide.id}>
       {slide.content}
     </div>
-    <div className="hero-copy"><h1 id="hero-title">{hero.title}</h1><p className="hero-lead">{hero.lead}</p></div>
+    <div className="hero-copy"><h1 id="hero-title">{hero.title}</h1><p className="hero-footnote">{hero.footnote}</p></div>
     <div className="hero-color-controls" hidden role="group" aria-label={hero.colorControls}>
       {colorChoices.map(({ id, name, poster }, index) => <button key={id} type="button" className="hero-thumb"
         data-set-color={id} aria-label={name} aria-pressed={config.style.bodyColor === id} onClick={() => setColorIndex(index)}>

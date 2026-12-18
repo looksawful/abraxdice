@@ -5,8 +5,8 @@ import { deliveryCopy } from './delivery';
 
 export const hero = {
   "region": "3D-превью набора кубиков",
-  "title": "Кубы для днд",
-  "lead": "Вдохнем в приключение жизнь",
+  "title": "КУБЫ ДЛЯ НРИ*",
+  "footnote": "* Для Dungeons & Dragons, Pathfinder, Call of Cthulhu и других настольных ролевых игр.",
   "colorControls": "Цвет набора",
   "slideControls": "Выбрать слайд",
   "brand": "ABRAX",
@@ -17,18 +17,18 @@ export const bentoCopy = {
   brand: 'ABRAXDICE',
   title: ['Собери свой', 'набор кубиков'],
   introTitle: ['Кубы для', 'твоей игры'],
-  intro: 'Игральные кубики для настольных ролевых игр.',
+  intro: 'Игральные кубики для настольных ролевых игр',
   shapesCount: String(diceTypes.length).padStart(2, '0'),
   shapesLabel: 'форм в наборе',
   deliveryTitle: 'Доставка',
-  delivery: deliveryCopy.shortMethods,
+  delivery: deliveryCopy.shortMethods.replace(/\.$/, ''),
   fillersTitle: 'Наполнители',
-  fillers: 'Поталь или чистая смола.',
+  fillers: 'Поталь или чистая смола',
   colorsTitle: 'Цвета',
-  colors: 'Выбери цвет корпуса.',
+  colors: 'Выбери цвет корпуса',
   inkLabel: 'Цвет цифр',
   fontsTitle: 'Шрифты',
-  fonts: 'Цифры на гранях: ' + numeralFonts.length + ' шрифта на выбор.',
+  fonts: 'Цифры на гранях: ' + numeralFonts.length + ' шрифта на выбор',
 } as const;
 
 export const faqTitle = 'Частые вопросы';
@@ -66,5 +66,11 @@ export const about = {
   "previousPhoto": "Предыдущее фото",
   "nextPhoto": "Следующее фото",
   "logoAlt": "abraxdice",
-  "text": "Делаем вручную: от 3D-модели до финальной полировки."
+  "text": "Делаем вручную: от 3D-модели до финальной полировки.",
+  "storyTitle": "Почему Абракс?",
+  "story": [
+    "Мы очень любим ДНД — эта игра давно перестала быть для нас простым развлечением. С каждым днем игроков становится больше, а значит, на нас, ветеранов, ложится ответственность за то, с чем у новичков будет ассоциироваться мир НРИ.",
+    "Цель Абракса — показать эстетику этого мира. И начинается она с кубов.",
+    "Приобретая наши дайсы, ты становишься частью невероятно могущественной силы, о которой скоро узнает весь мир."
+  ]
 };

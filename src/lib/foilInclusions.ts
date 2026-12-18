@@ -1,9 +1,9 @@
 import { Vector3 } from 'three';
 
-export const foilClusterCount = 2;
+export const foilClusterCount = 1;
 export const foilFacetsPerCluster = 48;
-const leavesPerCluster = 6;
-const facetsPerLeaf = foilFacetsPerCluster / leavesPerCluster;
+
+
 type EnvelopePlane = { normal: Vector3; distance: number };
 
 // Use the actual convex cast envelope, rather than cube coordinates. All
@@ -37,10 +37,6 @@ export function buildFoilInclusions(planes: number[][], castScale: number, shape
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const direction = () => {
-    const z = 2 * random() - 1, angle = 2 * Math.PI * random(), r = Math.sqrt(1 - z*z);
-    return new Vector3(r*Math.cos(angle), r*Math.sin(angle), z);
-  };
   const inset = (p: Vector3) => {
     let factor = 1;
     for (const plane of envelope) {
@@ -56,38 +52,47 @@ export function buildFoilInclusions(planes: number[][], castScale: number, shape
     vertices.set([v.x,v.y,v.z,roughness],cursor);
     cursor += 4;
   };
-  // A dominant crumpled clump and a smaller one across the volume. Each leaf
-  // is a thin, torn, folded sheet made from connected facets, not a solid nugget.
-  const corners = [new Vector3(-.8,.75,1), new Vector3(.9,-.6,-1)];
-  for (let cluster = 0; cluster < foilClusterCount; cluster++) {
-    const center = supportVertex(envelope,corners[cluster].addScaledVector(direction(),.24)).multiplyScalar(.93);
-    const size = cluster === 0 ? 1 : .80;
-    const points: Vector3[] = [];
-    for (let leaf = 0; leaf < leavesPerCluster; leaf++) {
-      const middle = center.clone().addScaledVector(direction(), (.022 + .086*random())*size);
-      const axis = direction();
-      const tangent = new Vector3().crossVectors(axis, Math.abs(axis.y) < .9 ? new Vector3(0,1,0) : new Vector3(1,0,0)).normalize();
-      const across = new Vector3().crossVectors(axis,tangent);
-      const radius = (.125 + .075*random())*size, aspect = .57 + .4*random();
-      const fold = inset(middle.clone().addScaledVector(axis,radius*(random()>.5 ? .24 : -.24)));
-      const rim = Array.from({length: facetsPerLeaf},(_,i) => {
-        const angle = 2*Math.PI*(i + .40*(random()-.5))/facetsPerLeaf;
-        const edge = radius*(.54+.57*random());
-        return inset(middle.clone()
-          .addScaledVector(tangent,edge*Math.cos(angle))
-          .addScaledVector(across,edge*Math.sin(angle)*aspect)
-          .addScaledVector(axis,radius*(.48*(random()-.5)+(i%2===0?.12:-.12))));
-      });
-      for (let i = 0; i < facetsPerLeaf; i++) {
-        const a = rim[i], b = rim[(i+1)%facetsPerLeaf];
-        const roughness = .14 + .08*random();
-        store(fold,roughness);store(a,roughness);store(b,roughness);
-        points.push(fold,a,b);
+  // A torn sheet folded along a jagged spine, with two nearby offcuts.
+  // Three rails keep the silhouette independent of the fold; there is no radial fan.
+  const corner = supportVertex(envelope,new Vector3(-.8,.75,1));
+  const neighbour = supportVertex(envelope,new Vector3(-.8,-.25,1));
+  const center = corner.clone().lerp(neighbour,.08+.04*random()).multiplyScalar(.92);
+  const inward = center.clone().normalize().negate();
+  const along = new Vector3().crossVectors(inward,new Vector3(.3,1,.15)).normalize();
+  const across = new Vector3().crossVectors(inward,along);
+  const points: Vector3[] = [];
+  const triangle = (a: Vector3,b: Vector3,c: Vector3) => {
+    const roughness = .14 + .08*random();
+    store(a,roughness);store(b,roughness);store(c,roughness);
+    points.push(a,b,c);
+  };
+  function sheet(stations: number,offsetX: number,offsetY: number,length: number,width: number,angle: number) {
+    const u = along.clone().multiplyScalar(Math.cos(angle)).addScaledVector(across,Math.sin(angle));
+    const v = across.clone().multiplyScalar(Math.cos(angle)).addScaledVector(along,-Math.sin(angle));
+    const base = center.clone().addScaledVector(along,offsetX).addScaledVector(across,offsetY);
+    const rails: Vector3[][] = [];
+    for(let i=0;i<stations;i++){
+      const t=i/(stations-1);
+      const taper=.22+.78*Math.sin(Math.PI*t)**.65;
+      const station=base.clone().addScaledVector(u,length*(t-.5)).addScaledVector(v,width*.28*(random()-.5));
+      const crease=width*(.23*Math.sin(t*11+angle)+.17*(random()-.5));
+      rails.push([-1,0,1].map(side=>inset(station.clone()
+        .addScaledVector(u,(side===0?0:random()-.5)*length/(stations-1)*.52)
+        .addScaledVector(v,side*width*taper*(.48+.65*random()))
+        .addScaledVector(inward,crease+(side===0?-.44:.29+.37*random())*width))));
+      if(i===0)continue;
+      const previous=rails[i-1], current=rails[i];
+      for(let j=0;j<2;j++){
+        triangle(previous[j],current[j],previous[j+1]);
+        triangle(previous[j+1],current[j],current[j+1]);
       }
     }
-    const bound = points.reduce((sum,p)=>sum.add(p),new Vector3()).divideScalar(points.length);
-    const radius = Math.max(...points.map(p=>p.distanceTo(bound))) + .002;
-    bounds.set([bound.x,bound.y,bound.z,radius],cluster*4);
   }
+  sheet(9,0,0,.49,.135,-.25+.5*random());
+  sheet(3,.255,.143,.137,.051,.96);
+  sheet(3,-.239,-.121,.093,.037,-.88);
+  const bound = points.reduce((sum,p)=>sum.add(p),new Vector3()).divideScalar(points.length);
+  const radius = Math.max(...points.map(p=>p.distanceTo(bound))) + .002;
+  bounds.set([bound.x,bound.y,bound.z,radius]);
   return { vertices, bounds };
 }
