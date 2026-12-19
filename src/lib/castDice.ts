@@ -306,13 +306,6 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
         }
         return found;
       }
-      float pigmentFleck(vec3 start, vec3 ray, float path) {
-        vec3 stretch = vec3(9.0, 24.0, 17.0);
-        vec3 offset = (start - vec3(0.42, 0.12, -0.38)) * stretch;
-        vec3 direction = ray * stretch;
-        float depth = clamp(-dot(offset, direction) / dot(direction, direction), 0.0, path);
-        return 1.0 - smoothstep(0.18, 1.0, length(offset + depth * direction));
-      }
     ` + shader.fragmentShader.replace('#include <transmission_pars_fragment>',
       ShaderChunk.transmission_pars_fragment.replace(
         'transmittedLight = getTransmissionSample( refractionCoords, roughness, ior );',
@@ -387,7 +380,6 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
           transmitted.rgb = mix(transmitted.rgb, vec3(.73,.65,.63), whiteVein * .34);
           vec3 start = p / uCastScale;
           float path = material.thickness / uCastScale;
-          transmitted.rgb *= 1.0 - 0.085 * pigmentFleck(start, ray, path);
           // Approximate the tinted skin at the thinnest corners, as in the lab study.
           float skinDepth = 0.22 * uCastScale * exp(-material.thickness * 2.5 / uCastScale);
           transmitted.rgb *= volumeAttenuation(skinDepth * castModelScale,
