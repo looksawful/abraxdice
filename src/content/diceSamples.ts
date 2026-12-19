@@ -75,7 +75,7 @@ export const sampleSeries = {
     bodyColor: observed('red'), numeralFont: observed('avqest'), numeralColor: observed('unpainted'), filler: possible('white-streaks'),
   }, 'Красно-белая неоднородность корпуса. Белые разводы могут быть пигментом, а не отдельным наполнителем. Не однотонный красный и не бесцветный вариант.'),
   'yellow-green-renata': series('Жёлто-зелёные кубики с золотыми цифрами', 'partial-group', {
-    bodyColor: possible('green', 'yellow'), numeralFont: observed('renata-cat'), numeralColor: observed('gold'), filler: unknown,
+    bodyColor: possible('yellow-green', 'green', 'yellow'), numeralFont: observed('renata-cat'), numeralColor: observed('gold'), filler: unknown,
   }, 'Салатово-жёлтый просвет, зелёные разводы и неоднородность. Нужны точный пигмент и наполнитель; оттенок не равен однозначно одному свотчу.'),
   'red-renata-gold': series('Красный D% с золотыми цифрами', 'detail-series', {
     bodyColor: observed('red'), numeralFont: observed('renata-cat'), numeralColor: observed('gold'), filler: unknown,
@@ -96,7 +96,7 @@ export const sampleSeries = {
     bodyColor: observed('amber'), numeralFont: observed('gothica'), numeralColor: observed('unpainted'), filler: unknown,
   }, 'На фото 32–33 числа 20 и 16: угловатые контуры 0 и 6, рубленая единица с наклонным флагом; визуальное совпадение с атласом Gothica Bold, не ответ изготовителя. Зернистость не доказывает люминофор или глиттер.'),
   'multicolor-renata-d6': series('Двухцветный D6 с золотыми цифрами', 'detail-series', {
-    bodyColor: possible('red', 'green', 'black'), numeralFont: observed('renata-cat'), numeralColor: observed('gold'), filler: unknown,
+    bodyColor: possible('red-green-dark', 'red-green', 'red', 'green', 'black'), numeralFont: observed('renata-cat'), numeralColor: observed('gold'), filler: unknown,
   }, 'Один кубик при разном освещении: красно-зелёный просвет и почти чёрная поверхность. Основной свотч и наполнитель не определены.'),
 } as const satisfies Record<string, SampleSeries>;
 export type SampleId = keyof typeof sampleSeries;

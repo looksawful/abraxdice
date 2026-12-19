@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import type { DiceConfig } from './catalog';
-import { bodyColors, numeralColors, setModelUrl, type CastShell, type NumeralColor } from './setPrototype.ts';
+import { bodyColors, numeralColors, setModelUrl, twoToneSecondary, type CastShell, type NumeralColor } from './setPrototype.ts';
 import { rimFilters } from './rimLight';
 import { acquireCastFinish } from './bakedFinish.ts';
 import { buildFoilInclusions, foilClusterCount, foilFacetsPerCluster } from './foilInclusions.ts';
@@ -211,7 +211,10 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
   const foilTriangles = { value: null as DataTexture | null };
   const foilBounds = { value: new Float32Array(foilClusterCount*4) };
   const marble = { value: new Vector3() };
-  const marbleProfile = (shell: CastShell) => shell === '#A62D36' ? new Vector3(1,0,0) : shell === '#A62D37' ? new Vector3(0,1,0) : new Vector3();
+  const marbleProfile = (shell: CastShell) => {
+    const color = bodyColors.find(option => option.shell === shell)!;
+    return color.id === 'red-white' ? new Vector3(1,0,0) : twoToneSecondary[color.id] ? new Vector3(0,1,0) : new Vector3();
+  };
   const paint = {
     uNextTint: { value: new Color() },
     uNextMarble: { value: new Vector3() },
@@ -222,7 +225,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
     uPaintFlow: { value: 0 },
     uFlowDirection: { value: 1 },
   };
-  const distance = (shell: CastShell) => castScale * (shell === '#000000' ? 0.97 : 1.32);
+  const distance = (shell: CastShell) => castScale * (shell === '#833b28' ? .74 : shell === '#000000' ? 0.97 : 1.32);
   surface.customProgramCacheKey = () => (animated ? 'cast-transition' : 'cast-still') + ':folded-foil';
   surface.onBeforeCompile = shader => {
     shader.uniforms.uCastPlanes = { value: castPlanes };
@@ -487,7 +490,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
     },
     texture: map,
     setShell(shell: CastShell) {
-      blackBody.value = shell === '#000000' ? 1 : 0;
+      blackBody.value = shell === '#000000' ? 1 : shell === '#833b28' ? .45 : 0;
       paint.uNextBlackBody.value = blackBody.value;
       marble.value.copy(marbleProfile(shell));
       paint.uNextMarble.value.copy(marble.value);
@@ -498,7 +501,7 @@ export async function loadCastDie(config: Omit<DiceConfig,'shell' | 'font'> & {s
       paint.uPaintFlow.value = 0;
     },
     preparePaint(shell: CastShell) {
-      paint.uNextBlackBody.value = shell === '#000000' ? 1 : 0;
+      paint.uNextBlackBody.value = shell === '#000000' ? 1 : shell === '#833b28' ? .45 : 0;
       paint.uNextMarble.value.copy(marbleProfile(shell));
       const [r, g, b] = rimFilters[shell];
       setDye(paint.uNextDye.value, paint.uNextTint.value.set(castTints[shell]));

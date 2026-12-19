@@ -124,24 +124,25 @@ test('every filler including the four glitter colors has a valid local preview i
  }
 });
 
-import { availableBodyColors, availableFillers, getDiceShapes, getEngravedSetModel, numeralFonts } from '../src/lib/setPrototype.ts';
+import { availableBodyColors, availableFillers, getDiceShapes, getEngravedSetModel, numeralFonts, twoToneSecondary } from '../src/lib/setPrototype.ts';
 
-test('only approved solid and two-tone body colors are offered; deferred draft and cart colors remain readable',()=>{
- const approved=['amber','black','blue','clear','green','purple','red','red-green','red-white'];
+test('catalog body colors and distinct two-tone presets are orderable and survive draft/cart round trips',()=> {
+ const approved=['amber','black','blue','brown','clear','green','purple','red','red-green','red-green-dark','red-white','warm-red','water-blue','water-turquoise','yellow','yellow-green'];
  assert.deepEqual(availableBodyColors.map(c=>c.id).sort(),approved);
- for(const id of ['water-blue','water-turquoise','yellow','brown','warm-red']){
+ for(const id of approved){
   const draft=createSetDraft();draft.style.bodyColor=id;
+  assert.equal(canConfigureSet(draft),true,id);
   assert.deepEqual(readSetDraft(JSON.stringify(draft)),draft);
   assert.deepEqual(readSetCart(JSON.stringify([{id:'old',config:draft,quantity:1}]))[0].config,draft);
-  assert.equal(canConfigureSet(draft),false);
  }
- const neutral=createSetDraft();neutral.style.bodyColor='clear';
- assert.equal(canConfigureSet(neutral),true);
- for(const id of ['red-white','red-green']) {
-  const draft=createSetDraft();draft.style.bodyColor=id;
-  assert.equal(canConfigureSet(draft),true);
-  assert.equal(readSetDraft(JSON.stringify(draft)).style.bodyColor,id);
- }
+});
+
+test('only distinct pigment pairs have a two-tone swatch and warning metadata', () => {
+  assert.deepEqual(Object.keys(twoToneSecondary).sort(), ['red-green','red-green-dark','red-white','yellow-green']);
+  for(const color of availableBodyColors) {
+    assert.equal(color.previewSwatch.includes('linear-gradient'), Boolean(twoToneSecondary[color.id]));
+    if(twoToneSecondary[color.id]) assert.match(color.previewSwatch, /50%.*50%/);
+  }
 });
 
 test('only approved fillers are offered while retired configurations remain readable', () => {

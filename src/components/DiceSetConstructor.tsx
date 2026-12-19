@@ -5,7 +5,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CubeIcon } from '@heroicons/react/24/outline';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { SET_ACCENT_KEY, SET_DRAFT_KEY, availableBodyColors, canConfigureSet, cloneSet, createRandomSet, createSetDraft, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, getOrderableShapes, materials, numeralColors, numeralFonts, availableFillers, type SetConfiguration, type SetStyle } from '@/lib/setPrototype';
+import { SET_ACCENT_KEY, SET_DRAFT_KEY, availableBodyColors, twoToneSecondary, canConfigureSet, cloneSet, createRandomSet, createSetDraft, formatSetPrice, priceForSet, readSetDraft, readyMadeSets, getOrderableShapes, materials, numeralColors, numeralFonts, availableFillers, type SetConfiguration, type SetStyle } from '@/lib/setPrototype';
 import { heroInspectionDraft } from '@/lib/heroInspection';
 import { useCart } from './CartState';
 import { ConstructorSidebarAction } from './SiteNavigation';
@@ -120,6 +120,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage, heroDra
             <InspectorSelect name="filler" label={stages[4].label} value={draft.style.filler} options={availableFillers} onChange={value=>changeStyle('filler',value)} />
           </div>
           <small>{constructorCopy.inspectorSetStyle} · {materials[0].name}</small>
+          {twoToneSecondary[draft.style.bodyColor] && <small className="constructor-color-note">{constructorCopy.twoToneNote}</small>}
         </details>
         </div>
       </>} />
@@ -134,6 +135,7 @@ function ConstructorExperience({ editId, presetId, draftKey, startStage, heroDra
         {stages.map(({id},index)=><span key={id} aria-hidden="true" data-current={stage===index}/>)}
       </div>
       <strong className="constructor-sr-only" aria-live="polite">{formatSetPrice(priceForSet(draft), true)}</strong>
+      {twoToneSecondary[draft.style.bodyColor] && (stage===0 || stage===4) && <small className="constructor-color-note" role="status">{constructorCopy.twoToneNote}</small>}
       {!availableBodyColors.some(color=>color.id===draft.style.bodyColor)&&<p role="status">{constructorCopy.unavailableColor}</p>}
       {!availableFillers.some(filler=>filler.id===draft.style.filler)&&<p role="status">{constructorCopy.unavailableFiller}</p>}
       {error&&<p role="alert">{error}</p>}

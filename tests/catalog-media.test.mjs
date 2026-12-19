@@ -134,8 +134,10 @@ test('every catalog option has a stable visual representation and candid real-me
   const font = options.find(row => row.facet.kind === 'numeralFont' && row.facet.id === 'gothica');
   assert.equal(font.modelIds.length, 7);
   assert.deepEqual(font.realMedia.map(link => [link.asset.id, link.evidence]), [['photo-32','observed'], ['photo-33','observed']]);
-  const retained = options.find(row => row.facet.kind === 'bodyColor' && row.facet.id === 'yellow');
-  assert.equal(retained.orderAvailability, 'retained');
+  const yellow = options.find(row => row.facet.kind === 'bodyColor' && row.facet.id === 'yellow');
+  assert.equal(yellow.orderAvailability, 'available');
+  const twoTone = options.find(row => row.facet.kind === 'bodyColor' && row.facet.id === 'yellow-green');
+  assert.ok(twoTone.realMedia.some(link => link.asset.id === 'photo-15' && link.evidence === 'possible'));
 });
 
 import { canConfigureSet, readSetDraft, previewSetPricing } from '../src/lib/setPrototype.ts';
@@ -154,7 +156,7 @@ test('custom configurations reuse the same media relation without inventing a pr
 
 test('variant counts use the existing option vocabularies; retained fillers are readable but not offered', () => {
   assert.deepEqual(catalogVariationSummary(), {
-    orderableConfigurations: 576, allStoredConfigurations: 5824, shapeFontCombinations: 32, authoredEngravings: 28,
+    orderableConfigurations: 1024, allStoredConfigurations: 6656, shapeFontCombinations: 32, authoredEngravings: 28,
   });
   const config = createSetDraft();
   config.style.filler = 'glass';

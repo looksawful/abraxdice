@@ -2,7 +2,7 @@
 
 import { viewerCopy } from '@/content/common';
 import { useEffect, useRef, useState } from 'react';
-import { setModelUrl, type BodyColor, type Filler, type NumeralColor } from '@/lib/setPrototype';
+import { setModelUrl, twoToneSecondary, type BodyColor, type Filler, type NumeralColor } from '@/lib/setPrototype';
 import styles from './PrototypeDie.module.css';
 import DiceLoader from './DiceLoader';
 import { resinMarbleField } from '@/lib/diceTransitionShaders';
@@ -60,9 +60,10 @@ export default function PrototypeDie({ model, color, ink, fallback, label, bodyC
         const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 5, 7); scene.add(key);
         const rim = new THREE.DirectionalLight(0xd8e5ff, 2.4); rim.position.set(-5, 2, -2); scene.add(rim);
         const body = new THREE.MeshPhysicalMaterial({ metalness: 0 });
-        const resin = { value: bodyColor === 'clear' || bodyColor === 'black' || bodyColor === 'red-white' || bodyColor === 'red-green' ? 1 : 0 };
-        const secondary = { value: new THREE.Color(bodyColor === 'red-green' ? '#2b7c54' : '#f2e6df') };
-        const marble = { value: bodyColor === 'red-white' || bodyColor === 'red-green' ? 1 : 0 };
+        const secondColor = bodyColor && twoToneSecondary[bodyColor];
+        const resin = { value: bodyColor === 'clear' || bodyColor === 'black' || Boolean(secondColor) || ['water-blue','water-turquoise','yellow','brown','warm-red'].includes(bodyColor ?? '') ? 1 : 0 };
+        const secondary = { value: new THREE.Color(secondColor || '#ffffff') };
+        const marble = { value: secondColor ? 1 : 0 };
         if (resin.value) body.onBeforeCompile = shader => {
           shader.uniforms.uPreviewSecondary = secondary;
           shader.uniforms.uPreviewMarble = marble;
@@ -147,7 +148,7 @@ export default function PrototypeDie({ model, color, ink, fallback, label, bodyC
           body.transmission = resin.value ? (bodyColor === 'red-white' ? .66 : .9) : 0;
           body.thickness = resin.value ? .75 : 0;
           body.ior = 1.52;
-          body.attenuationDistance = resin.value ? (bodyColor === 'black' ? .7 : 1.6) : Infinity;
+          body.attenuationDistance = resin.value ? (bodyColor === 'black' || bodyColor === 'red-green-dark' ? .7 : 1.6) : Infinity;
           body.attenuationColor.set(bodyColor === 'black' ? '#807983' : bodyColor === 'clear' ? '#fafafa' : next);
           if (bodyColor === 'clear' || bodyColor === 'black') body.color.set('#fff8f4');
           body.transparent = !resin.value && !isClear && filler !== 'none';

@@ -1131,7 +1131,7 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await until(diag+'?.configuration?.forms.d4==="pyramid"');
       assert.deepEqual(await evaluate(diag+'.configuration'),config);
     });
-    await journey('approved palette and retired draft compatibility',async()=>{
+    await journey('expanded palette and restored draft compatibility',async()=>{
       await reset(1440);
       await open('constructor/');
       const preview='document.querySelector(".constructor-scene")?.constructorDiagnostics';
@@ -1141,13 +1141,12 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await until(preview+'?.configuration?.style?.bodyColor==="water-blue"');
       await delay(350);
       assert.equal(await evaluate(preview+'.configuration.style.bodyColor'),'water-blue');
-      assert.deepEqual(await evaluate(preview+'.palette.map(c=>c[0]).sort()'),['amber','black','blue','clear','green','purple','red','red-green','red-white']);
-      assert.equal(await evaluate('document.querySelectorAll(".colors [aria-selected=true]").length'),0);
-      assert.ok(await evaluate('document.querySelector(".constructor-purchase").innerText.includes("Этот цвет пока недоступен")'));
-      assert.equal(await evaluate('document.querySelector(".constructor-purchase .button-fill").disabled'),false,'a retired draft can move through the stages to be repaired');
+      assert.deepEqual(await evaluate(preview+'.palette.map(c=>c[0]).sort()'),['amber','black','blue','brown','clear','green','purple','red','red-green','red-green-dark','red-white','warm-red','water-blue','water-turquoise','yellow','yellow-green']);
+      assert.ok(await evaluate('document.querySelectorAll(".colors [aria-selected=true]").length>0'));
+      assert.ok(await evaluate('!document.querySelector(".constructor-purchase").innerText.includes("Этот цвет пока недоступен")'));
       await evaluate('document.querySelectorAll(".desktop-steps button")[4].click()');
       await until('document.querySelector("[data-dice-set-constructor]").dataset.step==="5"');
-      assert.ok(await evaluate('document.querySelector(".constructor-purchase .button-fill").disabled'),'a retired configuration cannot be bought');
+      await until('!document.querySelector(".constructor-purchase .button-fill").disabled');
       await evaluate('document.querySelectorAll(".desktop-steps button")[0].click()');
       await until('document.querySelector("[data-dice-set-constructor]").dataset.step==="1"');
       await evaluate('document.querySelector(\'.colors [data-copy="1"] [data-color="clear"]\').click()');
@@ -1155,10 +1154,11 @@ test('abraxdice buyer journeys', { timeout: 600000 }, async t => {
       await until('!document.querySelector(".constructor-purchase .button-fill").disabled');
       assert.equal(await evaluate('JSON.parse(sessionStorage.getItem("abraxdice:set-draft:v2:create")).style.bodyColor'),'clear');
       await until(preview+'?.dice?.every(d=>d.cast?.bodyOpacity===0)');
-      for(const color of ['black','red-white','red-green']){
+      for(const color of ['black','red-white','red-green','yellow-green','red-green-dark']){
         await evaluate('document.querySelector('+JSON.stringify('.colors [data-copy="1"] [data-color="'+color+'"]')+').click()');
         await until(preview+'?.configuration?.style?.bodyColor==='+JSON.stringify(color));
         await until(preview+'?.dice?.every(d=>d.cast?.bodyOpacity<1)');
+        assert.equal(await evaluate('Boolean(document.querySelector(".constructor-purchase .constructor-color-note"))'),color!=='black');
       }
       await evaluate('sessionStorage.removeItem("abraxdice:set-draft:v2:create")');
     });

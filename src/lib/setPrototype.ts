@@ -2,7 +2,7 @@ import { launchSets } from '../content/launchSets.ts';
 import { diceTypes, type DiceType } from './catalog.ts';
 
 // Physical choices and provisional on-screen optics share stable IDs.
-// Only these colors are currently offered. Preserve retired IDs for saved configurations.
+// The catalog and constructor share the same approved body-color palette.
 export const availableBodyColors = [
   { id: 'black', name: 'Чёрный', swatch: '#000000', preview: '#333438', shell: '#000000', previewSwatch: '#000000', tint: '#85818a', rim: [.78,.87,1], thumbnail: 'black' },
   { id: 'green', name: 'Зелёный', swatch: '#196641', preview: '#186b45', shell: '#196641', previewSwatch: '#1E6542', tint: '#58d096', rim: [.38,1,.66], thumbnail: 'green' },
@@ -11,17 +11,17 @@ export const availableBodyColors = [
   { id: 'purple', name: 'Фиолетовый', swatch: '#70468b', preview: '#70468b', shell: '#70468b', previewSwatch: '#6F488A', tint: '#b18bce', rim: [.68,.4,1], thumbnail: 'purple' },
   { id: 'amber', name: 'Янтарный', swatch: '#c48625', preview: '#c48625', shell: '#c48625', previewSwatch: '#C3862E', tint: '#efbf79', rim: [1,.68,.33], thumbnail: 'amber' },
   { id: 'clear', name: 'Бесцветный', swatch: '#c8ced2', preview: '#d7dfe4', shell: '#c8ced2', previewSwatch: '#C8CED2', tint: '#fafafa', rim: [1,1,1], thumbnail: 'black' },
-  { id: 'red-white', name: 'Красно-белый', swatch: '#a62d35', preview: '#a62d35', shell: '#A62D36', previewSwatch: 'linear-gradient(135deg,#a62d35 43%,#f1e8e4 57%)', tint: '#dc5965', rim: [1,.68,.67], thumbnail: 'red' },
-  { id: 'red-green', name: 'Красно-зелёный', swatch: '#196641', preview: '#a62d35', shell: '#A62D37', previewSwatch: 'linear-gradient(135deg,#a62d35 43%,#196641 57%)', tint: '#dc5965', rim: [.73,1,.75], thumbnail: 'green' },
-] as const;
-export const bodyColors = [
-  ...availableBodyColors,
   { id: 'water-blue', name: 'Синяя вода', swatch: '#63add9', preview: '#63add9', shell: '#63add9', previewSwatch: '#63add9', tint: '#a1d9fa', rim: [.55,.83,1], thumbnail: 'blue' },
   { id: 'water-turquoise', name: 'Бирюзовая вода', swatch: '#33b9ae', preview: '#33b9ae', shell: '#33b9ae', previewSwatch: '#33b9ae', tint: '#83e7dc', rim: [.35,1,.91], thumbnail: 'green' },
   { id: 'yellow', name: 'Жёлтый', swatch: '#dbbd32', preview: '#dbbd32', shell: '#dbbd32', previewSwatch: '#dbbd32', tint: '#f3e28c', rim: [1,.91,.35], thumbnail: 'amber' },
   { id: 'brown', name: 'Коричневый', swatch: '#754632', preview: '#754632', shell: '#754632', previewSwatch: '#754632', tint: '#ad7854', rim: [1,.59,.37], thumbnail: 'amber' },
   { id: 'warm-red', name: 'Тёплый красный', swatch: '#c5472d', preview: '#c5472d', shell: '#c5472d', previewSwatch: '#c5472d', tint: '#ef8463', rim: [1,.52,.33], thumbnail: 'red' },
+  { id: 'red-white', name: 'Красно-белый', swatch: '#a62d35', preview: '#a62d35', shell: '#A62D36', previewSwatch: 'linear-gradient(135deg,#a62d35 50%,#f1e8e4 50%)', tint: '#dc5965', rim: [1,.68,.67], thumbnail: 'red' },
+  { id: 'red-green', name: 'Красно-зелёный', swatch: '#196641', preview: '#a62d35', shell: '#A62D37', previewSwatch: 'linear-gradient(135deg,#a62d35 50%,#196641 50%)', tint: '#dc5965', rim: [.73,1,.75], thumbnail: 'green' },
+  { id: 'yellow-green', name: 'Жёлто-зелёный', swatch: '#b3bd39', preview: '#dbbd32', shell: '#dbbd33', previewSwatch: 'linear-gradient(135deg,#dbbd32 50%,#196641 50%)', tint: '#f3e28c', rim: [.74,1,.41], thumbnail: 'green' },
+  { id: 'red-green-dark', name: 'Дымчатый красно-зелёный', swatch: '#523225', preview: '#833b28', shell: '#833b28', previewSwatch: 'linear-gradient(135deg,#833b28 50%,#234a30 50%)', tint: '#c46e47', rim: [.76,.83,.5], thumbnail: 'black' },
 ] as const;
+export const bodyColors = availableBodyColors;
 export type CastShell = typeof bodyColors[number]['shell'];
 export const numeralColors = [
   { id: 'gold', name: 'Золото', paint: '#d49b38', metalness: .69, roughness: .33 },
@@ -53,6 +53,9 @@ export const fillers = [
 ] as const;
 
 export type BodyColor = typeof bodyColors[number]['id'];
+export const twoToneSecondary: Partial<Record<BodyColor, string>> = {
+  'red-white': '#f1e8e4', 'red-green': '#196641', 'yellow-green': '#196641', 'red-green-dark': '#234a30',
+};
 export type NumeralColor = typeof numeralColors[number]['id'];
 export type NumeralFont = typeof numeralFonts[number]['id'];
 export type Filler = typeof fillers[number]['id'];

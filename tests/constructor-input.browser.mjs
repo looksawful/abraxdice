@@ -181,7 +181,7 @@ test('constructor input works at fractional desktop snap positions', {timeout:18
   assert.equal(new Set(atmosphericPalette).size,7,'each body pigment has a distinct dark atmosphere');
   assert.ok(atmosphericPalette.every(c=>c.startsWith("rgb(")&&Math.max(...c.match(/\d+/g).map(Number))<=100),'atmospheres stay dark');
 
-  assert.deepEqual(await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.palette.map(c=>c[0]).sort()'),['amber','black','blue','clear','green','purple','red','red-green','red-white']);
+  assert.deepEqual(await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.palette.map(c=>c[0]).sort()'),['amber','black','blue','brown','clear','green','purple','red','red-green','red-green-dark','red-white','warm-red','water-blue','water-turquoise','yellow','yellow-green']);
   await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.selectColor(document.querySelector(".constructor-scene")?.constructorDiagnostics.palette.find(c=>c[0]==="clear"))');
   await until('document.querySelector(".constructor-scene")?.dataset.paintShell==="#c8ced2"');
   assert.ok(await evaluate('document.querySelector(".constructor-scene")?.constructorDiagnostics.dice.every(d=>d.cast?.bodyOpacity===0)'));

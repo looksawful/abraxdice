@@ -550,6 +550,7 @@
  .constructor-stage-summary { display: flex; align-items: center; justify-content: center; gap: .25rem; font: var(--fw-normal) var(--stage-question-font)/1.15 var(--ff-body); }
  .constructor-stage-summary > p { margin: 0; flex: 1; }
  .constructor-purchase > :is([role=alert], [role=status]) { grid-column: 1 / -1; margin: 0; font-size: .875rem; }
+ .constructor-purchase > .constructor-color-note, .inspect-settings .constructor-color-note { display: block; grid-column: 1 / -1; font-size: .75rem; line-height: 1.3; color: var(--clr-white); text-align: center; }
  .site-constructor .screen:not([data-inspect]:not([data-inspect=group])) {
    grid-template-rows: minmax(0, 1fr) auto;
  }
